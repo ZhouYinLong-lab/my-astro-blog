@@ -26,7 +26,9 @@
       "ajv": "^8.18.0",
       "picomatch": "^2.3.2",
       "postcss-selector-parser": "^6.1.5",
-      "esbuild": "^0.28.1"
+      "esbuild": "^0.28.1",
+      "vite": "8.4.1",
+      "@astrojs/vite-plugin-astro": "0.1.4"
     }
   },
   "scripts": {
