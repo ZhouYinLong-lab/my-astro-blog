@@ -1,0 +1,163 @@
+---
+title: "用 Step-5 搭建科研文献负结果抽取管线：Schema 校验与推理档位实测"
+description: "基于 Step-Cookbook PR #6 的真实实现，记录如何用 Pydantic v2 严格 Schema 与原文引文定位抽取酶学论文中的阴性实验结果，并对比 low / medium / high 三档 reasoning_effort 的实测表现。"
+pubDate: 2026-12-07
+draft: false
+categories:
+  - 做东西
+tags:
+  - Step-5
+  - AI for Science
+  - 结构化输出
+  - Pydantic
+  - 推理模型
+image: /img/paintings/wright-experiment-on-a-bird-in-an-air-pump.webp
+---
+
+读生物化学或酶学论文时，最容易被忽略但又很有价值的信息，往往不是标题里提升了几倍活性的最优突变体，而是那些**阴性实验结果**：催化失活的突变体、活性极低但可测的变体，或者某个底物下根本没检出产物。
+
+这些记录很少老老实实躺在摘要里。它们通常拆散在四个地方：正文 Results 里带过一句“XX 变体未检测到水解产物”，Methods 里写着统一的反应温度和缓冲液，表格里列着突变体编号，而表注里才补充某个特定实验改用了不同的酶浓度或反应时长。
+
+如果直接写一段总结式 Prompt 让模型“整理这篇论文的实验和负结果”，很快就会遇到三个问题：
+
+1. **条件串位**：把测熔解温度（$T_m$）、淬灭条件或色谱洗脱温度，当成酶促反应温度；
+2. **字段随意省略**：遇到文中没写明 pH 或底物浓度的实验，自由文本总结往往直接跳过，后续根本没法进表或做条件对齐；
+3. **无从核查**：模型给出一句“M3 突变体无活性”，你不重新翻一遍原文和附表，就不知道它到底对应哪个底物、哪次测定，还是模型把相邻两行看串了。
+
+我把这套流程整理成了一个小示例，提到了 [`stepfun-ai/Step-Cookbook`（PR #6）](https://github.com/stepfun-ai/Step-Cookbook/pull/6)，核心就是一份端到端的抽取与评测脚本 `extraction_demo.py`。下面记录其中的 Schema 设计、推理档位实测数据，以及一个被 `max_tokens` 坑到的细节。
+
+## 用严格 Schema 和原文证据绑定把“幻觉空间”关小
+
+整个管线没有用复杂的 Agent 循环，核心思路只有两条：**强约束输出结构**，以及**强制每条结论回指输入片段**。
+
+### 1. Pydantic v2 严格建模 + `json_schema` 严格模式
+
+输入侧把每篇论文整理成带编号的分段文本（`segment_id` + 原文 `locator` + `text`）。输出侧用 Pydantic v2 定义 `StrictModel`，关掉隐式类型转换和未声明字段，再把 `PaperExtraction.model_json_schema()` 直接塞进 Step-5 Chat Completions 接口的 `response_format`（`strict: True`）：
+
+```python
+from typing import Literal
+from pydantic import BaseModel, ConfigDict
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)
+
+
+class Condition(StrictModel):
+    temperature_c: float | None
+    ph: float | None
+    duration_min: float | None
+    buffer: str | None
+    buffer_mm: float | None
+    enzyme_um: float | None
+    substrate_min_mm: float | None
+    substrate_max_mm: float | None
+
+
+class Outcome(StrictModel):
+    status: Literal["active", "inactive", "low_activity", "not_detected", "other"]
+    observation: str
+
+
+class Evidence(StrictModel):
+    supports: Literal["condition", "outcome"]
+    segment_id: str
+    quote: str
+
+
+class Experiment(StrictModel):
+    assay: str
+    variant: str
+    substrate: str
+    condition: Condition
+    outcome: Outcome
+    evidence: list[Evidence]
+```
+
+这里有几个专门针对科研抽取的约束：
+
+- **负结果细分为三类**：区分 `inactive`（明确报道失活）、`low_activity`（可测但显著低于对照）和 `not_detected`（特定读数下未检出活性或产物），避免全糊成一个 `negative`；
+- **缺失显式填 `null`**：8 个反应条件槽位全部必填，未在原文出现或未绑定到当前实验的值必须写 `null`，不允许模型脑补；
+- **三元组唯一键**：同一篇论文里 `(assay, variant, substrate)` 经过空白折叠与大小写归一化后必须唯一，避免把同一组实验拆成多条重复记录。
+
+### 2. 引文定位核验，而不是只看字段对不对
+
+字段数值抽对只是第一步，还得确保每条记录都能回查到原文。每条 `Experiment` 都必须附带 `evidence` 列表，明确标注某段引文支持的是 `condition` 还是 `outcome`，给出 `segment_id` 并从对应片段原文里复制一段逐字子串（`quote`）。
+
+打分脚本在校验证据匹配率（`Evidence Match`）时，会先对片段文本和 `quote` 做空白归一化，检查 `quote` 是否真的存在于模型声称的 `segment_id` 中：
+
+```python
+chunks = {segment.segment_id: " ".join(segment.text.split()) for segment in paper.segments}
+for key, row in predicted.items():
+    for item in row.evidence:
+        ref = (key, item.supports, item.segment_id)
+        predicted_refs.add(ref)
+        quote = " ".join(item.quote.split())
+        if not quote or quote not in chunks.get(item.segment_id, ""):
+            invalid_refs.add(ref)
+```
+
+只有**位置命中参考集合**且**引文确实是该段逐字子串**的引用才算有效命中；最终用 Jaccard/IoU（`|(expected ∩ valid_predicted)| / |(expected ∪ predicted)|`）计算证据匹配率。这么算下来，模型既没法靠编造引文蒙混过关，也没法靠多塞几个无关片段去拉高召回——多出的预测都会直接把分母撑大。
+
+## 评测数据与请求配置
+
+为了保证材料完全公开可复现，脚本使用了两篇 **PMC Open Access（CC BY 4.0）** 的 PET 塑料降解酶论文摘录：
+
+1. Knott 等（2020），*PNAS*（[PMC7568301](https://pmc.ncbi.nlm.nih.gov/articles/PMC7568301/)，DOI `10.1073/pnas.2006753117`）
+2. Zhang 等（2023），*Communications Biology*（[PMC10636135](https://pmc.ncbi.nlm.nih.gov/articles/PMC10636135/)，DOI `10.1038/s42003-023-05523-5`）
+
+人工核对后的参考标注共包含 **14 条实验记录、112 个反应条件槽位、9 条阴性结果以及 31 条参考证据链接**。评测时固定两篇摘录、系统提示词、Pydantic Schema、`max_tokens=16384` 与非流式请求，只切换 `reasoning_effort`（`low`、`medium`、`high`），并用固定随机种子（`ORDER_SEED = 42`）打乱请求顺序。
+
+## 踩坑记录：`max_tokens=8192` 被推理 Token 吃满截断
+
+早期调试时，我把 `MAX_TOKENS` 设在了 `8192`。跑长一点的论文片段（尤其是包含多组实验和大量证据引文的 JSON）时，请求直接触发了 `finish_reason == "length"`。
+
+原因很直观：在开启推理的模型里，**内部 `reasoning_tokens` 和最终输出的 JSON 内容共享 `max_tokens`（即输出预算）**。当 `reasoning_effort` 往上调时，模型先花掉一两千甚至更多 token 做条件对齐和去重推演，留给结构化 JSON 的剩余额度就不够了，结果 JSON 在半截被硬生生截断。
+
+我在 `extract()` 里专门把 `finish_reason == "length"` 单独标记成 `record["error"] = "truncated"`，防止半截 JSON 或异常响应静默混进统计，然后把预算扩到 `MAX_TOKENS = 16384`：
+
+```python
+if message.get("refusal"):
+    record["error"] = "refusal"
+elif choice.get("finish_reason") == "length":
+    record["error"] = "truncated"
+elif choice.get("finish_reason") != "stop":
+    record["error"] = "incomplete_response"
+elif not isinstance(message.get("content"), str) or not message["content"].strip():
+    record["error"] = "missing_content"
+else:
+    result = PaperExtraction.model_validate_json(message["content"])
+```
+
+扩容到 `16384` 之后，三档测试全部完成 `2/2` 有效抽取，没有再出现截断。
+
+## 实测对比：`medium` 反而是最稳的甜点档
+
+在这两篇论文的实测记录里，三档 `reasoning_effort` 的汇总结果如下：
+
+| `reasoning_effort` | 有效抽取 | 条件槽位准确率 | 阴性结果 P / R / F1 | 证据匹配率 (Jaccard/IoU) | 中位耗时 | 平均 Reasoning Tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `low` | 2/2 | 100.0% (112/112) | 0.875 / 0.778 / 0.824 | 51.6% (16/31) | 9.53s | 165 |
+| `medium` | 2/2 | 100.0% (112/112) | 1.000 / 0.778 / 0.875 | 90.9% (30/33) | 21.07s | 941 |
+| `high` | 2/2 | 100.0% (112/112) | 1.000 / 0.778 / 0.875 | 67.7% (21/31) | 24.86s | 1,791.5 |
+
+先看符合直觉的部分：在条件字段上，三档都做到了 `112/112` 全对；但在阴性结果分类精度（`low` 出现 1 次假阳性，precision 为 `0.875`，`medium` 与 `high` 均为 `1.000`）和证据定位上，`low` 档明显不够用——165 个推理 token 只能大致抽完字段，跨段落补齐 `condition` 与 `outcome` 证据链时漏掉了一半（`16/31`）。
+
+真正有意思的是 **`medium` 与 `high` 的对比**：
+
+- `medium` 的证据匹配率达到了 **`90.9%`（30/33）**，比 `low` 高出近 40 个百分点；
+- 它的平均 `reasoning_tokens` 是 **`941`**，比 `high` 的 **`1,791.5`** 省了接近一半，中位耗时也更短（`21.07s` vs `24.86s`）；
+- 而 `high` 的证据匹配率反而掉到了 **`67.7%`（21/31）**。
+
+把单篇运行日志拆开看，这个差距几乎全发生在实验条目更多、跨段引用更密集的 `PMC7568301`（72 个条件槽位、18 条参考证据链接）上：
+
+- 在较短的 `PMC10636135` 上，`medium` 和 `high` 的证据匹配率完全一致，都是 `12/13`（`92.3%`），推理 token 分别为 `717` 和 `1,206`；
+- 到了 `PMC7568301` 上，`medium` 花了 `1,165` 个推理 token，拿到 `18/20`（`90.0%`）的证据匹配率（其中多出 1 条额外实验导致并集从 18 变成 20）；而 `high` 花了 `2,377` 个推理 token，证据匹配率却回落到 `9/18`（`50.0%`），和 `low`（`9/18`）持平。
+
+跑完这组对比，我最大的体感反而是：**在带严格结构化和逐字引文约束的抽取里，推理强度真不是越大越好**。`medium` 已经足够覆盖跨段条件的对齐需求；继续加到 `high`，耗时会变长、推理 token 翻倍，反而可能因为过度合并或裁剪引用，把原本应该逐段列出的支撑片段漏掉。
+
+## 小样本评测的边界
+
+这组数字只代表两篇 PET 酶学摘录（14 条实验）在当前 Prompt 和 Schema 下的实测现象，不能直接外推成“所有科学文献都该无脑选 `medium`”。另外，三档的阴性结果召回率都停在 `0.778`（9 条里稳稳命中 7 条、漏掉 2 条），说明那两条漏检的问题出在文本表述或判定边界上，单靠拉高 `reasoning_effort` 并没有解决，需要回头调整 Prompt 里对 `low_activity` / `not_detected` 的界定或拆分粒度。
+
+但把“严格 Schema + 原文子串校验 + 截断显式报错 + 分档实测表”跑通之后，至少以后每次改 Prompt、换模型或者调整推理档位，都不用凭感觉猜“好像更好用了”——跑一遍 `offline-check` 和两篇对照样本，数字会自己说话。
