@@ -1,0 +1,136 @@
+---
+title: "给 Cherry Studio、Dify 和 LiteLLM 提上游 PR：大仓排查与边界修复记录"
+description: "记录连续向 Cherry Studio、Dify 官方插件库和 LiteLLM 提交 5 个上游 PR 时的源码定位方式、目录不变量校验与价格表单测排雷过程。"
+pubDate: 2026-12-12
+draft: false
+categories:
+  - 解问题
+tags:
+  - 开源协作
+  - Cherry Studio
+  - Dify
+  - LiteLLM
+  - TypeScript
+  - Python
+image: /img/paintings/rembrandt-syndics-of-the-drapers-guild.webp
+---
+
+给几万星的大仓库提 PR，最花时间的通常不是写那十几行功能代码，而是搞清楚两件事：**改动面最小应该切在哪里**，以及**仓库里哪些隐藏的全局不变量会直接打回你的提交**。
+
+最近围绕 StepFun `step-5` 生态适配和周边客户端 Bug，连续给 `CherryHQ/cherry-studio`、`langgenius/dify-official-plugins` 和 `BerriAI/litellm` 提了 5 个 PR。这篇不按时间流水账记，只挑其中最有代表性的三个技术现场：边界参数修补、跨目录生成的不变量校验，以及靠全量单测拦下的价格表雷区。
+
+## 一、Cherry Studio 边界 Bug：静态目录没问题，脏数据卡在运行时
+
+客户端里最容易出问题的地方，往往不是新写的代码，而是静态目录更新后，用户本地库里还躺着旧版本同步或手动填错的历史记录。
+
+### 1. `zhipu:glm-5.1` 温度越界裁剪
+
+在 Cherry Studio 的 #26688 里，问题出在智谱 `glm-5.1` 的 `temperature` 限制上。这个模型要求的合法范围是 `[0, 1]`，一旦超出，上游直接返回 HTTP 400（`temperature is invalid; the allowed value range is [0,1]`）。
+
+表面上看，内置模型目录里已经给 `glm-5.1` 标好了 `[0, 1]` 范围，问题似乎不该存在。但顺着参数构造链路追到 `src/main/ai/utils/modelParameters.ts` 的 `stripUnsupportedModelParams` 就能发现原因：出站参数清洗依赖的是运行时取出来的 `model.parameterSupport` 元数据。一旦用户的本地记录是从旧版本升级过来的，或者当时同步丢了 `temperature.range`（甚至保留了早期 `[0, 2]` 的宽松范围），助手预设或单次覆盖（`callOverrides`）里大于 `1` 的温度值就会原封不动发往上游。
+
+修复本身只有几行，没有去改全局采样逻辑，而是在 `stripUnsupportedModelParams` 里给 `zhipu:glm-5.1` 单独加了一层出站硬钳位：
+
+```ts
+// Older model records can lack the BigModel limit or carry a wider range.
+const clampGlm51Temperature = model.providerId === 'zhipu' && getRawModelId(model) === 'glm-5.1'
+// ...
+const clamped = Math.min(range?.max ?? Infinity, Math.max(range?.min ?? -Infinity, value))
+cleaned[key] = key === 'temperature' && clampGlm51Temperature ? Math.min(1, Math.max(0, clamped)) : clamped
+```
+
+真正决定这个 PR 能不能放心合入的，是后面补在 `src/main/ai/runtime/aiSdk/params/__tests__/buildAgentParams.test.ts` 里的对照矩阵：除了 `0`、`1`、`1.5`、`-0.5` 和 `storedMax: 2` 的旧记录模拟外，还必须加上 `zhipu:glm-4.7` 和 `openrouter:glm-5.1` 两个对照组——确认同供应商的其他模型、以及通过 OpenRouter 中转的同名模型都不会被误伤。最终相关主进程参数套件 288 项单测与 `provider-registry` 663 项单测全部通过。
+
+### 2. DeepSeek 非法模型 ID 的两段拦截
+
+另一个同类问题来自 Issue #26636（对应修复 PR 为 #26689）：部分用户在 DeepSeek 官方接口下发消息必报 HTTP 400，因为模型列表里混进了裸的 `deepseek` 或类似展示名称的 slug（如 `V4.1-Flash-1017`、`DeepSeek-V4.1-Flash-1017`）。
+
+检查内置静态目录后可以排除静态配置的问题——静态表里的 ID 都是合法的，这些脏 ID 只能来自接口同步、历史迁移或用户手动录入。但这里有一个很关键的约束：**绝对不能把第三方兼容中转站一起拦了**。很多中转服务会自定义模型名，甚至真把某个路由别名叫 `deepseek`。
+
+于是把过滤规则严格收窄到官方主机名：
+
+```ts
+// DeepSeek rejects its provider ID and the Flash version label as request model IDs.
+export function isRejectedDeepSeekModelId(modelId: string, baseUrl: string): boolean {
+  return (
+    /^(?:deepseek|(?:deepseek-)?v4\.1-flash-1017)$/i.test(modelId) &&
+    URL.parse(baseUrl)?.hostname === 'api.deepseek.com'
+  )
+}
+```
+
+拦截放了两层：
+
+1. **同步期过滤**：在 `src/main/ai/provider/listModels.ts` 的 `listOpenAICompatibleModels` 里剔除命中的条目，防止继续污染新用户的可选列表；
+2. **发送前预检**：在 `src/main/ai/provider/sdkConfig.ts` 的 `resolveSdkConfig` 里提前校验最终要上线的 `modelId`，一旦命中直接抛出 `NoSuchModelError`，连 `resolveApiKey` 都不用走，让已有旧会话在本地快速报错失败，而不是顶着 HTTP 400 往上游打无效请求。
+
+`listModels.test.ts` 和 `config.test.ts` 里专门加了 `https://relay.example.com/v1` 作为对照组，确保非官方域名下的自定义 ID 原样保留。
+
+## 二、目录不变量与跨层联动：加一个模型触发 `opencode.ts` 校验
+
+在 Cherry Studio（#26633）和 Dify 官方插件库（#4414）里接入正式版 `step-5` 时，两边的难点都在“表面改一处，背后牵连另一处”。
+
+StepFun 正式版 `step-5` 支持五档 `reasoning_effort`（`low`、`medium`、`high`、`xhigh`、`max`），而之前的 `step-5-preview` 只匹配三档（`low`、`medium`、`high`）。在 Cherry Studio 里，UI 层的 `ModelSpeedControl` 和类型定义已经原生支持五档，所以最初我以为只要在 `@cherrystudio/provider-registry` 里补上 `creators/stepfun.ts`、`providers/stepfun.ts` 和 `reasoning-families.gen.ts` 的 `^step-5$` 规则，再跑一次目录生成脚本就完事了。
+
+但用 `--model step-5` 局部重生成 `provider-models.json` 后，立刻撞上了 `packages/provider-registry/src/__tests__/catalog-invariants.test.ts` 的一条全仓不变量测试：
+
+```ts
+// pins an endpoint on every OpenCode Go model
+it('pins an endpoint on every OpenCode Go model', () => {
+  const unpinned = providerModelOverrides
+    .filter((o) => o.providerId === 'opencode' && !o.endpointTypes?.length)
+    .map((o) => o.modelId)
+  expect(unpinned).toEqual([])
+})
+```
+
+原因在于目录生成脚本同步给 `opencode` 生成了一条 `step-5` 的 override 记录，而 `catalog-invariants.test.ts` 强制要求每一个 OpenCode 模型都必须显式声明端点类型，避免新模型未钉死协议时静默回退。在 `packages/provider-registry/src/providers/opencode.ts` 里补上一行 `{ modelId: 'step-5', endpointTypes: ['openai-chat-completions'] }` 后，45 个测试文件共 663 项 `provider-registry` 单测才全部绿灯。
+
+Dify 插件库（`langgenius/dify-official-plugins` #4414）则是另一类边界区分：新增 `models/stepfun/models/llm/step-5.yaml` 暴露五档 `reasoning_effort`（默认 `medium`）、在 `_position.yaml` 置顶、把 `manifest.yaml` 顶层版本号从 `0.2.2` 升到 `0.2.3`，同时在 `models/stepfun/models/llm/llm.py` 把 `"step-5"` 加进 `reasoning_format: "deepseek-style"` 的分支里：
+
+```python
+if model in {"step-3.7-flash", "step-5-preview", "step-5"}:
+    model_parameters = {
+        **model_parameters,
+        "reasoning_format": "deepseek-style",
+    }
+```
+
+关键点在于把 `step-5-preview` 原有的三档参数配置完整保留下来，不去“顺手升级”旧模型，以免破坏已有工作流里的参数预期。最后在 `models/stepfun/tests/test_llm.py` 针对 `dify_plugin` `0.10.2` 跑通 98 项单测。
+
+## 三、LiteLLM 价格表排雷：1159 项单测抓出的字段与单位规范
+
+在 `BerriAI/litellm` 提交官方直连 Provider PR（#56666）之前，如果用户调用 `stepfun/step-5`，要么根本解析不到 `stepfun/` 前缀，要么只能绕道第三方中转把 `xhigh`/`max` 降档成 `high`。
+
+代码层面的接入走的是 LiteLLM 的 JSON 配置型 OpenAI-compatible 路径：
+
+- 在 `litellm/llms/openai_like/providers.json` 注册 `stepfun`，默认地址指向 `https://api.stepfun.ai/v1`，支持 `STEPFUN_API_BASE` 覆盖、读取 `STEPFUN_API_KEY` / `STEP_API_KEY`，并把标准参数 `max_completion_tokens` 映射为 `max_tokens`；
+- 在 `litellm/types/utils.py` 加入 `LlmProviders.STEPFUN = "stepfun"`；
+- 在 `model_prices_and_context_window.json`（及 backup）注册 `stepfun/step-5` 的上下文上限（`1048576`）、最大输出（`65536`）、能力标志与计费字段。
+
+如果没有跑仓库自带的 `tests/unit/test_model_prices_and_context_window.py`，直接提交极易踩进两个坑：
+
+1. **已废弃的 `max_tokens` 字段**：测试文件里有一条专门的全局守卫 `test_no_row_carries_the_retired_max_tokens_field`，它会扫描整张表里每一条记录是否还残留 `"max_tokens"` 键——必须改用 `max_input_tokens` 和 `max_output_tokens`。
+2. **per-token 单价与 per-million 的数量级差异**：官方文档给的是每百万 token 的美元价格（非缓存输入 \$1.00、缓存读取 \$0.10、输出 \$2.70），而 LiteLLM 价格表要求的是精确到单 token 的美元数，也就是 `1e-6`、`1e-7` 和 `2.7e-6`。写错六个数量级，结构校验照样能过 JSON 语法，但算出来的 `completion_cost()` 会直接差一百万倍。
+
+把 `tests/unit/llms/openai_like/` 和 `tests/unit/test_model_prices_and_context_window.py` 合起来跑完，一共 **1159 passed, 0 failed**。但我没有只停在 `respx` Mock 单测上，而是用真实 API Key 对 `litellm.completion(model="stepfun/step-5", ...)` 跑了一遍全五档 `reasoning_effort`、流式输出和计费核对：35 个 prompt token 加 3 个 completion token，算出的 `litellm.completion_cost()` 恰好是 `$0.0000431`（$35 \times 10^{-6} + 3 \times 2.7 \times 10^{-6}$），和单价表一分不差。
+
+提交时我只把 `providers.json` 的 `supported_endpoints` 开到了 `/v1/chat/completions`，也在 PR 说明里备注了原因：StepFun 原生 `/v1/responses` 和 `/v1/messages` 接口对推理强度的字段形态不同，在没有端到端实测前，先只开已经验证过的入口，比盲目把所有端点勾上更稳妥。
+
+## 四、踩完这几轮坑，顺手记几条以后提 PR 的原则
+
+这几轮改下来，有些事以后动手前可以直接变成默认动作：
+
+- **生成物和改动面能收多窄就收多窄**。大仓里动一次目录生成器可能顺带改掉几十个无关供应商；把生成参数收窄到目标模型（比如 `--model step-5`），或者按模块只改必需文件，评审者一眼能看清，也少踩冲突。
+- **自己新写的单测过了还不算数，得把仓库的全局不变量测试一并跑了**。像 `catalog-invariants.test.ts` 和 `test_model_prices_and_context_window.py` 这种全仓级测试，专抓“局部看着没毛病、全局破坏约定”的改动，本地跑一遍能省掉来回等远端 CI 的时间。
+- **Mock 用来锁格式，边界和账单还得靠真接口实测**。Mock 很适合验证出站 JSON 字段（比如 `reasoning_effort` 有没有透传、未设置时有没有省略），但像 `glm-5.1` 的 `[0, 1]` 报错和 `completion_cost()` 的数量级，还是得打一次真实 API 核对返回和计费才踏实。
+
+---
+
+按顺序把涉及的几个 PR 附在下面：
+
+- Cherry Studio `step-5` 接入：[CherryHQ/cherry-studio#26633](https://github.com/CherryHQ/cherry-studio/pull/26633)
+- Cherry Studio `zhipu:glm-5.1` 温度钳位：[CherryHQ/cherry-studio#26688](https://github.com/CherryHQ/cherry-studio/pull/26688)
+- Cherry Studio DeepSeek 非法模型 ID 拦截：[CherryHQ/cherry-studio#26689](https://github.com/CherryHQ/cherry-studio/pull/26689)
+- Dify StepFun 插件 `step-5` 接入：[langgenius/dify-official-plugins#4414](https://github.com/langgenius/dify-official-plugins/pull/4414)
+- LiteLLM 官方 `stepfun` Provider 接入：[BerriAI/litellm#56666](https://github.com/BerriAI/litellm/pull/56666)
