@@ -1,98 +1,68 @@
 ---
 title: 消失的半年：代码、项目与一个智科人的大一春季学期
-description: 智科大一下学期忙得博客长草，但代码仓库没闲着——NanE、Dog-Skills一次迟到的项目回顾。
+description: "从四月初之后两个多月没更博客，趁考完微积分的间隙，把大一下学期做的 NanE、Dog-Skills 和几个课外实验仓库梳理一遍。"
 pubDate: 2026-06-22
-tags: 
-   - 项目回顾
-categories: 
-   - 做东西
+tags:
+  - 项目回顾
+categories:
+  - 做东西
 image: /background/2.webp
 ---
 
-> 上一次更新博客是什么时候来着？翻了翻提交记录——四月。两个月。
+翻了一下提交记录，上一篇博客还停留在四月初。后面两个多月一直没更新，倒不是彻底停笔，主要是大一下学期课业和自己折腾的事情叠在一起，写完代码就没再另开文档整理。
 
-不是不想写。智科大一下学期的密度，虽然不至于到恐怖的地步，不过已经让我没兴趣写博客。
+今天刚考完微积分，后面还有高级程序设计和数字系统两门考试。趁着换脑子的间隙，顺手翻了一遍 `github.com/ZhouYinLong-lab` 这半年的记录：一共攒了二十几个仓库，大多数是课程作业或随手验证想法的小实验，真正花了大块时间打磨成型的，主要是下面两个项目。
 
-博客就这么搁置了。但 GitHub 没有。
+## NanE（南易）：一个校园闲置互助网页
 
-今天刚考完微积分，后面还有高级程序设计和数字系统，等会再复习吧。回头看了一下 `github.com/ZhouYinLong-lab`，这半年居然悄摸摸产出了二十几个仓库。大部分是课程项目和小实验，但有两个东西我花了很多时间，值得认真聊聊。
+南大几个校区住着不少学生，宿舍里常有一些买整盒但只用两三次的东西——创可贴、碘伏棉签、退烧贴，放着占地方，而隔壁楼栋可能正好有人急着找。宿舍群里当然也能问，但群消息刷得很快，发出去能不能借到全看当时谁刚好看到，第二天就再也搜不到了。
 
----
+[NanE（南易）](https://github.com/ZhouYinLong-lab/NanE) 就是为了把这种零散的求助做成可检索的列表。为了避免后续责任边界越扯越宽，需求一开始就收得很窄：
 
-## NanE（南易）：从宿舍群痛点长出来的东西
+- 只做校内免费闲置互助信息撮合，不做二手交易，不做配送，也不提供任何医疗建议；
+- 排序不接入浏览器定位或 GPS（一方面定位权限容易劝退用户，另一方面宿舍楼内定位精度也不稳），直接按**同楼栋 > 同宿舍群 > 同校区**做离散匹配；
+- 用户发布的物品不会立刻公开，需要人工审核后才展示；联系方式也只对登录用户可见，领取确认后自动下架。
 
-南大大几千学生住在不同校区不同楼栋里，几乎每个人抽屉里都有只用了两三片的创可贴、只用过一次的碘伏棉签、放着也是放着的退烧贴——但你永远不知道隔壁房间就有人急需你手上那个闲置的东西。
+技术选型刻意选得比较保守：前端用原生 HTML / CSS / JavaScript，后端直接基于 Node.js 原生 `http` 模块，数据库用 PostgreSQL，部署在 Azure VM 上，前面挂 Nginx 和 Let's Encrypt 证书，进程由 PM2 管着。没有上 React 或构建工具，主要是觉得一共十几个核心页面，没必要为了一个校园小工具维护一整套前端工程栈。
 
-宿舍群的求助是点对点的、不可检索的、看运气的。
+这学期课程里还没讲到 Web 开发，从数据库表结构、邮箱认证到 Nginx 反向代理和域名备案，基本都是边查文档边踩坑搭起来的。目前网页端已经上线在 [nane.zylatent.com](https://nane.zylatent.com)，微信小程序前端代码也已经写完，还在等备案流程走完再继续上架。项目宣传视频发在 [B 站（BV11gEY6JEXL）](https://bilibili.com/video/BV11gEY6JEXL/)。
 
-于是有了 [NanE（南易）](https://github.com/ZhouYinLong-lab/NanE)——一个面向南大校园的免费互助信息平台。核心逻辑很简单：
+## Dog-Skills：把重复解释给 Claude Code 的流程存下来
 
-- 只做校内互助信息撮合，**不做买卖、不做配送**，也不提供医疗建议
-- 发布内容必须免费共享
-- 按**同楼栋 > 同宿舍群 > 同校区**的优先级排序，替代 GPS
-- 所有物品人工审核后上线，联系方式登录后才能查看
-- 发布→审核→查看联系方式→领取确认→自动下架，全链路闭环
+这半年写作业和做项目时越来越常用 Claude Code，用久了发现一个具体问题：每次让它按特定方式干活，都要重新贴一遍背景和格式要求。比如怎么把大任务拆成子任务给 Codex / Claude 协同处理，怎么照着课本 PDF 和往年卷整理复习提纲，或者怎么把写出来的中文草稿去掉套话。
 
-技术栈选择了最轻量的方案：原生 HTML/CSS/JavaScript 写网页端，Node.js 原生 `http` 模块写后端，PostgreSQL 做数据库，Nginx + PM2 + Let's Encrypt 部署在 Azure VM 上。没有前端框架，没有构建工具，连 CSS 都是手写的——就是为了让它尽量轻、尽量好维护。
+Claude Code 的 Skills 机制刚好能接住这部分重复劳动——把规则写成目录放到 `~/.claude/skills/` 下，匹配到场景就会自动触发，不用每次重头嘱咐一遍。
 
-目前网页端已经上线：[nane.zylatent.com](https://nane.zylatent.com)，微信小程序代码也写好了，等备案完成就能恢复上线。
+我把常用的整理成了 [Dog-Skills](https://github.com/ZhouYinLong-lab/Dog-Skills)，目前仓库里先放了 11 个：
 
-宣传视频在这里：[bilibili.com/video/BV11gEY6JEXL](https://bilibili.com/video/BV11gEY6JEXL/)
+| Skill | 用途 |
+| --- | --- |
+| `cc-dispatch` | Codex 与 Claude Code 的结构化任务分发协议，用来省 Codex 配额 |
+| `exam-tutor` | 读取课本 PDF 和往年卷，生成分章节复习资料与习题课讲义 |
+| `html-video` | 把文章、链接或 GitHub 仓库转换成动画视频 |
+| `nuwa` | 整理人物公开表达里的思考框架并封装为可运行的 skill |
+| `claude-to-im` | 把 Claude 接到 Telegram / 飞书 / QQ / 微信，在手机端直接对话 |
+| `last30days` | 跨 Reddit、X、YouTube、TikTok、GitHub 等平台做近期话题检索 |
+| `ui-ux-pro-max` | 包含 67 种 UI 风格、161 套配色和 57 组字体搭配的设计参考工具箱 |
+| `find-skills` | 搜索和安装开源社区里已有的 skills |
+| `baoyu-skills` | 22 个内容创作向 skills（幻灯片、图表、漫画、翻译、生图等） |
+| `dbskill` | 21 个商业分析诊断 skills（商业模式、对标分析、执行诊断等） |
+| `humanizer-zh` | 清理中文文本里的模板化 AI 腔 |
 
-说实话，做这个项目的过程本身就是一次很特别的体验。智科大一还没学 web 开发，后端、数据库、部署、HTTPS、域名备案、邮件服务——几乎每一项都是从零开始摸，遇到坑就搜，搜不到就看文档源码。最后东西跑起来的那一刻，确实很爽。
+其中 `cc-dispatch` 和 `exam-tutor` 是我针对自己的日常使用从零手写的，另外 9 个主要是从社区挑选、测试后统一打包进来的。把别人的工作流收进一个仓库，顺便也能看清不同场景下提示词和工具链是怎么拆边界的。
 
----
+## 其他一些零散的仓库
 
-## Dog-Skills：让 AI 协作不再每次从零开始
+除了上面两个投入时间最多的，这半年还顺手写了一些课外小实验，大部分规模不大，主要用于验证单个想法：
 
-如果说 NanE 是"让闲置资源流动起来"，那 [Dog-Skills](https://github.com/ZhouYinLong-lab/Dog-Skills) 就是"让 AI 工作流不再重复造轮子"。
+- **强化学习练习**：[PPO-Balance-Bench](https://github.com/ZhouYinLong-lab/PPO-Balance-Bench) 和 [Bipedal-RL-Lab](https://github.com/ZhouYinLong-lab/Bipedal-RL-Lab)。前者在 PyBullet 里用 PPO 训练杆上小球平衡，后者跑双足机器人训练。专业课还没讲到强化学习，就自己对照 Sutton 的教材和 OpenAI Spinning Up 一边跑实验、一边核对公式推导。
+- **[cpp-mental-models](https://github.com/ZhouYinLong-lab/cpp-mental-models)**：为了理清 C++ 内存模型和资源管理写的系列代码示例，配套录了 B 站和 YouTube 视频。
+- **[My-Crypto-compiler](https://github.com/ZhouYinLong-lab/My-Crypto-compiler)**：一个实验性的前端文本加密器，把密文映射成“哈基米”字表输出。
+- **其他原型与脚本**：用 Python 写的学习辅助原型 [Owlsome](https://github.com/ZhouYinLong-lab/Owlsome)、抓 Reddit 热门帖子的 [Reddit_Daily](https://github.com/ZhouYinLong-lab/Reddit_Daily)、碎片化学习实验 [dirtyfrag](https://github.com/ZhouYinLong-lab/dirtyfrag)，以及更早学大模型时留下的笔记仓库 [Learn_llm](https://github.com/ZhouYinLong-lab/Learn_llm)。
+- **更早写过的小玩具**：基于 Godot 的 A* 寻路小球 [GoDot-A_Star-Ball](https://github.com/ZhouYinLong-lab/GoDot-A_Star-Ball)、画板工具 [Huang-draw](https://github.com/ZhouYinLong-lab/Huang-draw)、互动页面 [Night_Heron-sense-your-feeling](https://github.com/ZhouYinLong-lab/Night_Heron-sense-your-feeling)、[OnlyToYou](https://github.com/ZhouYinLong-lab/OnlyToYou) 以及新年烟花页面 [Fireworks](https://github.com/ZhouYinLong-lab/Fireworks)。
 
-这半年写代码的时候我越来越依赖 Claude Code，但很快就发现一个烦人的问题：很多工作流程每次都要从头解释一遍。比如"帮我拆一个任务包给 Claude Code 执行"，或者"帮我生成复习资料"，或者"帮我去除这段文字的 AI 味"——每次都要说一遍上下文、规范、输出格式。
+## 接下来的打算
 
-Skills 机制解决了这个问题。一个 skill 就是一个可安装的提示词包，装到 `~/.claude/skills/` 之后，Claude 会自动识别触发场景，不需要再反复解释。
+大一下学期基本进入尾声。课表上的专业课和课外自己想做的东西并行推着走，确实会把博客写得断断续续，但回头翻提交记录时，这半年花过时间的地方基本都留在了仓库里。
 
-Dog-Skills 是我整理的 11 个 skills 合集：
-
-| Skill | 一句话 |
-|---|---|
-| `cc-dispatch` | Codex 与 Claude Code 的结构化任务分发协议——省 Codex 配额 |
-| `exam-tutor` | 分析课本 PDF 和往年卷，自动生成分章节复习资料和习题课讲义 |
-| `html-video` | 把文章、链接或 GitHub 仓库一键做成动画视频 |
-| `nuwa` | 蒸馏任何人的思维方式变成一个可运行的 AI skill |
-| `claude-to-im` | 把 Claude 连到 Telegram/飞书/QQ/微信，手机随时聊 |
-| `last30days` | 全平台话题调研——Reddit/X/YouTube/TikTok/GitHub…… |
-| `ui-ux-pro-max` | 67 种 UI 风格、161 套配色、57 组字体搭配的设计工具箱 |
-| `find-skills` | 搜索和安装开源社区的各种 skills |
-| `baoyu-skills` | 22 个内容创作 skills（幻灯片/图表/漫画/翻译/图片生成……） |
-| `dbskill` | 21 个商业诊断 skills（商业模式/对标分析/执行诊断……） |
-| `humanizer-zh` | 去除中文文本的 AI 生成痕迹 |
-
-其中 `cc-dispatch` 和 `exam-tutor` 是从零手写的，其他是从社区精选并整理打包的。整个 Dog-Skills 本身也是一个学习过程——理解每个 skill 的设计思路，看看别人是怎么把复杂工作流封装成可复用模块的。
-
----
-
-## 其他值得一提的
-
-这半年还折腾了不少东西：
-
-**强化学习相关**：[PPO-Balance-Bench](https://github.com/ZhouYinLong-lab/PPO-Balance-Bench) 和 [Bipedal-RL-Lab](https://github.com/ZhouYinLong-lab/Bipedal-RL-Lab)。前者是 PPO 算法让小棍子上的球保持平衡（PyBullet 环境），后者是双足机器人强化学习训练。智科的课程还没教到 RL，但自己稍微翻了翻 Sutton 的书、看了 OpenAI Spinning Up 的教程，一边跑实验一边理解贝尔曼方程到底在算什么。
-
-**[cpp-mental-models](https://github.com/ZhouYinLong-lab/cpp-mental-models)**：用物理直觉来理解 C++ 核心机制的系列代码，配套 B站/YouTube 视频。
-
-**[My-Crypto-compiler](https://github.com/ZhouYinLong-lab/My-Crypto-compiler)**：一个实验性的加密器，哈基米基米基。
-
-还有 [Owlsome](https://github.com/ZhouYinLong-lab/Owlsome)（Python 写的某个想法原型）、[Reddit_Daily](https://github.com/ZhouYinLong-lab/Reddit_Daily)（Reddit 热点抓取）、[dirtyfrag](https://github.com/ZhouYinLong-lab/dirtyfrag)（碎片化学习的实验）、[Learn_llm](https://github.com/ZhouYinLong-lab/Learn_llm)（之前学 LLM 时的笔记和代码）……
-
-还有一些更早的趣味小项目：[GoDot-A_Star-Ball](https://github.com/ZhouYinLong-lab/GoDot-A_Star-Ball)（Godot 写的 A* 寻路小球）、[Huang-draw](https://github.com/ZhouYinLong-lab/Huang-draw)（画板工具）、[Night_Heron-sense-your-feeling](https://github.com/ZhouYinLong-lab/Night_Heron-sense-your-feeling)（夜鹭心情——一个互动情绪页面）、[OnlyToYou](https://github.com/ZhouYinLong-lab/OnlyToYou)、[Fireworks](https://github.com/ZhouYinLong-lab/Fireworks)（新年烟花）——大多是去年秋冬写的小玩意，但回头看每个都承载了一段记忆。
-
----
-
-## 写在最后
-
-大一下学期结束得比想象中快。回头看这半年，课表上的课程和课表外的项目并行推进，累是真累，但 GitHub 贡献图没有白掉。
-
-NanE 是从宿舍群的真实需求里长出来的，Dog-Skills 是日常写代码过程中自然而然积累的。可能这就是我理解的技术的样子：不一定要改变世界，但至少让自己和周围的人方便一点。
-
-暑假有很多计划——NanE 小程序备案、Dog-Skills 继续收编好用的 skills 等等等等。能不能都做完不知道，但仓库不会空着。
-
-> 博客也许会更新得勤一点。不敢保证。但 GitHub 不会骗人。
+考完剩下的高级程序设计和数字系统之后，暑假手头还有几件确定要继续的事：跟着把 NanE 小程序的备案流程走完，再把 `Dog-Skills` 里平时真正在用的几个工作流继续扩充、修一修边界。至于博客什么时候发下一篇，等考完试再说吧。
