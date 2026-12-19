@@ -125,42 +125,6 @@ export function getPostsByYearAndMonth(
 }
 
 /**
- * 为分页生成页面链接
- * @param totalPages 总页数
- * @returns 包含活动链接和隐藏链接的对象
- */
-export function generatePageLinks(totalPages: number): {
-  active: string[];
-  hidden: string[];
-} {
-  if (
-    !Number.isFinite(totalPages) ||
-    !Number.isInteger(totalPages) ||
-    totalPages < 0
-  ) {
-    throw new RangeError("totalPages must be a non-negative integer");
-  }
-
-  const pages = {
-    active: [] as string[],
-    hidden: [] as string[],
-  };
-
-  if (totalPages > 3) {
-    pages.active.push("1", "...", totalPages.toString());
-    for (let i = 2; i <= totalPages - 1; i++) {
-      pages.hidden.push(i.toString());
-    }
-  } else {
-    pages.active.push(
-      ...Array.from({ length: totalPages }, (_, i) => (i + 1).toString()),
-    );
-  }
-
-  return pages;
-}
-
-/**
  * 获取文章并添加阅读时间和字数统计
  * @param posts 文章集合
  * @returns 带有统计信息的文章集合

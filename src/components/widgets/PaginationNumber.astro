@@ -4,17 +4,18 @@ import type { PaginationNumberProps } from "@interfaces/data";
 const {
   number,
   current,
-  baseUrl,
+  href,
   isOnly = false,
 } = Astro.props as PaginationNumberProps;
-const href = number === 1 ? baseUrl : `${baseUrl}/${number}`;
+const isCurrent = number === current;
 ---
 
 <a
   href={href}
   title={`Page ${number}`}
   aria-label={`Page ${number}`}
-  class:list={["join-item btn bg-base-100", number === current && "btn-active", isOnly && "rounded-btn"]}
+  aria-current={isCurrent ? "page" : undefined}
+  class:list={["join-item btn bg-base-100 px-2 sm:px-4", isCurrent && "btn-active", isOnly && "rounded-btn"]}
 >
   {number}
 </a>

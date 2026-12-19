@@ -6,7 +6,6 @@ import Pagination from "@components/widgets/Pagination.astro";
 import { t } from "@config";
 import type { Page, Post } from "@interfaces/data";
 import BaseLayout from "@layouts/BaseLayout.astro";
-import { generatePageLinks } from "@utils/blogUtils";
 import { getTagPaginationPaths } from "@utils/paginationUtils";
 import { Icon } from "astro-icon/components";
 
@@ -16,9 +15,6 @@ export async function getStaticPaths({ paginate }: { paginate: any }) {
 
 const { page } = Astro.props as { page: Page };
 const params = Astro.params as { tag: string; page: string };
-
-const totalPages = Math.ceil(page.total / page.size);
-const pageLinks = generatePageLinks(totalPages);
 ---
 
 <BaseLayout title={`${t("label.tagPage")} - ${params.tag}`}>
@@ -55,5 +51,5 @@ const pageLinks = generatePageLinks(totalPages);
       ))
     }
   </CardGroup>
-  <Pagination page={page} totalPages={totalPages} pageLinks={pageLinks} baseUrl={`/blog/tag/${params.tag}`} />
+  <Pagination page={page} />
 </BaseLayout>

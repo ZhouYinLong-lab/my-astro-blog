@@ -1,3 +1,5 @@
+import type { Page as AstroPage } from "astro";
+
 export interface Post {
   [x: string]: any;
   data: {
@@ -17,16 +19,7 @@ export interface Post {
   slug: string;
 }
 
-export interface Page {
-  url: {
-    prev?: string;
-    next?: string;
-  };
-  data: Post[];
-  total: number;
-  size: number;
-  current: number;
-}
+export type Page = AstroPage<Post>;
 
 export interface PostData {
   title: string;
@@ -54,21 +47,10 @@ export interface ThemeToggleProps {
   className?: string;
 }
 
-export interface PaginationProps {
-  page: Page;
-  totalPages: number;
-  pageLinks: {
-    active: (string | number)[];
-    hidden: (string | number)[];
-  };
-  baseUrl: string;
-}
-
 export interface PaginationNumberProps {
-  number: string | number;
+  number: number;
   current: number;
-  baseUrl: string;
-  isActive?: boolean;
+  href: string;
   isOnly?: boolean;
 }
 
@@ -76,12 +58,6 @@ export interface PaginationArrowProps {
   url: string | undefined;
   direction: "prev" | "next";
   label: string;
-}
-
-export interface PaginationDropdownProps {
-  hiddenPages: (string | number)[];
-  current: number;
-  baseUrl: string;
 }
 
 // ===== Temple Components =====

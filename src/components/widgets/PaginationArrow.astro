@@ -5,8 +5,14 @@ import { Icon } from "astro-icon/components";
 const { url, direction, label } = Astro.props as PaginationArrowProps;
 ---
 
-<a href={url || "#"} class:list={["btn bg-base-100 shadow-xl", !url && "btn-disabled"]}>
-  {direction === "prev" && <Icon name="ri:arrow-left-s-line" class="h-6 w-6 md:h-8 md:w-8" />}
+<a
+  href={url}
+  role={url ? undefined : "link"}
+  aria-label={label}
+  aria-disabled={url ? undefined : "true"}
+  class:list={["btn bg-base-100 shadow-xl", !url && "btn-disabled"]}
+>
+  {direction === "prev" && <Icon name="ri:arrow-left-s-line" aria-hidden="true" class="h-6 w-6 md:h-8 md:w-8" />}
   <span class="hidden lg:inline">{label}</span>
-  {direction === "next" && <Icon name="ri:arrow-right-s-line" class="h-6 w-6 md:h-8 md:w-8" />}
+  {direction === "next" && <Icon name="ri:arrow-right-s-line" aria-hidden="true" class="h-6 w-6 md:h-8 md:w-8" />}
 </a>

@@ -1,33 +1,36 @@
 ---
 import { t } from "@config";
-import type { PaginationProps } from "@interfaces/data";
+import type { Page } from "@interfaces/data";
 import PaginationArrow from "./PaginationArrow.astro";
-import PaginationDropdown from "./PaginationDropdown.astro";
 import PaginationNumber from "./PaginationNumber.astro";
 
-const { page, totalPages, pageLinks, baseUrl } = Astro.props as PaginationProps;
+interface Props {
+  page: Page;
+}
+
+const { page } = Astro.props;
+const { currentPage, lastPage, url } = page;
+const firstPageUrl = url.first ?? url.current;
+const pageUrlPrefix = firstPageUrl.endsWith("/") ? firstPageUrl : `${firstPageUrl}/`;
+const trailingSlash = firstPageUrl.endsWith("/") ? "/" : "";
+const start = Math.max(1, currentPage - 2);
+const end = Math.min(lastPage, currentPage + 2);
+const visiblePages = Array.from({ length: end - start + 1 }, (_, index) => start + index);
 ---
 
 <div class="flex justify-between items-center w-full gap-2 order-4" transition:name="pagination">
-  <PaginationArrow direction="prev" url={page.url.prev} label={t("label.prevPage")} />
+  <PaginationArrow direction="prev" url={url.prev} label={t("label.prevPage")} />
   <div class="join">
     {
-      totalPages > 3 ? (
-        <>
-          {pageLinks.active.map((link: string | number) =>
-            link === "..." ? (
-              <PaginationDropdown hiddenPages={pageLinks.hidden} current={page.current} baseUrl={baseUrl} />
-            ) : (
-              <PaginationNumber number={link} current={page.current} baseUrl={baseUrl} />
-            ),
-          )}
-        </>
-      ) : (
-        pageLinks.active.map((link: string | number) => (
-          <PaginationNumber number={link} current={page.current} baseUrl={baseUrl} isOnly={totalPages === 1} />
-        ))
-      )
+      visiblePages.map((number) => (
+        <PaginationNumber
+          number={number}
+          href={number === 1 ? firstPageUrl : `${pageUrlPrefix}${number}${trailingSlash}`}
+          current={currentPage}
+          isOnly={lastPage === 1}
+        />
+      ))
     }
   </div>
-  <PaginationArrow direction="next" url={page.url.next} label={t("label.nextPage")} />
+  <PaginationArrow direction="next" url={url.next} label={t("label.nextPage")} />
 </div>
