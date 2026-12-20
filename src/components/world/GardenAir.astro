@@ -64,6 +64,41 @@
         c.restore();
       });
 
+      // Orient each fish along its own curved path. The tail trails the body.
+      const fishing = world.querySelector("details.pond");
+      layers.push((c, t) => {
+        if (fishing?.hasAttribute("open")) return;
+        c.save();
+        c.clip(pond);
+        for (let i = 0; i < 3; i++) {
+          const a = t * (.22 + i * .025) + i * 2.09;
+          const x = 801 + 189 * Math.cos(a) + i * 9;
+          const y = 667 + 61 * Math.sin(2 * a + i * .35);
+          const tail = 7 * Math.sin(t * 6 + i * 3);
+          c.save();
+          c.translate(x, y);
+          c.rotate(Math.atan2(122 * Math.cos(2 * a + i * .35), -189 * Math.sin(a)));
+          c.scale(1 - .09 * i, .8);
+          c.globalAlpha = .48 + .22 * Math.cos(a * 2);
+          c.fillStyle = ["#ef7937", "#edc16a", "#fbefe1"][i];
+          c.beginPath();
+          c.moveTo(14, 0);
+          c.bezierCurveTo(12, -9, -4, -6, -15, tail * .42);
+          c.lineTo(-25, tail - 5);
+          c.lineTo(-22, tail);
+          c.lineTo(-25, tail + 5);
+          c.lineTo(-14, tail * .42 + 2);
+          c.bezierCurveTo(-2, 6, 12, 9, 14, 0);
+          c.fill();
+          c.fillStyle = i === 2 ? "#cf391c" : "#fff5c6";
+          c.beginPath();
+          c.ellipse(5, 0, 3, 4, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        c.restore();
+      });
+
       let frame = 0;
       let last = 0;
       let running = false;
