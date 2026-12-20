@@ -132,7 +132,7 @@ const rooms = [
     .paper { background-image: url("/world/seasons/spring-day.webp"); }
     :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }
   }
-  /* The two ducks sit just above the reflection. */
+  /* Wakes follow the pair of ducks painted into the map. */
   .paper::before, .paper::after {
     content: "";
     position: absolute;
@@ -259,6 +259,7 @@ const rooms = [
       width: auto;
       height: auto;
       min-height: 46px;
+      border-radius: 0;
       border-bottom: 1px solid var(--line);
     }
     .room span { font-size: clamp(13px, 3.45cqw, 18px); opacity: 1; background: none; padding: .15em; letter-spacing: .03em; }

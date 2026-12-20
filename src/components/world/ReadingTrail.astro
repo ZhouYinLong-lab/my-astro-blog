@@ -18,6 +18,7 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
     <div class="shortcuts">
       {posts[0] && <a href={`/blog/${posts[0].id}/`}><b>新文</b>{posts[0].data.title}</a>}
       {work && <a href={`/blog/${work.id}/`}><b>近作</b>{work.data.title}</a>}
+      <a data-daily hidden><b></b><span></span></a>
     </div>
     <div class="recommend">
       <button type="button" data-fetch><Icon name="lucide:dog" /> 小狗荐文</button>
@@ -33,6 +34,7 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
   </div>
 </reading-trail>
 <script>
+  import { pickScene, type Entry } from "./daily";
   import { editTrail, paused, visits } from "./trail";
   class ReadingTrail extends HTMLElement {
     connectedCallback() {
@@ -60,7 +62,20 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
           : "读过的文章会留在这里。记录仅保存在本机。";
       };
       const panel = this.querySelector<HTMLElement>("#garden-trail")!;
-      panel.ontoggle = render;
+      panel.ontoggle = () => {
+        if (!panel.matches(":popover-open")) return;
+        render();
+        const pond = this.closest(".garden")?.querySelector<HTMLElement>(".pond[data-scenes]");
+        if (pond) {
+          const scenes: Entry[] = JSON.parse(pond.dataset.scenes!);
+          const daily = this.querySelector<HTMLAnchorElement>("[data-daily]")!;
+          const { index, label } = pickScene(scenes, new Date());
+          daily.href = scenes[index].href;
+          daily.querySelector("b")!.textContent = label;
+          daily.querySelector("span")!.textContent = scenes[index].title;
+          daily.hidden = false;
+        }
+      };
       const pick = this.querySelector<HTMLAnchorElement>("[data-pick]")!;
       const fetchBook = this.querySelector<HTMLButtonElement>("[data-fetch]")!;
       let previous = "";
@@ -117,7 +132,7 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
     box-shadow: 0 12px 44px #0004;
   }
   .shortcuts { margin-bottom: .65rem; }
-  .shortcuts a { display: block; line-height: 2.6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .shortcuts a:not([hidden]) { display: block; line-height: 2.6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .shortcuts a:hover, .shortcuts b { color: var(--seal); }
   .shortcuts b { margin-right: .6rem; }
   .recommend { padding-bottom: .8rem; margin-bottom: .8rem; border-bottom: 1px solid var(--line); }

@@ -21,25 +21,27 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
 
 {scenes.length > 0 && (
   <details class="pond" data-scenes={JSON.stringify(scenes)}>
-    <summary aria-label="切换池塘借景">
-      <Icon name="lucide:waves" width={16} height={16} />
-      <span>借景</span>
-    </summary>
-    <div class="reflection"><img alt="" /></div>
+    <summary aria-label="池塘借景，随机读一篇文章" title="池塘借景"></summary>
     <div class="reading">
-      <button type="button" aria-label="上一景" data-step="-1"><Icon name="lucide:chevron-left" /></button>
+      <img alt="" />
       <a href={scenes[0].href} aria-live="polite">
-        <small></small> <time>{scenes[0].date}</time>
+        <span><small>借景</small> <time>{scenes[0].date}</time></span>
         <strong>{scenes[0].title}</strong>
       </a>
-      <button type="button" aria-label="下一景" data-step="1"><Icon name="lucide:chevron-right" /></button>
-      <button type="button" aria-label="收起借景" data-close><Icon name="lucide:x" /></button>
+      {scenes.length > 1 && (
+        <button type="button" data-draw aria-label="再借一景" title="再借一景">
+          <Icon name="lucide:refresh-cw" />
+        </button>
+      )}
+      <button type="button" data-close aria-label="收起借景" title="收起借景">
+        <Icon name="lucide:x" />
+      </button>
     </div>
   </details>
 )}
 
 <script>
-  import { pickScene, type Entry } from "./world/daily";
+  import type { Entry } from "./world/daily";
 
   document.addEventListener("astro:page-load", () => {
     const pond = document.querySelector<HTMLDetailsElement>(".pond[data-scenes]");
@@ -48,14 +50,17 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     const photo = pond.querySelector("img")!;
     const article = pond.querySelector("a")!;
     const summary = pond.querySelector("summary")!;
-
-    let pick = pickScene(scenes, new Date());
-    let index = pick.index;
-    function show(step = 0) {
-      index = (index + step + scenes.length) % scenes.length;
+    let index = -1;
+    function draw() {
+      // After the first draw, skip the current entry without retries.
+      const count = scenes.length;
+      const step = 1 + Math.floor(Math.random() * (index < 0 ? count : count - 1));
+      index = (index + step) % count;
       const scene = scenes[index];
-      if (photo.getAttribute("src") !== scene.image) photo.src = scene.image;
-      article.querySelector("small")!.textContent = index === pick.index ? pick.label : "借景";
+      if (photo.getAttribute("src") !== scene.image) {
+        photo.hidden = true;
+        photo.src = scene.image;
+      }
       article.href = scene.href;
       article.querySelector("strong")!.textContent = scene.title;
       article.querySelector("time")!.textContent = scene.date;
@@ -65,124 +70,133 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
       pond.open = false;
       summary.focus({ preventScroll: true });
     };
+    photo.onerror = () => { photo.hidden = true; };
+    photo.onload = () => { photo.hidden = false; };
     pond.ontoggle = () => {
-      if (!pond.open) return;
-      const next = pickScene(scenes, new Date());
-      if (pick.index !== next.index) index = next.index;
-      pick = next;
-      show();
+      summary.title = pond.open ? "" : "池塘借景";
+      if (pond.open) draw();
     };
     pond.onkeydown = (event) => {
       if (!pond.open) return;
       if (event.key === "Escape") close();
-      if (event.key === "ArrowLeft") show(-1);
-      if (event.key === "ArrowRight") show(1);
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        draw();
+      }
     };
-    pond.querySelectorAll<HTMLButtonElement>("[data-step]").forEach((button) => {
-      button.onclick = () => show(Number(button.dataset.step));
-    });
+    const next = pond.querySelector<HTMLButtonElement>("[data-draw]");
+    if (next) next.onclick = draw;
     pond.querySelector<HTMLButtonElement>("[data-close]")!.onclick = close;
-    if (pond.open) show();
-    photo.onerror = () => { photo.hidden = true; };
-    photo.onload = () => { photo.hidden = false; };
+    if (pond.open) draw();
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    const pond = document.querySelector<HTMLDetailsElement>(".pond[open]");
+    if (pond && !pond.contains(event.target as Node)) pond.open = false;
   });
 </script>
 
 <style>
-  summary, .reading {
-    position: absolute;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    z-index: 2;
-    color: var(--ink);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    box-shadow: 0 3px 14px #121b2230;
-  }
   summary {
-    list-style: none;
-    left: 47%;
-    top: 66%;
-    gap: .35em;
-    padding: .35em .8em;
-    border-radius: 2em;
-    font: 500 clamp(14px,1.28cqw,22px)/1.4 "Songti SC", SimSun, serif;
+    position: absolute;
+    left: 33%;
+    top: calc(var(--map-height) * .44);
+    width: 44%;
+    height: calc(var(--map-height) * .37);
+    /* Follow the curved shore and leave the pavilion and the bridge clear. */
+    clip-path: polygon(0 31%, 12% 15%, 45% 0, 50% 20%, 63% 31%, 69% 47%,
+                       84% 61%, 100% 79%, 78% 100%, 48% 98%, 14% 78%, 0 56%);
     cursor: pointer;
+    list-style: none;
   }
   summary::-webkit-details-marker { display: none; }
-  summary::before, summary::after {
-    content: "";
+  summary:focus-visible::after {
+    content: "借景";
     position: absolute;
-    inset: 45% 0 -10%;
-    z-index: -1;
-    border-bottom: 1px solid #fff7de;
-    border-radius: 50%;
-    pointer-events: none;
-    animation: ripple 5s ease-out infinite;
-  }
-  summary::after { animation-delay: -2.5s; }
-  @keyframes ripple {
-    from { transform: scale(.9); opacity: 0; }
-    25% { opacity: .95; }
-    to { transform: scale(2.6); opacity: 0; }
-  }
-  .reflection {
-    position: absolute;
-    pointer-events: none;
-    left: 34%;
-    width: 28%;
-    top: calc(var(--map-height) * .50);
-    height: calc(var(--map-height) * .23);
-    mask-image: radial-gradient(ellipse closest-side, black 27%, #000d 52%, transparent);
-    animation: surface .65s ease-out;
-  }
-  :global(.world[data-season="winter"]) .reflection {
     left: 36%;
-    width: 24%;
-    top: calc(var(--map-height) * .54);
-    height: calc(var(--map-height) * .16);
+    top: 49%;
+    transform: translate(-50%, -50%);
+    color: var(--ink);
+    background: var(--paper);
+    padding: .25em .7em;
+    outline: 2px solid var(--seal);
   }
-  :global(.world[data-season="winter"]) summary::before,
-  :global(.world[data-season="winter"]) summary::after { animation: none; border: 0; }
-  .reflection img { width: 100%; height: 100%; object-fit: cover; }
-  @keyframes surface { from { opacity: 0; } }
+  @media (hover: hover) {
+    summary:hover { background: radial-gradient(ellipse at 36% 49%, #fff7cc32, transparent 60%); }
+  }
   .reading {
-    bottom: 2%;
-    left: 50%;
-    width: clamp(20rem, 48%, 36rem);
-    padding: .35rem;
-    border-radius: .5rem;
+    position: absolute;
+    z-index: 2;
+    left: 49%;
+    top: calc(var(--map-height) * .625);
+    transform: translate(-50%, -50%);
+    width: clamp(204px, 26cqw, 430px);
+    min-height: clamp(88px, 10.6cqw, 175px);
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    isolation: isolate;
+    overflow: hidden;
+    background: #112f304a;
+    color: #fff9e4;
+    border: 1px solid #fff2c186;
+    border-radius: 4px;
+    box-shadow: 0 5px 18px #071d2138;
+    animation: surface .36s ease-out;
+  }
+  .reading img, .reading::after, .reading a {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .reading img { object-fit: cover; opacity: .55; z-index: -2; }
+  .reading::after {
+    content: "";
+    z-index: -1;
+    background: linear-gradient(#061e22b8, #0821240d 42%, #061e22d9);
   }
   .reading a {
-    min-width: 0;
-    flex: 1;
-    text-align: center;
-    color: inherit;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(9px, 1.07cqw, 18px);
     text-decoration: none;
+    color: inherit;
+    text-shadow: 0 1px 4px #001819;
   }
-  small { color: var(--seal); margin-right: .35rem; }
-  time { font: 13px Georgia, serif; color: var(--seal); letter-spacing: .09em; }
-  strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  button { display: grid; place-items: center; width: 44px; height: 44px; font-size: 20px; }
-  summary:hover, [open] summary, button:hover, .reading a:hover { color: var(--seal); }
-  @media (max-height: 520px) and (orientation: landscape) {
-    .reading { bottom: 1%; padding: 0; font-size: 14px; }
-    time, small { display: none; }
+  .reading span { display: flex; align-items: center; gap: .7em; }
+  small { font-size: clamp(12px, 1.02cqw, 16px); letter-spacing: .18em; color: #ffe6ac; }
+  time { font: clamp(11px, 1.04cqw, 16px)/1.3 Georgia, serif; letter-spacing: .05em; }
+  strong {
+    font: 500 clamp(14px, 1.6cqw, 25px)/1.35 "Songti SC", SimSun, serif;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  @media (orientation: portrait), (max-width: 700px) {
-    summary { padding: .45em .75em; top: calc(var(--map-height) * .67); }
-    .reading {
-      position: static;
-      width: 94%;
-      margin: .75rem auto 0;
-      transform: none;
-    }
+  button {
+    position: relative;
+    width: clamp(36px, 3.3cqw, 48px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    color: inherit;
+    font-size: clamp(17px, 1.45cqw, 22px);
   }
-  :global(.world[data-motion="off"]) :is(summary, .reflection),
-  :global(.world[data-motion="off"]) summary::before,
-  :global(.world[data-motion="off"]) summary::after { animation: none; }
+  button:hover, a:hover strong { color: #ffe1a2; }
+  .reading :focus-visible { outline: 2px solid #ffe1a2; outline-offset: -3px; }
+  @keyframes surface { from { opacity: 0; translate: 0 5px; } }
+  @container (max-width: 660px) {
+    .reading { width: min(41cqw, 204px); min-height: 78px; }
+    .reading a { padding: 8px; }
+    .reading span { gap: .4em; }
+    time { display: none; }
+    button { width: 34px; }
+    strong { font-size: 13px; line-height: 1.25; }
+  }
+  :global(.world[data-motion="off"]) .reading { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    summary::before, summary::after, .reflection { animation: none; }
+    .reading { animation: none; }
   }
 </style>
