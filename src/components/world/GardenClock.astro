@@ -48,7 +48,9 @@ for (const season of Object.keys(seasons)) {
         <label><input type="radio" name="weather" value="clear" />晴</label>
         <label><input type="radio" name="weather" value="rain" />雨</label>
         <label><input type="radio" name="weather" value="snow" />雪</label>
+        <label><input type="radio" name="weather" value="suzhou" />苏州</label>
       </div>
+      <small class="forecast" hidden><output></output> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small>
     </fieldset>
     <fieldset>
       <legend>动效</legend>
@@ -63,6 +65,9 @@ for (const season of Object.keys(seasons)) {
 <script>
   class GardenClock extends HTMLElement {
     private timer?: number;
+    private weatherRequest?: AbortController;
+    private cached?: { until: number; weather: string };
+    private simulation = "clear";
     private artwork: Record<string, string> = {};
     connectedCallback() {
       this.artwork = JSON.parse(this.dataset.artwork ?? "{}");
@@ -81,6 +86,7 @@ for (const season of Object.keys(seasons)) {
     }
     disconnectedCallback() {
       clearInterval(this.timer);
+      this.weatherRequest?.abort();
     }
     private choice(name: string) {
       return this.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
@@ -102,10 +108,50 @@ for (const season of Object.keys(seasons)) {
       const weather = this.choice("weather");
       const wet = (now.getDate() + now.getMonth() * 3 + Math.floor(now.getHours() / 6)) % 4 === 0;
       const simulation = wet ? (season === "winter" ? "snow" : "rain") : "clear";
-      world.dataset.weather = weather === "auto" ? simulation : weather;
+      this.simulation = simulation;
+      const info = this.querySelector<HTMLElement>(".forecast")!;
+      info.hidden = weather !== "suzhou";
+      if (weather === "suzhou") {
+        void this.forecast(world);
+      } else {
+        this.weatherRequest?.abort();
+        this.weatherRequest = undefined;
+        world.dataset.weather = weather === "auto" ? simulation : weather;
+      }
       const path = this.artwork[`${season}-${world.dataset.light}`];
       if (path) world.style.setProperty("--map", `url("${path}"), var(--base-map)`);
       else world.style.removeProperty("--map");
+    }
+    private async forecast(world: HTMLElement) {
+      // Only an explicit selection sends a request. The location is always Suzhou.
+      if (this.weatherRequest) return;
+      const output = this.querySelector("output")!;
+      if (!this.cached || this.cached.until <= Date.now()) {
+        const controller = new AbortController();
+        this.weatherRequest = controller;
+        const timeout = window.setTimeout(() => controller.abort(), 5000);
+        output.textContent = "正在读取苏州天气";
+        try {
+          const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=31.30&longitude=120.62&current=weather_code", {
+            signal: controller.signal, referrerPolicy: "no-referrer", credentials: "omit",
+          });
+          if (!response.ok) throw new Error("Weather unavailable");
+          const code = (await response.json()).current?.weather_code;
+          if (!Number.isInteger(code)) throw new Error("No weather code");
+          const weather = [71, 73, 75, 77, 85, 86].includes(code) ? "snow" : code >= 51 ? "rain" : "clear";
+          this.cached = { weather, until: Date.now() + 30 * 60_000 };
+        } catch {
+          this.cached = { weather: "", until: Date.now() + 5 * 60_000 };
+        } finally {
+          clearTimeout(timeout);
+        }
+        if (this.weatherRequest !== controller) return;
+        this.weatherRequest = undefined;
+      }
+      const current = this.cached.weather;
+      world.dataset.weather = current || this.simulation;
+      output.textContent = current === "rain" ? "苏州有雨" : current === "snow" ? "苏州有雪"
+        : current === "clear" ? "苏州暂无降水" : "天气暂不可用，已切回模拟";
     }
   }
   customElements.define("garden-clock", GardenClock);
@@ -137,6 +183,8 @@ for (const season of Object.keys(seasons)) {
   input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   label:has(:checked) { background: var(--ink); color: var(--paper); }
   label:focus-within { outline: 2px solid var(--seal); outline-offset: 1px; }
+  .forecast:not([hidden]) { display: block; margin-top: .45rem; }
+  .forecast a { text-decoration: underline; }
   small { font-size: .78rem; }
   @media (max-width: 360px) { .dial { padding: 0 .65rem; } .dial span { display: none; } }
 </style>
