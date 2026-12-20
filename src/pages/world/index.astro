@@ -54,7 +54,6 @@ const rooms = [
               class="room"
               style={`--x:${x}%;--map-y:${y};--w:${w}%;--map-h:${h}`}
               href={href}
-              title={`进入${label}`}
             >
               <span>{label}</span>
               {href === "/backyard/" && (
@@ -214,18 +213,21 @@ const rooms = [
     opacity: 0;
     pointer-events: none;
     white-space: nowrap;
-    padding: .2em .55em;
-    color: var(--ink);
-    background: var(--paper);
-    border-radius: 2px;
+    padding: .65em 1.1em;
+    font: 500 clamp(16px, 2cqw, 32px)/1.25 KaiTi, "STKaiti", "Songti SC", serif;
+    letter-spacing: .12em;
+    color: #fff6d9;
+    text-shadow: 0 1px 3px #1d140c, 0 0 6px #1d140c;
+    background: radial-gradient(ellipse, #21190fd4 15%, #21190f80 46%, transparent 72%);
+    transition: opacity .16s ease;
   }
   .room:focus-visible {
     outline: 2px solid var(--seal);
     box-shadow: 0 0 0 4px var(--paper);
   }
   .room:focus-visible span { opacity: 1; }
-  @media (hover: hover) {
-    .room:hover { background: radial-gradient(ellipse, #ffedae40, transparent 72%); }
+  @media (any-hover: hover) {
+    .room:hover span { opacity: 1; }
   }
   .room:active { background-color: #ffe8b929; }
   .lantern {
@@ -257,7 +259,9 @@ const rooms = [
   }
   .world[data-motion="off"] .paper::before,
   .world[data-motion="off"] .paper::after { display: none; }
+  .world[data-motion="off"] .room span { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     .paper::before, .paper::after { display: none; }
+    .room span { transition: none; }
   }
 </style>

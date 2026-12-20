@@ -84,6 +84,13 @@ def exercise(browser, base, width, height):
     }""")
     rooms.first.focus()
     expect(select(".room span").first).to_have_css("opacity", "1")
+    rooms.first.blur()
+    if page.evaluate("matchMedia('(any-hover: hover)').matches"):
+        for room in rooms.all():
+            room.hover()
+            expect(room.locator("span")).to_have_css("opacity", "1")
+            page.mouse.move(1, 1)
+            expect(room.locator("span")).to_have_css("opacity", "0")
     # Use landmarks on the supplied map, independently of the CSS hit boxes.
     assert select(".paper").evaluate("""paper => {
         const r = paper.getBoundingClientRect();
