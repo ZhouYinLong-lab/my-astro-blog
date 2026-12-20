@@ -1,6 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import ReadingTrail from "@components/world/ReadingTrail.astro";
 import GardenClock from "@components/world/GardenClock.astro";
 import GardenPond from "@components/GardenPond.astro";
 import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
@@ -47,6 +48,7 @@ const rooms = [
             <Icon name="lucide:eye" />
             <Icon name="lucide:eye-off" />
           </label>
+          <ReadingTrail posts={posts} />
           <GardenClock />
           <a href="/">返回庭院</a>
         </div>
@@ -310,6 +312,12 @@ const rooms = [
     .scene { aspect-ratio: auto; }
     .paper { height: 66.6667cqw; }
 
+  }
+  @media (max-width: 420px) {
+    .controls { gap: .25rem; }
+    .controls a { padding-inline: .55em; }
+    header { margin-inline: 3%; }
+    h1 small { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .room span { transition: none; }

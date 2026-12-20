@@ -1,0 +1,90 @@
+---
+import { Icon } from "astro-icon/components";
+import type { CollectionEntry } from "astro:content";
+
+interface Props { posts: CollectionEntry<"blog">[] }
+const books = Astro.props.posts.map(({ id, data }) => ({ id, title: data.title }));
+---
+<reading-trail data-books={JSON.stringify(books)}>
+  <button class="trail-toggle" type="button" popovertarget="garden-trail" title="阅读足迹" aria-label="阅读足迹">
+    <Icon name="lucide:book-marked" width={18} height={18} />
+  </button>
+  <div id="garden-trail" popover="auto">
+    <h2>阅读足迹</h2>
+    <ol></ol>
+    <p aria-live="polite"></p>
+    <footer>
+      <button type="button" data-pause></button>
+      <button type="button" data-clear>清空足迹</button>
+    </footer>
+  </div>
+</reading-trail>
+<script>
+  import { editTrail, paused, visits } from "./trail";
+  class ReadingTrail extends HTMLElement {
+    connectedCallback() {
+      const books: { id: string; title: string }[] = JSON.parse(this.dataset.books!);
+      const titles = new Map(books.map(b => [b.id, b.title]));
+      const list = this.querySelector("ol")!;
+      const message = this.querySelector("p")!;
+      const pause = this.querySelector<HTMLButtonElement>("[data-pause]")!;
+      const clear = this.querySelector<HTMLButtonElement>("[data-clear]")!;
+      const render = () => {
+        const ids = visits().filter(id => titles.has(id)).slice(0, 6);
+        list.replaceChildren();
+        for (const id of ids) {
+          const link = document.createElement("a");
+          link.href = "/blog/" + id + "/";
+          link.textContent = titles.get(id)!;
+          const item = document.createElement("li");
+          item.append(link);
+          list.append(item);
+        }
+        pause.textContent = paused() ? "恢复记录" : "暂停记录";
+        clear.disabled = !visits().length;
+        message.textContent = paused() ? "记录已暂停。" : ids.length
+          ? "仅在本机保留最近 60 篇，此处显示最新 6 篇。"
+          : "读过的文章会留在这里。记录仅保存在本机。";
+      };
+      this.querySelector<HTMLElement>("#garden-trail")!.ontoggle = render;
+      pause.onclick = () => {
+        if (editTrail(paused() ? "resume" : "pause")) render();
+        else message.textContent = "此浏览器未开放本地存储。";
+      };
+      clear.onclick = () => {
+        if (editTrail("clear")) render();
+      };
+      render();
+    }
+  }
+  customElements.define("reading-trail", ReadingTrail);
+</script>
+<style>
+  .trail-toggle, #garden-trail {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: .875rem;
+  }
+  .trail-toggle { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; }
+  #garden-trail {
+    position: fixed;
+    margin: 0;
+    inset: 5rem max(3vw, (100vw - 143svh) / 2) auto auto;
+    width: min(94vw, 22rem);
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+    border-radius: .6rem;
+    padding: 1.1rem;
+    box-shadow: 0 12px 44px #0004;
+  }
+  h2 { font-size: 1.2rem; color: var(--seal); margin-bottom: .5rem; }
+  ol { list-style: decimal inside; }
+  ol :global(li) { padding-block: .6rem; border-bottom: 1px solid var(--line); }
+  ol :global(a:hover), button:hover { color: var(--seal); }
+  p { margin-block: .75rem; font-size: .8rem; }
+  footer { display: flex; justify-content: space-between; }
+  footer button { min-height: 36px; }
+  button:disabled { opacity: .48; }
+</style>
