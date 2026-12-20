@@ -1,7 +1,24 @@
 ---
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { Icon } from "astro-icon/components";
+
+const seasons = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
+const artwork: Record<string, string> = {};
+for (const season of Object.keys(seasons)) {
+  for (const light of ["day", "night"]) {
+    const key = `${season}-${light}`;
+    for (const extension of ["webp", "avif", "jpg", "png"]) {
+      const file = `world/seasons/${key}.${extension}`;
+      if (existsSync(join(process.cwd(), "public", file))) {
+        artwork[key] = "/" + file;
+        break;
+      }
+    }
+  }
+}
 ---
-<garden-clock>
+<garden-clock data-artwork={JSON.stringify(artwork)}>
   <button class="dial" type="button" popovertarget="garden-settings" aria-label="四时设置">
     <Icon name="lucide:sun-moon" width={18} height={18} />
     <span>四时</span>
@@ -15,13 +32,24 @@ import { Icon } from "astro-icon/components";
         <label><input type="radio" name="light" value="night" />夜景</label>
       </div>
     </fieldset>
-    <small>自动模式按当地时间，早六点开园，晚六点掌灯。</small>
+    <fieldset>
+      <legend>时令</legend>
+      <div>
+        <label><input type="radio" name="season" value="auto" checked />自动</label>
+        {Object.entries(seasons).map(([value, label]) =>
+          <label><input type="radio" name="season" value={value} />{label}</label>
+        )}
+      </div>
+    </fieldset>
+    <small>按当地日期换季，早六点天明，晚六点掌灯。</small>
   </div>
 </garden-clock>
 <script>
   class GardenClock extends HTMLElement {
     private timer?: number;
+    private artwork: Record<string, string> = {};
     connectedCallback() {
+      this.artwork = JSON.parse(this.dataset.artwork ?? "{}");
       const inputs = this.querySelectorAll<HTMLInputElement>("input");
       for (const input of inputs) {
         try {
@@ -47,7 +75,16 @@ import { Icon } from "astro-icon/components";
       const light = this.choice("light");
       const isDay = now.getHours() >= 6 && now.getHours() < 18;
       world.dataset.light = light === "auto" ? (isDay ? "day" : "night") : light;
-      this.querySelector(".dial span")!.textContent = world.dataset.light === "day" ? "日景" : "夜景";
+      const seasons = ["winter", "spring", "summer", "autumn"];
+      const choice = this.choice("season");
+      const current = seasons[Math.floor(((now.getMonth() + 1) % 12) / 3)];
+      const season = choice === "auto" ? current : choice;
+      world.dataset.season = season;
+      const label = this.querySelector(`input[value="${season}"]`)!.parentElement!.textContent;
+      this.querySelector(".dial span")!.textContent = label + (world.dataset.light === "day" ? "昼" : "夜");
+      const path = this.artwork[`${season}-${world.dataset.light}`];
+      if (path) world.style.setProperty("--map", `url("${path}"), var(--base-map)`);
+      else world.style.removeProperty("--map");
     }
   }
   customElements.define("garden-clock", GardenClock);

@@ -90,7 +90,7 @@ const rooms = [
     --ink: #27221d;
     --seal: #9f2919;
     --line: #86532685;
-    --map: url("/world/estate-scroll-day.webp");
+    --base-map: url("/world/estate-scroll-day.webp");
     min-height: 100svh;
     display: grid;
     grid-template-columns: 100%;
@@ -105,7 +105,7 @@ const rooms = [
     --ink: #ffebc8;
     --seal: #ffb365;
     --line: #dcad6899;
-    --map: url("/world/estate-scroll-night.webp");
+    --base-map: url("/world/estate-scroll-night.webp");
   }
   .garden {
     position: relative;
@@ -116,7 +116,10 @@ const rooms = [
   .paper {
     position: absolute;
     inset: 0;
-    background: var(--map) center / 100% 100% no-repeat;
+    background-image: var(--map, var(--base-map));
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
     mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent),
                 linear-gradient(transparent, black 4%, black 95%, transparent);
     mask-composite: intersect;
