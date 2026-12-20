@@ -14,13 +14,29 @@
       const controls = new AbortController();
       const { signal } = controls;
 
-      // Draw effects in a fixed 1536 × 1024 coordinate space over the full painting.
-      const resize = new ResizeObserver(() => {
-        const w = Math.min(1536, Math.ceil(this.clientWidth * devicePixelRatio));
-        canvas.width = w;
-        canvas.height = Math.round(w * this.clientHeight / this.clientWidth);
-        ctx.setTransform(w / 1536, 0, 0, canvas.height / 1024, 0, 0);
-      });
+      // Keep the original 1536 × 1024 drawing coordinates, but only allocate the
+      // part of the canvas that can change in the current weather.
+      let region = { x: 0, y: 0, w: 1536, h: 1024 };
+      const fit = () => {
+        const { season, light, weather } = world.dataset;
+        const full = season === "spring" || season === "autumn" || weather === "rain" || weather === "snow";
+        region = full ? { x: 0, y: 0, w: 1536, h: 1024 }
+          : season === "winter" ? { x: 540, y: 530, w: 340, h: 180 }
+          : light === "night" ? { x: 350, y: 300, w: 950, h: 540 }
+          : { x: 520, y: 300, w: 610, h: 540 };
+        const { x, y, w, h } = region;
+        const scale = Math.min(full ? 1024 : 1320, this.clientWidth * devicePixelRatio) / 1536;
+        const width = Math.max(1, Math.round(w * scale));
+        const height = Math.max(1, Math.round(h * scale));
+        canvas.style.left = x / 1536 * 100 + "%";
+        canvas.style.top = y / 1024 * 100 + "%";
+        canvas.style.width = w / 1536 * 100 + "%";
+        canvas.style.height = h / 1024 * 100 + "%";
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        ctx.setTransform(width / w, 0, 0, height / h, -x * width / w, -y * height / h);
+      };
+      const resize = new ResizeObserver(fit);
       resize.observe(this);
       const ripples: { x: number; y: number; start: number }[] = [];
       const pond = new Path2D("M560 560 Q710 540 825 518 Q908 590 1055 671 L1110 743 Q952 838 787 790 L618 725 Z");
@@ -31,10 +47,11 @@
         : world.dataset.season === "summer" ? lotus : pond;
       world.addEventListener("pointerdown", event => {
         if (!running || (event.target as Element).closest("button, a:not(.pond), input")) return;
-        const box = canvas.getBoundingClientRect();
+        const box = this.getBoundingClientRect();
         const x = (event.clientX - box.left) * 1536 / box.width;
         const y = (event.clientY - box.top) * 1024 / box.height;
-        if (ctx.isPointInPath(water(), x * canvas.width / 1536, y * canvas.height / 1024)) {
+        const pixel = ctx.getTransform().transformPoint({ x, y });
+        if (ctx.isPointInPath(water(), pixel.x, pixel.y)) {
           if (ripples.length > 6) ripples.shift();
           ripples.push({ x, y, start: performance.now() / 1000 });
         }
@@ -120,27 +137,26 @@
         const autumn = world.dataset.season === "autumn";
         c.strokeStyle = autumn ? (night ? "#88703b" : "#ab873c") : (night ? "#657963" : "#979848");
         c.fillStyle = autumn ? (night ? "#b39746" : "#d4b451") : (night ? "#8c9d82" : "#acb94e");
+        const branches = new Path2D();
+        const leaves = new Path2D();
         for (let i = 0; i < 8; i++) {
           const x = 610 + 21 * i;
           const y = 350 + Math.sin(i * 1.5) * 24;
           const length = 96 + Math.sin(i * 3.5) * 27;
           const wind = 12 * Math.sin(t * 1.3 + i * .3) + Math.cos(t * 2.4) * 4;
-          let px = x, py = y;
+          branches.moveTo(x, y);
           for (let k = 1; k <= 12; k++) {
             const f = k / 12;
             const nx = x + 19 * f + wind * f * f;
             const ny = y + length * f - wind * f * .18;
-            c.beginPath();
-            c.moveTo(px, py);
-            c.lineTo(nx, ny);
-            c.stroke();
-            c.beginPath();
-            c.ellipse(nx, ny + 5, 1.1, 6, (k % 2 ? .35 : -.55) - wind / 80, 0, Math.PI * 2);
-            c.fill();
-            px = nx;
-            py = ny;
+            branches.lineTo(nx, ny);
+            const angle = (k % 2 ? .35 : -.55) - wind / 80;
+            leaves.moveTo(nx + 1.1 * Math.cos(angle), ny + 5 + 1.1 * Math.sin(angle));
+            leaves.ellipse(nx, ny + 5, 1.1, 6, angle, 0, Math.PI * 2);
           }
         }
+        c.stroke(branches);
+        c.fill(leaves);
         c.restore();
       });
 
@@ -156,26 +172,44 @@
         c.fillStyle = snow ? "#fffef9" : fireflies ? "#ffea86" : season === "spring" ? "#ffc4c9" : "#c44d25";
         c.strokeStyle = "#d6ecff";
         c.lineWidth = 1.3;
+        // Group precipitation by opacity so a shower only needs a handful of draws.
+        const bands = rain || snow ? Array.from({ length: 6 }, () => new Path2D()) : [];
         const count = rain ? 145 : snow ? 85 : 15;
         for (let i = 0; i < count; i++) {
           const speed = 1 + (i * 31 % 20) / 22;
           const x = ((i * 397 + t * (rain ? -76 : 14) * speed) % 1536 + 1536) % 1536;
           const y = (i * 173 + t * (rain ? 520 : snow ? 40 : 27) * speed) % 1024;
-          c.globalAlpha = Math.max(0, Math.min(.72, x / 120, (1536 - x) / 120, y / 120, (1024 - y) / 120));
+          const alpha = Math.max(0, Math.min(.72, x / 120, (1536 - x) / 120, y / 120, (1024 - y) / 120));
+          if (rain || snow) {
+            const band = Math.round(alpha * 7);
+            if (!band) continue;
+            const path = bands[band];
+            if (rain) {
+              path.moveTo(x, y);
+              path.lineTo(x - 2, y + 14);
+            } else {
+              const cx = x + 18 * Math.sin(i + t * speed);
+              const r = speed * 1.5;
+              path.moveTo(cx + r, y);
+              path.arc(cx, y, r, 0, Math.PI * 2);
+            }
+            continue;
+          }
           c.beginPath();
-          if (rain) {
-            c.globalAlpha *= .45;
-            c.moveTo(x, y);
-            c.lineTo(x - 2, y + 14);
-            c.stroke();
-          } else if (fireflies && !snow) {
+          if (fireflies) {
             c.globalAlpha = .4 * (1 + Math.sin(t * speed + i));
             c.arc(390 + i * 263 % 851 + 22 * Math.sin(t + i), 500 + i * 37 % 200 + 13 * Math.cos(t * speed), 2.1, 0, Math.PI * 2);
             c.fill();
           } else {
-            c.ellipse(x + 18 * Math.sin(i + t * speed), y, 1.5 * speed, snow ? 1.5 * speed : 5, t * speed, 0, 2 * Math.PI);
+            c.globalAlpha = alpha;
+            c.ellipse(x + 18 * Math.sin(i + t * speed), y, 1.5 * speed, 5, t * speed, 0, 2 * Math.PI);
             c.fill();
           }
+        }
+        for (let band = 1; band < bands.length; band++) {
+          c.globalAlpha = band / 7 * (rain ? .45 : 1);
+          if (rain) c.stroke(bands[band]);
+          else c.fill(bands[band]);
         }
         c.restore();
       });
@@ -187,7 +221,7 @@
         frame = requestAnimationFrame(paint);
         if (now - last < 40) return;
         last = now;
-        ctx.clearRect(0, 0, 1536, 1024);
+        ctx.clearRect(region.x, region.y, region.w, region.h);
         for (const draw of layers) draw(ctx, now / 1000);
       };
       const sync = () => {
@@ -197,11 +231,14 @@
         if (running) frame = requestAnimationFrame(paint);
         else {
           cancelAnimationFrame(frame);
-          ctx.clearRect(0, 0, 1536, 1024);
+          ctx.clearRect(region.x, region.y, region.w, region.h);
         }
       };
-      const observer = new MutationObserver(sync);
-      observer.observe(world, { attributes: true, attributeFilter: ["data-motion"] });
+      const observer = new MutationObserver(() => {
+        fit();
+        sync();
+      });
+      observer.observe(world, { attributeFilter: ["data-motion", "data-weather", "data-season", "data-light"] });
       document.addEventListener("visibilitychange", sync, { signal });
       media.addEventListener("change", sync, { signal });
       sync();
@@ -218,5 +255,5 @@
 </script>
 <style>
   garden-air { position: absolute; inset: 0 0 auto; height: var(--map-height); pointer-events: none; }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { position: absolute; display: block; }
 </style>
