@@ -1,5 +1,4 @@
 ---
-import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ReadingTrail from "@components/world/ReadingTrail.astro";
 import GardenAir from "@components/world/GardenAir.astro";
@@ -13,18 +12,15 @@ const latestWork = posts.find(({ data }) =>
 );
 
 // Coordinates are percentages of the uncropped 1223 × 800 illustration, including the paper margin.
-// The label sits at the center of its building's click target.
 const rooms = [
-  { label: "首页", href: "/", x: 23.5, y: 77, w: 10, h: 18, hint: "回到庭院" },
-  { label: "博客", href: "/blog/", x: 59, y: 23.5, w: 24, h: 24,
-    hint: posts[0] ? `新文 · ${posts[0].data.title}` : "文章与随笔" },
-  { label: "造物录", href: "/chores/making/", x: 20, y: 42.5, w: 19, h: 17,
-    hint: latestWork ? `近作 · ${latestWork.data.title}` : "项目与实验" },
-  { label: "语义花园", href: "/chores/garden/", x: 24, y: 22, w: 24, h: 24, hint: "探索文章之间的联系" },
-  { label: "会客间", href: "/backyard/", x: 78, y: 56, w: 18, h: 22, hint: "留言与交流" },
-  { label: "友链", href: "/friend/", x: 15, y: 82, w: 7, h: 12, hint: "拜访朋友们的站点" },
-  { label: "居士自序", href: "/about/", x: 85.5, y: 28.5, w: 15, h: 18, hint: "关于柳含知" },
-  { label: "别苑杂务", href: "/chores/", x: 17.5, y: 58, w: 14, h: 13, hint: "站点记录与更多入口" },
+  { label: "首页", href: "/", x: 18.5, y: 68, w: 11, h: 20 },
+  { label: "博客", href: "/blog/", x: 47, y: 15, w: 24, h: 25 },
+  { label: "造物录", href: "/chores/making/", x: 11, y: 36, w: 18, h: 17 },
+  { label: "语义花园", href: "/chores/garden/", x: 13, y: 9, w: 20, h: 27 },
+  { label: "会客间", href: "/backyard/", x: 69.5, y: 50, w: 17.5, h: 22 },
+  { label: "友链", href: "/friend/", x: 12.5, y: 78, w: 6, h: 11 },
+  { label: "居士自序", href: "/about/", x: 78, y: 24, w: 14, h: 16 },
+  { label: "别苑杂务", href: "/chores/", x: 13.5, y: 53, w: 9, h: 11 },
 ];
 ---
 
@@ -44,11 +40,6 @@ const rooms = [
       <header>
         <h1>寒柳别苑<small aria-hidden="true">含知</small></h1>
         <div class="controls">
-          <label class="hide-labels" title="隐藏地名，仅在指向时显示">
-            <input type="checkbox" aria-label="隐藏地名，仅在指向时显示" />
-            <Icon name="lucide:eye" />
-            <Icon name="lucide:eye-off" />
-          </label>
           <ReadingTrail posts={posts} work={latestWork} />
           <GardenClock />
           <a href="/">返回庭院</a>
@@ -58,41 +49,22 @@ const rooms = [
         <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，垂柳立在池塘西岸。"></div>
         <GardenAir />
         <nav aria-label="别苑地点">
-          {rooms.map(({ label, href, x, y, w, h, hint }) => (
+          {rooms.map(({ label, href, x, y, w, h }) => (
             <a
               class="room"
-              style={`--x:${x-w/2}%;--map-y:${y-h/2};--w:${w}%;--map-h:${h}`}
+              style={`--x:${x}%;--map-y:${y};--w:${w}%;--map-h:${h}`}
               href={href}
-              aria-description={hint}
+              title={`进入${label}`}
             >
-              <span>{label}
-                {href === "/backyard/" && (
-                  <i class="lantern" data-last={process.env.GUESTBOOK_LATEST} hidden title="有新留言">
-                    <b class="sr-only">有新留言</b>
-                  </i>
-                )}
-              </span>
-              <small aria-hidden="true">{hint}</small>
+              <span>{label}</span>
+              {href === "/backyard/" && (
+                <i class="lantern" data-last={process.env.GUESTBOOK_LATEST} hidden title="有新留言">
+                  <b class="sr-only">有新留言</b>
+                </i>
+              )}
             </a>
           ))}
         </nav>
-        {posts[0] && (
-          <a class="bookmark latest" href={`/blog/${posts[0].id}/`} aria-label={`读新文：${posts[0].data.title}`}>
-            <Icon name="lucide:book-open" />
-            <span>新文 · {posts[0].data.title}</span>
-          </a>
-        )}
-        {latestWork && (
-          <a class="bookmark project" href={`/blog/${latestWork.id}/`} aria-label={`看近作：${latestWork.data.title}`}>
-            <Icon name="lucide:hammer" />
-            <span>近作 · {latestWork.data.title}</span>
-          </a>
-        )}
-        {posts.length > 0 && (
-          <button type="button" class="garden-dog" title="小狗荐文" aria-label="小狗荐文，优先推荐未读文章">
-            <Icon name="lucide:dog" />
-          </button>
-        )}
         <GardenPond posts={posts} />
       </div>
     </div>
@@ -213,7 +185,7 @@ const rooms = [
     gap: .5rem;
     pointer-events: auto;
   }
-  .controls a, .controls label {
+  .controls a {
     display: grid;
     place-items: center;
     background: var(--paper);
@@ -222,18 +194,6 @@ const rooms = [
     border: 1px solid var(--line);
     border-radius: 24px;
     box-shadow: none;
-  }
-  .controls label { width: 42px; min-height: 42px; }
-  .hide-labels { position: relative; font-size: 18px; }
-  .hide-labels input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .hide-labels:focus-within { outline: 2px solid var(--seal); }
-  .hide-labels input:checked + svg,
-  .hide-labels input:not(:checked) ~ svg:last-child { display: none; }
-  @media (hover: hover) and (orientation: landscape) and (min-width: 701px) {
-    .garden:has(.hide-labels input:checked) .room:not(:hover,:focus-visible) span { opacity: 0; }
-  }
-  @media (hover: none), (orientation: portrait), (max-width: 700px) {
-    .controls .hide-labels { display: none; }
   }
   .controls a { padding-inline: 1em; font-size: .875rem; text-decoration: none; }
   .room, .room::before {
@@ -246,89 +206,33 @@ const rooms = [
   .room {
     display: grid;
     place-items: center;
-    color: inherit;
     text-decoration: none;
-    outline: none;
+    color: inherit;
+    border-radius: .65rem;
   }
-  .garden-dog {
-    position: absolute;
-    top: calc(var(--map-height) * .408);
-    left: 73%;
-    display: grid;
-    place-items: center;
-    height: clamp(32px, 3.4cqw, 54px);
-    aspect-ratio: 1;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    border-radius: 50%;
-    box-shadow: 0 2px 5px #0003;
-    font-size: clamp(19px, 2.1cqw, 32px);
-    transform: translate(-50%, -50%);
-    z-index: 2;
-  }
-  .garden-dog:is(:hover,:focus-visible) { color: var(--seal); }
-  @media (prefers-reduced-motion: no-preference) {
-    .garden-dog { animation: wander 32s ease-in-out infinite; }
-    .garden-dog:is(:hover,:focus-visible) { animation-play-state: paused; }
-  }
-  @keyframes wander {
-    0%, 20%, 100% { translate: 0 0; }
-    42%, 66% { translate: 6cqw .55cqw; }
-  }
-  .bookmark {
-    position: absolute;
-    z-index: 3;
-    display: grid;
-    place-items: center;
-    width: clamp(25px, 2.55cqw, 42px);
-    aspect-ratio: 1;
-    color: #fff0cb;
-    background: #8c291b;
-    border: 1px solid #ecd094;
-    border-radius: 50%;
-    box-shadow: 0 2px 4px #0005;
-    transform: translate(-50%,-50%);
-    font-size: clamp(14px, 1.4cqw, 22px);
-  }
-  .latest { top: 36.5%; left: 64.5%; }
-  .bookmark span {
-    display: none;
-    position: absolute;
-    top: 110%;
-    width: max-content;
-    max-width: 32cqw;
-    background: var(--paper);
-    color: var(--ink);
-    padding: .5rem .8rem;
-    font-size: .95rem;
-    box-shadow: 0 3px 12px #0003;
-  }
-  .bookmark:is(:hover,:focus-visible) span { display: block; }
-  .garden:has(.hide-labels input:checked) :is(.bookmark, .garden-dog):not(:focus-visible) { opacity: 0; pointer-events: none; }
-  @media (max-width: 700px), (orientation: portrait), (max-height: 480px) {
-    .bookmark, .garden-dog { display: none; }
-  }
-  .project { top: 50%; left: 25%; }
   .room span {
     position: relative;
-    font-size: clamp(14px, 1.53cqw, 26px);
-    letter-spacing: .09em;
-    line-height: 1.4;
+    opacity: 0;
+    pointer-events: none;
     white-space: nowrap;
-    padding: .19em .53em .19em .62em;
-    border-radius: 3px;
+    padding: .2em .55em;
+    color: var(--ink);
     background: var(--paper);
-    border: 1px solid var(--line);
-    outline: 1px solid var(--line);
-    outline-offset: -4px;
-    box-shadow: 0 2px 7px #1713044d;
-    transition: transform .18s, opacity .2s;
+    border-radius: 2px;
   }
+  .room:focus-visible {
+    outline: 2px solid var(--seal);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+  .room:focus-visible span { opacity: 1; }
+  @media (hover: hover) {
+    .room:hover { background: radial-gradient(ellipse, #ffedae40, transparent 72%); }
+  }
+  .room:active { background-color: #ffe8b929; }
   .lantern {
     position: absolute;
-    top: -.5rem;
-    right: -.5rem;
+    top: 43%;
+    right: 9%;
     width: .95rem;
     height: 1.1rem;
     border-block: 2px solid #704318;
@@ -337,28 +241,6 @@ const rooms = [
     box-shadow: 0 0 12px #ffae26;
   }
   .lantern::after { content: ""; position: absolute; top: 100%; left: 45%; height: .48rem; border-left: 2px solid #bf3315; }
-  .room small {
-    position: absolute;
-    top: calc(50% + max(1.15rem, 1.8cqw));
-    width: max-content;
-    max-width: min(30cqw, 22rem);
-    padding: .45rem .8rem;
-    color: var(--paper);
-    background: var(--ink);
-    font-size: clamp(13px, 1.13cqw, 18px);
-    border-radius: 4px;
-    line-height: 1.6;
-    pointer-events: none;
-    visibility: hidden;
-  }
-  .room:is(:hover,:focus-visible) { z-index: 3; }
-  .room:is(:hover,:focus-visible) span {
-    color: var(--seal);
-    border-color: currentColor;
-    transform: translateY(-3px);
-    outline: 1px solid currentColor;
-  }
-  .room:is(:hover,:focus-visible) small { visibility: visible; }
   @media (orientation: portrait), (max-width: 700px) {
     .garden { width: 100%; padding: 1rem 0; }
     header { position: relative; inset: auto; margin: 0 5% 1rem; }
@@ -379,8 +261,8 @@ const rooms = [
       min-height: 46px;
       border-bottom: 1px solid var(--line);
     }
-    .room span { font-size: clamp(13px, 3.45cqw, 18px); border: 0; box-shadow: none; padding: .15em; letter-spacing: .03em; outline: none; }
-    .room small { display: none; }
+    .room span { font-size: clamp(13px, 3.45cqw, 18px); opacity: 1; background: none; padding: .15em; letter-spacing: .03em; }
+    .lantern { top: calc(var(--map-height) * .59); right: 14%; pointer-events: none; }
     /* Keep the buildings tappable alongside the large text links. */
     .room::before { content: ""; }
 
@@ -393,11 +275,9 @@ const rooms = [
     header { margin-inline: 3%; }
     h1 small { display: none; }
   }
-  .world[data-motion="off"] .garden-dog { animation: none; }
   .world[data-motion="off"] .paper::before,
   .world[data-motion="off"] .paper::after { display: none; }
   @media (prefers-reduced-motion: reduce) {
-    .room span { transition: none; }
     .paper::before, .paper::after { display: none; }
   }
 </style>

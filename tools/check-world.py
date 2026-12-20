@@ -74,7 +74,12 @@ def exercise(browser, base, width, height):
 
     rooms = select(".room")
     expect(rooms).to_have_count(8)
-    expect(select(".room span").first).to_have_css("opacity", "1")
+    if width >= 1000:
+        expect(select(".room span").first).to_have_css("opacity", "0")
+        rooms.first.focus()
+        expect(select(".room span").first).to_have_css("opacity", "1")
+    else:
+        expect(select(".room span").first).to_have_css("opacity", "1")
     assert rooms.evaluate_all("""links => links.every(link => {
         const r = document.querySelector('.paper').getBoundingClientRect();
         const get = k => parseFloat(link.style.getPropertyValue('--' + k));
@@ -97,7 +102,6 @@ def exercise(browser, base, width, height):
     assert len(weather) == 1
     select('input[value="off"]').check()
     select('#garden-settings [popovertargetaction="hide"]').click()
-    expect(select(".room span").first).to_have_css("opacity", "1")
 
     select(".pond summary").click()
     page.wait_for_function('document.querySelector(".reflection img").naturalWidth > 0')
@@ -107,14 +111,9 @@ def exercise(browser, base, width, height):
     page.keyboard.press("Escape")
     expect(select(".reading")).to_be_hidden()
 
-    if width >= 1000:
-        select(".hide-labels input").check()
-        expect(select(".room span").first).to_have_css("opacity", "0")
-        select(".hide-labels input").uncheck()
-        select(".garden-dog").click()
-    else:
-        select(".trail-toggle").click()
-        select("[data-fetch]").click()
+    select(".trail-toggle").click()
+    expect(select(".shortcuts a")).to_have_count(2)
+    select("[data-fetch]").click()
     article = select("[data-pick]")
     first = article.get_attribute("href")
     select("[data-fetch]").click()

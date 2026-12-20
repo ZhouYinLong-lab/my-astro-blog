@@ -78,8 +78,6 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
         pick.focus({ preventScroll: true });
       };
       fetchBook.onclick = recommend;
-      const dog = this.closest(".garden")?.querySelector<HTMLButtonElement>(".garden-dog");
-      if (dog) dog.onclick = recommend;
       pause.onclick = () => {
         if (editTrail(paused() ? "resume" : "pause")) render();
         else message.textContent = "此浏览器未开放本地存储。";
