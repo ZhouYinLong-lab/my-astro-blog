@@ -80,6 +80,11 @@ const rooms = [
             <span>近作 · {latestWork.data.title}</span>
           </a>
         )}
+        {posts.length > 0 && (
+          <button type="button" class="garden-dog" title="小狗荐文" aria-label="小狗荐文，优先推荐未读文章">
+            <Icon name="lucide:dog" />
+          </button>
+        )}
         <GardenPond posts={posts} />
       </div>
     </div>
@@ -214,6 +219,32 @@ const rooms = [
     text-decoration: none;
     outline: none;
   }
+  .garden-dog {
+    position: absolute;
+    top: 25.7cqw;
+    left: 73%;
+    display: grid;
+    place-items: center;
+    height: clamp(32px, 3.4cqw, 54px);
+    aspect-ratio: 1;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 50%;
+    box-shadow: 0 2px 5px #0003;
+    font-size: clamp(19px, 2.1cqw, 32px);
+    transform: translate(-50%, -50%);
+    z-index: 2;
+  }
+  .garden-dog:is(:hover,:focus-visible) { color: var(--seal); }
+  @media (prefers-reduced-motion: no-preference) {
+    .garden-dog { animation: wander 32s ease-in-out infinite; }
+    .garden-dog:is(:hover,:focus-visible) { animation-play-state: paused; }
+  }
+  @keyframes wander {
+    0%, 20%, 100% { translate: 0 0; }
+    42%, 66% { translate: 6cqw .55cqw; }
+  }
   .bookmark {
     position: absolute;
     z-index: 3;
@@ -243,9 +274,9 @@ const rooms = [
     box-shadow: 0 3px 12px #0003;
   }
   .bookmark:is(:hover,:focus-visible) span { display: block; }
-  .garden:has(input:checked) .bookmark:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .garden:has(input:checked) :is(.bookmark, .garden-dog):not(:focus-visible) { opacity: 0; pointer-events: none; }
   @media (max-width: 700px), (orientation: portrait), (max-height: 480px) {
-    .bookmark { display: none; }
+    .bookmark, .garden-dog { display: none; }
   }
   .project { top: 50%; left: 23.5%; }
   .room span {
