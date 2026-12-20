@@ -18,9 +18,9 @@ const rooms = [
   { label: "造物录", href: "/chores/making/", x: 11, y: 36, w: 18, h: 17 },
   { label: "语义花园", href: "/chores/garden/", x: 13, y: 9, w: 20, h: 27 },
   { label: "会客间", href: "/backyard/", x: 69.5, y: 50, w: 17.5, h: 22 },
-  { label: "友链", href: "/friend/", x: 12.5, y: 78, w: 6, h: 11 },
+  { label: "友链", href: "/friend/", x: 10.5, y: 77, w: 8, h: 12 },
   { label: "居士自序", href: "/about/", x: 78, y: 24, w: 14, h: 16 },
-  { label: "别苑杂务", href: "/chores/", x: 13.5, y: 53, w: 9, h: 11 },
+  { label: "别苑杂务", href: "/chores/", x: 13.5, y: 53, w: 9, h: 12 },
 ];
 ---
 
@@ -196,15 +196,14 @@ const rooms = [
     box-shadow: none;
   }
   .controls a { padding-inline: 1em; font-size: .875rem; text-decoration: none; }
-  .room, .room::before {
+  .room {
     position: absolute;
     left: var(--x);
     top: calc(var(--map-y) * var(--map-height) / 100);
     width: var(--w);
     height: calc(var(--map-h) * var(--map-height) / 100);
-  }
-  .room {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     text-decoration: none;
     color: inherit;
@@ -248,27 +247,7 @@ const rooms = [
     h1 small { font-size: .29em; }
     .controls a { padding-inline: .72em; font-size: .8rem; }
 
-    nav {
-      padding: calc(var(--map-height) + .75rem) 4% 0;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: .35rem;
-    }
-    .room {
-      position: static;
-      width: auto;
-      height: auto;
-      min-height: 46px;
-      border-radius: 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .room span { font-size: clamp(13px, 3.45cqw, 18px); opacity: 1; background: none; padding: .15em; letter-spacing: .03em; }
-    .lantern { top: calc(var(--map-height) * .59); right: 14%; pointer-events: none; }
-    /* Keep the buildings tappable alongside the large text links. */
-    .room::before { content: ""; }
-
-    .scene { aspect-ratio: auto; }
-    .paper { height: var(--map-height); }
+    .room span { font-size: clamp(13px, 3.45cqw, 18px); }
   }
   @media (max-width: 420px) {
     .controls { gap: .25rem; }

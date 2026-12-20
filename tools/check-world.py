@@ -74,12 +74,16 @@ def exercise(browser, base, width, height):
 
     rooms = select(".room")
     expect(rooms).to_have_count(8)
-    if width > 700 and width > height:
-        expect(select(".room span").first).to_have_css("opacity", "0")
-        rooms.first.focus()
-        expect(select(".room span").first).to_have_css("opacity", "1")
-    else:
-        expect(select(".room span").first).to_have_css("opacity", "1")
+    assert rooms.evaluate_all("""links => {
+        const map = document.querySelector('.paper').getBoundingClientRect();
+        return links.every(link => {
+            const box = link.getBoundingClientRect();
+            return box.top >= map.top && box.bottom <= map.bottom
+                && getComputedStyle(link.querySelector('span')).opacity === '0';
+        });
+    }""")
+    rooms.first.focus()
+    expect(select(".room span").first).to_have_css("opacity", "1")
     # Use landmarks on the supplied map, independently of the CSS hit boxes.
     assert select(".paper").evaluate("""paper => {
         const r = paper.getBoundingClientRect();
@@ -218,7 +222,7 @@ if __name__ == "__main__":
         threading.Thread(target=server.serve_forever, daemon=True).start()
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
-            for size in [(1280, 800), (390, 844), (844, 390)]:
+            for size in [(1280, 800), (390, 844), (844, 390), (1105, 1280)]:
                 exercise(browser, f"http://127.0.0.1:{server.server_port}", *size)
             check_loading(browser, f"http://127.0.0.1:{server.server_port}")
             browser.close()
