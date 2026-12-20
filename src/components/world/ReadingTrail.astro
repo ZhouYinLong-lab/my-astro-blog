@@ -2,14 +2,19 @@
 import { Icon } from "astro-icon/components";
 import type { CollectionEntry } from "astro:content";
 
-interface Props { posts: CollectionEntry<"blog">[] }
-const books = Astro.props.posts.map(({ id, data }) => ({ id, title: data.title }));
+interface Props { posts: CollectionEntry<"blog">[]; work?: CollectionEntry<"blog"> }
+const { posts, work } = Astro.props;
+const books = posts.map(({ id, data }) => ({ id, title: data.title }));
 ---
 <reading-trail data-books={JSON.stringify(books)}>
-  <button class="trail-toggle" type="button" popovertarget="garden-trail" title="阅读足迹" aria-label="阅读足迹">
+  <button class="trail-toggle" type="button" popovertarget="garden-trail" title="阅读足迹" aria-label="阅读足迹、新文和荐文">
     <Icon name="lucide:book-marked" width={18} height={18} />
   </button>
   <div id="garden-trail" popover="auto">
+    <div class="shortcuts">
+      {posts[0] && <a href={`/blog/${posts[0].id}/`}><b>新文</b>{posts[0].data.title}</a>}
+      {work && <a href={`/blog/${work.id}/`}><b>近作</b>{work.data.title}</a>}
+    </div>
     <div class="recommend">
       <button type="button" data-fetch><Icon name="lucide:dog" /> 小狗荐文</button>
       <a aria-live="polite" data-pick></a>
@@ -103,6 +108,10 @@ const books = Astro.props.posts.map(({ id, data }) => ({ id, title: data.title }
     padding: 1.1rem;
     box-shadow: 0 12px 44px #0004;
   }
+  .shortcuts { margin-bottom: .65rem; }
+  .shortcuts a { display: block; line-height: 2.6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .shortcuts a:hover, .shortcuts b { color: var(--seal); }
+  .shortcuts b { margin-right: .6rem; }
   .recommend { padding-bottom: .8rem; margin-bottom: .8rem; border-bottom: 1px solid var(--line); }
   .recommend button { display: flex; gap: .5rem; align-items: center; min-height: 36px; }
   .recommend a[href] { display: block; padding-block: .4rem; line-height: 1.6; color: var(--seal); }
