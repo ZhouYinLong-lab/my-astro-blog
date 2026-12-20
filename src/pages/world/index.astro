@@ -65,7 +65,13 @@ const rooms = [
               href={href}
               aria-description={hint}
             >
-              <span>{label}</span>
+              <span>{label}
+                {href === "/backyard/" && (
+                  <i class="lantern" data-last={process.env.GUESTBOOK_LATEST} hidden title="有新留言">
+                    <b class="sr-only">有新留言</b>
+                  </i>
+                )}
+              </span>
               <small aria-hidden="true">{hint}</small>
             </a>
           ))}
@@ -92,6 +98,17 @@ const rooms = [
     </div>
   </main>
 </BaseLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const lamp = document.querySelector<HTMLElement>(".lantern[data-last]");
+    if (!lamp) return;
+    const latest = Date.parse(lamp.dataset.last!);
+    let lastSeen = Date.now() - 7 * 86400000;
+    try { lastSeen = Number(localStorage.getItem("garden.parlor")) || lastSeen; } catch {}
+    lamp.hidden = !(latest > lastSeen);
+  });
+</script>
 
 <style>
   .world {
@@ -282,6 +299,7 @@ const rooms = [
   }
   .project { top: 50%; left: 23.5%; }
   .room span {
+    position: relative;
     font-size: clamp(14px, 1.53cqw, 26px);
     letter-spacing: .09em;
     line-height: 1.4;
@@ -295,6 +313,18 @@ const rooms = [
     box-shadow: 0 2px 7px #1713044d;
     transition: transform .18s, opacity .2s;
   }
+  .lantern {
+    position: absolute;
+    top: -.5rem;
+    right: -.5rem;
+    width: .95rem;
+    height: 1.1rem;
+    border-block: 2px solid #704318;
+    border-radius: 45%;
+    background: radial-gradient(#ffeb8f, #e13916 62%);
+    box-shadow: 0 0 12px #ffae26;
+  }
+  .lantern::after { content: ""; position: absolute; top: 100%; left: 45%; height: .48rem; border-left: 2px solid #bf3315; }
   .room small {
     position: absolute;
     top: calc(50% + max(1.15rem, 1.8cqw));

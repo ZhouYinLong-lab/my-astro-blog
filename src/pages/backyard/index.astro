@@ -111,3 +111,9 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
     </div>
   </MainCard>
 </BaseLayout>
+<script>
+  document.addEventListener("astro:page-load", () => {
+    if (location.pathname.replace(/\/$/, "") !== "/backyard") return;
+    try { localStorage.setItem("garden.parlor", String(Date.now())); } catch {}
+  });
+</script>
