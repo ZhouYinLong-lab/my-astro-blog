@@ -29,7 +29,7 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     <div class="reading">
       <button type="button" aria-label="上一景" data-step="-1"><Icon name="lucide:chevron-left" /></button>
       <a href={scenes[0].href} aria-live="polite">
-        <time>{scenes[0].date}</time>
+        <small></small> <time>{scenes[0].date}</time>
         <strong>{scenes[0].title}</strong>
       </a>
       <button type="button" aria-label="下一景" data-step="1"><Icon name="lucide:chevron-right" /></button>
@@ -39,23 +39,23 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
 )}
 
 <script>
+  import { pickScene, type Entry } from "./world/daily";
+
   document.addEventListener("astro:page-load", () => {
     const pond = document.querySelector<HTMLDetailsElement>(".pond[data-scenes]");
     if (!pond) return;
-    const scenes: { title: string; href: string; image: string; date: string }[] =
-      JSON.parse(pond.dataset.scenes!);
+    const scenes: Entry[] = JSON.parse(pond.dataset.scenes!);
     const photo = pond.querySelector("img")!;
     const article = pond.querySelector("a")!;
     const summary = pond.querySelector("summary")!;
 
-    // A stable daily pick without a timer or a scheduled rebuild.
-    const now = new Date();
-    const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
-    let index = day % scenes.length;
+    let pick = pickScene(scenes, new Date());
+    let index = pick.index;
     function show(step = 0) {
       index = (index + step + scenes.length) % scenes.length;
       const scene = scenes[index];
-      photo.src = scene.image;
+      if (photo.getAttribute("src") !== scene.image) photo.src = scene.image;
+      article.querySelector("small")!.textContent = index === pick.index ? pick.label : "借景";
       article.href = scene.href;
       article.querySelector("strong")!.textContent = scene.title;
       article.querySelector("time")!.textContent = scene.date;
@@ -65,7 +65,13 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
       pond.open = false;
       summary.focus({ preventScroll: true });
     };
-    pond.ontoggle = () => { if (pond.open) show(); };
+    pond.ontoggle = () => {
+      if (!pond.open) return;
+      const next = pickScene(scenes, new Date());
+      if (pick.index !== next.index) index = next.index;
+      pick = next;
+      show();
+    };
     pond.onkeydown = (event) => {
       if (!pond.open) return;
       if (event.key === "Escape") close();
@@ -147,13 +153,14 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     color: inherit;
     text-decoration: none;
   }
+  small { color: var(--seal); margin-right: .35rem; }
   time { font: 13px Georgia, serif; color: var(--seal); letter-spacing: .09em; }
   strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button { display: grid; place-items: center; width: 44px; height: 44px; font-size: 20px; }
   summary:hover, [open] summary, button:hover, .reading a:hover { color: var(--seal); }
   @media (max-height: 520px) and (orientation: landscape) {
     .reading { bottom: 1%; padding: 0; font-size: 14px; }
-    time { display: none; }
+    time, small { display: none; }
   }
   @media (orientation: portrait), (max-width: 700px) {
     summary { padding: .45em .75em; top: 44.67cqw; }
