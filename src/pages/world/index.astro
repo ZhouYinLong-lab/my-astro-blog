@@ -218,7 +218,7 @@ const rooms = [
   .hide-labels input:checked + svg,
   .hide-labels input:not(:checked) ~ svg:last-child { display: none; }
   @media (hover: hover) and (orientation: landscape) and (min-width: 701px) {
-    .garden:has(input:checked) .room:not(:hover,:focus-visible) span { opacity: 0; }
+    .garden:has(.hide-labels input:checked) .room:not(:hover,:focus-visible) span { opacity: 0; }
   }
   @media (hover: none), (orientation: portrait), (max-width: 700px) {
     .controls .hide-labels { display: none; }
@@ -293,7 +293,7 @@ const rooms = [
     box-shadow: 0 3px 12px #0003;
   }
   .bookmark:is(:hover,:focus-visible) span { display: block; }
-  .garden:has(input:checked) :is(.bookmark, .garden-dog):not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .garden:has(.hide-labels input:checked) :is(.bookmark, .garden-dog):not(:focus-visible) { opacity: 0; pointer-events: none; }
   @media (max-width: 700px), (orientation: portrait), (max-height: 480px) {
     .bookmark, .garden-dog { display: none; }
   }
