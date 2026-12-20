@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ThemeToggle from "@components/widgets/ThemeToggle.astro";
+import GardenPond from "@components/GardenPond.astro";
 import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
 
 const posts = sortPostsByDate((await getAllPosts()).filter(({ data }) => !data.draft));
@@ -77,6 +78,7 @@ const rooms = [
             <span>近作 · {latestWork.data.title}</span>
           </a>
         )}
+        <GardenPond posts={posts} />
       </div>
     </div>
   </main>

@@ -1,0 +1,172 @@
+---
+import dayjs from "@utils/dayjs";
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  posts: CollectionEntry<"blog">[];
+}
+
+const scenes = Astro.props.posts.flatMap(({ id, data }) =>
+  data.image?.startsWith("/") && !data.image.startsWith("//")
+    ? [{
+        image: data.image,
+        title: data.title,
+        href: `/blog/${id}/`,
+        date: dayjs(data.pubDate).format("YYYY-MM-DD"),
+      }]
+    : []
+);
+---
+
+{scenes.length > 0 && (
+  <details class="pond" data-scenes={JSON.stringify(scenes)}>
+    <summary aria-label="切换池塘借景">
+      <Icon name="lucide:waves" width={16} height={16} />
+      <span>借景</span>
+    </summary>
+    <div class="reflection"><img alt="" /></div>
+    <div class="reading">
+      <button type="button" aria-label="上一景" data-step="-1"><Icon name="lucide:chevron-left" /></button>
+      <a href={scenes[0].href} aria-live="polite">
+        <time>{scenes[0].date}</time>
+        <strong>{scenes[0].title}</strong>
+      </a>
+      <button type="button" aria-label="下一景" data-step="1"><Icon name="lucide:chevron-right" /></button>
+      <button type="button" aria-label="收起借景" data-close><Icon name="lucide:x" /></button>
+    </div>
+  </details>
+)}
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const pond = document.querySelector<HTMLDetailsElement>(".pond[data-scenes]");
+    if (!pond) return;
+    const scenes: { title: string; href: string; image: string; date: string }[] =
+      JSON.parse(pond.dataset.scenes!);
+    const photo = pond.querySelector("img")!;
+    const article = pond.querySelector("a")!;
+    const summary = pond.querySelector("summary")!;
+
+    // A stable daily pick without a timer or a scheduled rebuild.
+    const now = new Date();
+    const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
+    let index = day % scenes.length;
+    function show(step = 0) {
+      index = (index + step + scenes.length) % scenes.length;
+      const scene = scenes[index];
+      photo.src = scene.image;
+      article.href = scene.href;
+      article.querySelector("strong")!.textContent = scene.title;
+      article.querySelector("time")!.textContent = scene.date;
+    }
+
+    const close = () => {
+      pond.open = false;
+      summary.focus({ preventScroll: true });
+    };
+    pond.ontoggle = () => { if (pond.open) show(); };
+    pond.onkeydown = (event) => {
+      if (!pond.open) return;
+      if (event.key === "Escape") close();
+      if (event.key === "ArrowLeft") show(-1);
+      if (event.key === "ArrowRight") show(1);
+    };
+    pond.querySelectorAll<HTMLButtonElement>("[data-step]").forEach((button) => {
+      button.onclick = () => show(Number(button.dataset.step));
+    });
+    pond.querySelector<HTMLButtonElement>("[data-close]")!.onclick = close;
+    if (pond.open) show();
+    photo.onerror = () => { photo.hidden = true; };
+    photo.onload = () => { photo.hidden = false; };
+  });
+</script>
+
+<style>
+  summary, .reading {
+    position: absolute;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    z-index: 2;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 3px 14px #121b2230;
+  }
+  summary {
+    list-style: none;
+    left: 47%;
+    top: 66%;
+    gap: .35em;
+    padding: .35em .8em;
+    border-radius: 2em;
+    font: 500 clamp(14px,1.28cqw,22px)/1.4 "Songti SC", SimSun, serif;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before, summary::after {
+    content: "";
+    position: absolute;
+    inset: 45% 0 -10%;
+    z-index: -1;
+    border-bottom: 1px solid #fff7de;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: ripple 5s ease-out infinite;
+  }
+  summary::after { animation-delay: -2.5s; }
+  @keyframes ripple {
+    from { transform: scale(.9); opacity: 0; }
+    25% { opacity: .95; }
+    to { transform: scale(2.6); opacity: 0; }
+  }
+  .reflection {
+    position: absolute;
+    pointer-events: none;
+    left: 32.8%;
+    width: 31%;
+    top: 48.3%;
+    height: 25.5%;
+    mask-image: radial-gradient(ellipse closest-side, black 27%, #000d 52%, transparent);
+    animation: surface .65s ease-out;
+  }
+  .reflection img { width: 100%; height: 100%; object-fit: cover; }
+  @keyframes surface { from { opacity: 0; } }
+  .reading {
+    bottom: 2%;
+    left: 50%;
+    width: clamp(20rem, 48%, 36rem);
+    padding: .35rem;
+    border-radius: .5rem;
+  }
+  .reading a {
+    min-width: 0;
+    flex: 1;
+    text-align: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  time { font: 13px Georgia, serif; color: var(--seal); letter-spacing: .09em; }
+  strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button { display: grid; place-items: center; width: 44px; height: 44px; font-size: 20px; }
+  summary:hover, [open] summary, button:hover, .reading a:hover { color: var(--seal); }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .reading { bottom: 1%; padding: 0; font-size: 14px; }
+    time { display: none; }
+  }
+  @media (orientation: portrait), (max-width: 700px) {
+    summary { padding: .45em .75em; top: 44.67cqw; }
+    .reflection { top: 32.2cqw; height: 17cqw; }
+    .reading {
+      position: static;
+      width: 94%;
+      margin: .75rem auto 0;
+      transform: none;
+    }
+
+  }
+  @media (prefers-reduced-motion: reduce) {
+    summary::before, summary::after, .reflection { animation: none; }
+  }
+</style>
