@@ -5,6 +5,9 @@ import ThemeToggle from "@components/widgets/ThemeToggle.astro";
 import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
 
 const posts = sortPostsByDate((await getAllPosts()).filter(({ data }) => !data.draft));
+const latestWork = posts.find(({ data }) =>
+  data.workSection === "experiment" || (data.workSection === "case-study" && data.project)
+);
 
 // Coordinates are percentages of the uncropped 3:2 illustration, including the paper margin.
 // The label sits at the center of its building's click target.
@@ -13,7 +16,7 @@ const rooms = [
   { label: "博客", href: "/blog/", x: 60, y: 24, w: 24, h: 24,
     hint: posts[0] ? `新文 · ${posts[0].data.title}` : "文章与随笔" },
   { label: "造物录", href: "/chores/making/", x: 19, y: 43, w: 19, h: 17,
-    hint: "项目与实验" },
+    hint: latestWork ? `近作 · ${latestWork.data.title}` : "项目与实验" },
   { label: "语义花园", href: "/chores/garden/", x: 25, y: 22, w: 24, h: 24, hint: "探索文章之间的联系" },
   { label: "会客间", href: "/backyard/", x: 81, y: 57, w: 18, h: 22, hint: "留言与交流" },
   { label: "友链", href: "/friend/", x: 11, y: 84, w: 9, h: 12, hint: "拜访朋友们的站点" },
@@ -66,6 +69,12 @@ const rooms = [
           <a class="bookmark latest" href={`/blog/${posts[0].id}/`} aria-label={`读新文：${posts[0].data.title}`}>
             <Icon name="lucide:book-open" />
             <span>新文 · {posts[0].data.title}</span>
+          </a>
+        )}
+        {latestWork && (
+          <a class="bookmark project" href={`/blog/${latestWork.id}/`} aria-label={`看近作：${latestWork.data.title}`}>
+            <Icon name="lucide:hammer" />
+            <span>近作 · {latestWork.data.title}</span>
           </a>
         )}
       </div>
@@ -230,6 +239,7 @@ const rooms = [
   @media (max-width: 700px), (orientation: portrait), (max-height: 480px) {
     .bookmark { display: none; }
   }
+  .project { top: 50%; left: 23.5%; }
   .room span {
     font-size: clamp(14px, 1.53cqw, 26px);
     letter-spacing: .09em;
