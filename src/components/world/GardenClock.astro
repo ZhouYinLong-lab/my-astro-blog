@@ -125,6 +125,13 @@ for (const season of Object.keys(seasons)) {
         world.dataset.weather = weather === "auto" ? simulation : weather;
       }
       const path = this.artwork[`${season}-${world.dataset.light}`];
+      const winter = season === "winter";
+      const night = world.dataset.light === "night";
+      const view = winter
+        ? (night ? "积雪覆瓦，书房与水亭亮起灯火，池面结了薄冰。" : "雪覆庭院，檐下挂满红灯笼，游人走过石桥。")
+        : "临水书房与会客亭隔桥相望。";
+      const birds = winter && night ? "" : "柳下立着白鹭，双鸭浮水，右下岸边栖着夜鹭。";
+      world.querySelector(".paper")?.setAttribute("aria-label", label + (night ? "夜。" : "日。") + view + birds);
       this.loadMap(world, path);
     }
     private loadMap(world: HTMLElement, path?: string) {

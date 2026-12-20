@@ -55,7 +55,7 @@ const rooms = [
         </div>
       </header>
       <div class="scene">
-        <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，左岸柳下立着白鹭，右下方岸边的石头上栖着一只夜鹭。"></div>
+        <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，垂柳立在池塘西岸。"></div>
         <GardenAir />
         <nav aria-label="别苑地点">
           {rooms.map(({ label, href, x, y, w, h, hint }) => (
@@ -134,6 +134,7 @@ const rooms = [
     --line: #dcad6899;
     --base-map: url("/world/estate-scroll-night.webp");
   }
+  .world[data-season="winter"][data-light="day"] { --paper: #f7f7f2; }
   .garden {
     position: relative;
     width: min(100%, calc(100svh * var(--map-ratio)));
@@ -156,7 +157,8 @@ const rooms = [
     mask-composite: intersect;
   }
   @media (scripting: none) {
-    .paper { background-image: var(--base-map); }
+    .paper { background-image: url("/world/seasons/spring-day.webp"); }
+    :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }
   }
   /* The two ducks sit just above the reflection. */
   .paper::before, .paper::after {
@@ -176,6 +178,8 @@ const rooms = [
     25% { opacity: .78; }
     to { transform: scale(2); opacity: 0; }
   }
+  .world[data-season="winter"][data-light="night"] .paper::before,
+  .world[data-season="winter"][data-light="night"] .paper::after,
   .scene:has(details[open]) .paper::before,
   .scene:has(details[open]) .paper::after { display: none; }
   header {
@@ -382,7 +386,6 @@ const rooms = [
 
     .scene { aspect-ratio: auto; }
     .paper { height: var(--map-height); }
-
   }
   @media (max-width: 420px) {
     .controls { gap: .25rem; }
