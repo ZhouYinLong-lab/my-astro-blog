@@ -24,6 +24,11 @@ class Static(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def expect_painting(page, name):
+    page.wait_for_function("""name => getComputedStyle(document.querySelector('.paper'))
+        .backgroundImage.includes('/world/' + name + '.')""", arg=name, timeout=5000)
+
+
 def exercise(browser, base, width, height):
     page = browser.new_page(
         viewport={"width": width, "height": height},
@@ -33,6 +38,8 @@ def exercise(browser, base, width, height):
     )
     errors = []
     weather = []
+    paintings = set()
+    page.on("request", lambda req: paintings.add(req.url) if "/world/seasons/" in req.url else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("https://**", lambda route: route.abort())
 
@@ -49,10 +56,21 @@ def exercise(browser, base, width, height):
     page.goto(base + "/world/", wait_until="domcontentloaded")
     select = page.locator
     world = select(".world")
-    expect(world).to_have_attribute("data-light", "day")
-    expect(world).to_have_attribute("data-season", "spring")
+
+    def expect_map(season, light):
+        key = f"{season}-{light}"
+        expect(world).to_have_attribute("data-light", light)
+        expect(world).to_have_attribute("data-season", season)
+        expect_painting(page, "seasons/" + key)
+
+    expect_map("spring", "day")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not weather
+    assert len(paintings) == 1, paintings
+    assert select(".paper").evaluate("""paper => {
+        const {width, height} = paper.getBoundingClientRect();
+        return width > 0 && Math.abs(width * 800 / 1223 - height) < 1;
+    }""")
 
     rooms = select(".room")
     expect(rooms).to_have_count(8)
@@ -66,11 +84,14 @@ def exercise(browser, base, width, height):
     })""")
 
     select(".dial").click()
-    for season in ["summer", "autumn", "winter"]:
-        select(f'input[value="{season}"]').check()
-        expect(world).to_have_attribute("data-season", season)
-    select('input[value="night"]').check()
-    expect(world).to_have_attribute("data-light", "night")
+    for light in ("day", "night"):
+        select(f'input[value="{light}"]').check()
+        for season in ("spring", "summer", "autumn", "winter"):
+            select(f'input[value="{season}"]').check()
+            expect_map(season, light)
+            description = select(".paper").get_attribute("aria-label")
+            assert ("夜鹭" in description) == ((season, light) != ("winter", "night"))
+    assert len(paintings) == 8, paintings
     select('input[value="suzhou"]').check()
     expect(select(".forecast output")).to_contain_text("模拟" if width < 500 else "有雪")
     assert len(weather) == 1
@@ -104,6 +125,7 @@ def exercise(browser, base, width, height):
     page.wait_for_function('localStorage.getItem("garden.read.v1") !== null')
     page.go_back(wait_until="domcontentloaded")
     expect(world).to_have_attribute("data-motion", "off")
+    expect_map("winter", "night")
     select(".trail-toggle").click()
     expect(select("#garden-trail ol a").first).to_have_attribute("href", href)
     select("[data-pause]").click()
@@ -133,6 +155,36 @@ def exercise(browser, base, width, height):
     print(f"PASS {width}x{height}")
 
 
+def check_loading(browser, base):
+    page = browser.new_page(timezone_id="Asia/Shanghai")
+    page.route("https://**", lambda route: route.abort())
+    page.clock.set_fixed_time(datetime(2027, 4, 5, 2, tzinfo=timezone.utc))
+    page.goto(base + "/world/", wait_until="domcontentloaded")
+
+    expect_painting(page, "seasons/spring-day")
+    page.locator(".dial").click()
+    # A late response must not replace the visitor's more recent choice.
+    pending = []
+    page.route("**/seasons/summer-day.*", lambda route: pending.append(route))
+    with page.expect_request("**/seasons/summer-day.*"):
+        page.locator('input[value="summer"]').check()
+    expect_painting(page, "seasons/spring-day")
+    page.locator('input[value="autumn"]').check()
+    expect_painting(page, "seasons/autumn-day")
+    with page.expect_event("requestfinished", predicate=lambda req: "summer-day." in req.url):
+        pending[0].continue_()
+    page.wait_for_load_state("networkidle")
+    expect_painting(page, "seasons/autumn-day")
+
+    page.route("**/seasons/winter-day.*", lambda route: route.abort())
+    page.locator('input[value="winter"]').check()
+    expect_painting(page, "estate-scroll-day")
+    page.locator('input[value="night"]').check()
+    expect_painting(page, "seasons/winter-night")
+    page.close()
+    print("PASS late response, missing map and recovery")
+
+
 if __name__ == "__main__":
     assert (DIST / "world/index.html").exists(), "Run the Astro build first"
     handler = functools.partial(Static, directory=str(DIST))
@@ -142,5 +194,6 @@ if __name__ == "__main__":
             browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
             for size in [(1280, 800), (390, 844), (844, 390)]:
                 exercise(browser, f"http://127.0.0.1:{server.server_port}", *size)
+            check_loading(browser, f"http://127.0.0.1:{server.server_port}")
             browser.close()
         server.shutdown()
