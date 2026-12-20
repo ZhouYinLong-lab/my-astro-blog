@@ -1,15 +1,16 @@
 ---
 import dayjs from "@utils/dayjs";
 import type { CollectionEntry } from "astro:content";
+import { coverFile } from "./world/cover";
 
 interface Props {
   posts: CollectionEntry<"blog">[];
 }
 
 const scenes = Astro.props.posts.flatMap(({ id, data }) =>
-  data.image?.startsWith("/") && !data.image.startsWith("//")
+  coverFile(data.image)
     ? [{
-        image: data.image,
+        image: `/world/previews/${id}.webp`,
         title: data.title,
         href: `/blog/${id}/`,
         date: dayjs(data.pubDate).format("YYYY-MM-DD"),
@@ -19,7 +20,7 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
 ---
 
 {scenes.length > 0 && (
-  <a class="pond" data-scenes={JSON.stringify(scenes)} href={scenes[0].href}
+  <a class="pond" data-scenes={JSON.stringify(scenes)} href={scenes[0].href} data-astro-prefetch="false"
     aria-label="池塘借景，随机读一篇文章">
     <svg viewBox="390 330 690 330" aria-hidden="true">
       <defs>
@@ -80,15 +81,25 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     const photo = pond.querySelector("image")!;
     const title = pond.querySelector("strong")!;
     let index = -1;
+    let pending = 0;
 
-    const draw = () => {
+    const draw = (hover = false) => {
       const count = scenes.length;
       const step = 1 + Math.floor(Math.random() * (index < 0 ? count : count - 1));
       index = (index + step) % count;
       const scene = scenes[index];
+      clearTimeout(pending);
       if (photo.getAttribute("href") !== scene.image) {
         photo.removeAttribute("data-loaded");
-        photo.setAttribute("href", scene.image);
+        photo.removeAttribute("href");
+        // Title and click target are immediate. Skip requests on a passing pointer.
+        const load = () => {
+          if (pond.isConnected && pond.hasAttribute("data-preview")) {
+            photo.setAttribute("href", scene.image);
+          }
+        };
+        if (hover) pending = window.setTimeout(load, 75);
+        else photo.setAttribute("href", scene.image);
       }
       pond.href = scene.href;
       title.textContent = scene.title;
@@ -96,10 +107,12 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
       pond.setAttribute("data-preview", "");
     };
 
-    const show = () => { if (!pond.hasAttribute("data-preview")) draw(); };
-    photo.onload = () => photo.setAttribute("data-loaded", "");
+    const show = (hover = false) => { if (!pond.hasAttribute("data-preview")) draw(hover); };
+    photo.onload = () => {
+      if (photo.getAttribute("href") === scenes[index]?.image) photo.setAttribute("data-loaded", "");
+    };
     photo.onerror = () => photo.removeAttribute("data-loaded");
-    pond.onpointerenter = event => { if (event.pointerType === "mouse") show(); };
+    pond.onpointerenter = event => { if (event.pointerType === "mouse") show(true); };
     pond.onpointerleave = event => {
       if (event.pointerType === "mouse" && !pond.matches(":focus-visible")) hide(pond);
     };
@@ -145,8 +158,10 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
   .water { pointer-events: fill; cursor: pointer; }
   .pond:focus-visible .water { stroke: #fff3be; stroke-width: 2; }
   :global(.world[data-season="winter"][data-light="night"]) .ducks { display: none; }
-  .reflection, image, strong { opacity: 0; transition: opacity .3s ease; }
-  .pond[data-preview] .reflection, .pond[data-preview] strong { opacity: 1; }
+  /* Fade the composited SVG, keeping the filtered shoreline out of the animation. */
+  svg, strong { opacity: 0; transition: opacity .2s ease; }
+  .pond[data-preview] svg, .pond[data-preview] strong { opacity: 1; }
+  image { opacity: 0; }
   image[data-loaded] { opacity: .67; }
   strong {
     position: absolute;
@@ -169,8 +184,8 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
   @container (max-width: 560px) {
     strong { width: 54%; letter-spacing: 0; line-height: 1.23; -webkit-line-clamp: 3; }
   }
-  :global(.world[data-motion="off"]) :is(.reflection, image, strong) { transition: none; }
+  :global(.world[data-motion="off"]) :is(svg, strong) { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .reflection, image, strong { transition: none; }
+    svg, strong { transition: none; }
   }
 </style>

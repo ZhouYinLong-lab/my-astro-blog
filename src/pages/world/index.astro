@@ -52,6 +52,7 @@ const rooms = [
           {rooms.map(({ label, href, x, y, w, h }) => (
             <a
               class="room"
+              data-astro-prefetch="false"
               style={`--x:${x}%;--map-y:${y};--w:${w}%;--map-h:${h}`}
               href={href}
             >

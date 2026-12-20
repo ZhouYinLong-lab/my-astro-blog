@@ -121,6 +121,9 @@ def exercise(browser, base, width, height):
     select('#garden-settings [popovertargetaction="hide"]').click()
 
     pond = select(".pond")
+    expect(pond).to_have_attribute("data-astro-prefetch", "false")
+    assert rooms.evaluate_all("links => links.every(a => a.dataset.astroPrefetch === 'false')")
+    assert pond.locator("image").get_attribute("href") is None
     title = pond.locator("strong")
     expect(title).to_have_css("opacity", "0")
     bounds = select(".paper").bounding_box()
@@ -137,7 +140,8 @@ def exercise(browser, base, width, height):
     first = pond.get_attribute("href")
     assert pond.evaluate("""pond => {
         const current = JSON.parse(pond.dataset.scenes).find(s => s.href === pond.getAttribute('href'));
-        return current.title === pond.querySelector('strong').textContent
+        return current.image.startsWith('/world/previews/')
+            && current.title === pond.querySelector('strong').textContent
             && current.image === pond.querySelector('image').getAttribute('href');
     }""")
     if not touch:
