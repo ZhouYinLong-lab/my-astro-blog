@@ -11,6 +11,10 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
     <Icon name="lucide:book-marked" width={18} height={18} />
   </button>
   <div id="garden-trail" popover="auto">
+    <header>
+      <strong>书房</strong>
+      <button type="button" popovertarget="garden-trail" popovertargetaction="hide" aria-label="关闭书房"><Icon name="lucide:x" /></button>
+    </header>
     <div class="shortcuts">
       {posts[0] && <a href={`/blog/${posts[0].id}/`}><b>新文</b>{posts[0].data.title}</a>}
       {work && <a href={`/blog/${work.id}/`}><b>近作</b>{work.data.title}</a>}
@@ -89,6 +93,12 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
   customElements.define("reading-trail", ReadingTrail);
 </script>
 <style>
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; }
+  header strong { font-size: 1.12rem; letter-spacing: .15em; }
+  header button { display: grid; place-items: center; width: 36px; height: 36px; font-size: 1.2rem; }
+  @media (max-width: 480px) {
+    #garden-trail[popover] { inset: auto 3vw 1rem auto; max-height: calc(100dvh - 2rem); }
+  }
   .trail-toggle, #garden-trail {
     background: var(--paper);
     color: var(--ink);

@@ -24,6 +24,10 @@ for (const season of Object.keys(seasons)) {
     <span>四时</span>
   </button>
   <div id="garden-settings" popover="auto">
+    <header>
+      <strong>四时</strong>
+      <button type="button" popovertarget="garden-settings" popovertargetaction="hide" aria-label="关闭四时设置"><Icon name="lucide:x" /></button>
+    </header>
     <fieldset>
       <legend>光景</legend>
       <div>
@@ -87,6 +91,7 @@ for (const season of Object.keys(seasons)) {
     disconnectedCallback() {
       clearInterval(this.timer);
       this.weatherRequest?.abort();
+      this.weatherRequest = undefined;
     }
     private choice(name: string) {
       return this.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
@@ -141,6 +146,7 @@ for (const season of Object.keys(seasons)) {
           const weather = [71, 73, 75, 77, 85, 86].includes(code) ? "snow" : code >= 51 ? "rain" : "clear";
           this.cached = { weather, until: Date.now() + 30 * 60_000 };
         } catch {
+          if (this.weatherRequest !== controller) return;
           this.cached = { weather: "", until: Date.now() + 5 * 60_000 };
         } finally {
           clearTimeout(timeout);
@@ -157,6 +163,12 @@ for (const season of Object.keys(seasons)) {
   customElements.define("garden-clock", GardenClock);
 </script>
 <style>
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; }
+  header strong { font-size: 1.12rem; letter-spacing: .15em; }
+  header button { display: grid; place-items: center; width: 36px; height: 36px; font-size: 1.2rem; }
+  @media (max-width: 480px) {
+    #garden-settings[popover] { inset: auto 3vw 1rem auto; max-height: calc(100dvh - 2rem); }
+  }
   .dial, #garden-settings {
     background: var(--paper);
     color: var(--ink);
