@@ -86,3 +86,12 @@
 - 收藏：阿姆斯特丹国立博物馆（Rijksmuseum）
 - 来源：[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rembrandt_-_De_Staalmeesters_-_The_Syndics_of_the_Clothmaker%27s_Guild.jpg)
 - 许可：Public Domain（以来源页面当前标注为准）
+
+## Vincent van Gogh — The Bedroom
+
+- 文件：`van-gogh-the-bedroom.webp`
+- 作者：Vincent van Gogh（文森特·梵高）
+- 年代：1889
+- 收藏：芝加哥艺术博物馆（Art Institute of Chicago）
+- 来源：[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_The_Bedroom,_1889_Chicago.jpg)
+- 许可：Public Domain Mark 1.0
