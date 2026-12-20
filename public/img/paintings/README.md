@@ -59,3 +59,30 @@
 - 收藏：莫瑞泰斯皇家美术馆（Mauritshuis）
 - 来源：[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rembrandt_-_The_Anatomy_Lesson_of_Dr._Nicolaes_Tulp.jpg)
 - 许可：Public Domain Mark（以来源页面当前标注为准）
+
+## Johannes Vermeer — The Geographer
+
+- 文件：`vermeer-the-geographer.webp`
+- 作者：Johannes Vermeer（约翰内斯·维米尔）
+- 年代：约 1668–1669
+- 收藏：施泰德艺术馆（Städel Museum）
+- 来源：[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg)
+- 许可：Public Domain（以来源页面当前标注为准）
+
+## Joseph Wright of Derby — An Experiment on a Bird in an Air Pump
+
+- 文件：`wright-experiment-on-a-bird-in-an-air-pump.webp`
+- 作者：Joseph Wright of Derby（约瑟夫·赖特）
+- 年代：1768
+- 收藏：伦敦国家美术馆（National Gallery, London）
+- 来源：[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:An_Experiment_on_a_Bird_in_an_Air_Pump_by_Joseph_Wright_of_Derby,_1768.jpg)
+- 许可：Public Domain（以来源页面当前标注为准）
+
+## Rembrandt — The Syndics of the Drapers' Guild
+
+- 文件：`rembrandt-syndics-of-the-drapers-guild.webp`
+- 作者：Rembrandt van Rijn（伦勃朗）
+- 年代：1662
+- 收藏：阿姆斯特丹国立博物馆（Rijksmuseum）
+- 来源：[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rembrandt_-_De_Staalmeesters_-_The_Syndics_of_the_Clothmaker%27s_Guild.jpg)
+- 许可：Public Domain（以来源页面当前标注为准）
