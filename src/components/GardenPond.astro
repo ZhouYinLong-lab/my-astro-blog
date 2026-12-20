@@ -1,7 +1,6 @@
 ---
 import dayjs from "@utils/dayjs";
 import type { CollectionEntry } from "astro:content";
-import { Icon } from "astro-icon/components";
 
 interface Props {
   posts: CollectionEntry<"blog">[];
@@ -20,183 +19,158 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
 ---
 
 {scenes.length > 0 && (
-  <details class="pond" data-scenes={JSON.stringify(scenes)}>
-    <summary aria-label="池塘借景，随机读一篇文章" title="池塘借景"></summary>
-    <div class="reading">
-      <img alt="" />
-      <a href={scenes[0].href} aria-live="polite">
-        <span><small>借景</small> <time>{scenes[0].date}</time></span>
-        <strong>{scenes[0].title}</strong>
-      </a>
-      {scenes.length > 1 && (
-        <button type="button" data-draw aria-label="再借一景" title="再借一景">
-          <Icon name="lucide:refresh-cw" />
-        </button>
-      )}
-      <button type="button" data-close aria-label="收起借景" title="收起借景">
-        <Icon name="lucide:x" />
-      </button>
-    </div>
-  </details>
+  <a class="pond" data-scenes={JSON.stringify(scenes)} href={scenes[0].href}
+    aria-label="池塘借景，随机读一篇文章">
+    <svg viewBox="390 330 690 330" aria-hidden="true">
+      <defs>
+        <!-- Both sides of the bridge, in the original map's pixel coordinates. -->
+        <path id="pond-shore" d="
+          M410 441 Q409 417 441 411 L483 394 Q532 387 542 360
+          Q594 363 654 353 L657 400 L676 416
+          C693 379 743 404 749 464 L810 502 L871 535
+          L895 547 Q932 562 937 589 L912 604 L872 631
+          Q808 649 749 646 Q668 642 576 618
+          L531 590 Q492 591 468 560 L421 538 Q393 499 410 441 Z
+          M732 357 Q794 378 849 368 Q923 339 994 381
+          L1044 410 L1051 431 Q995 449 947 409 L932 394
+          Q910 437 848 422 L861 453 L872 475 L832 454 L796 408 Z" />
+        <filter id="pond-feather" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="8" />
+        </filter>
+        <mask id="pond-mist" maskUnits="userSpaceOnUse" x="390" y="330" width="690" height="330">
+          <g filter="url(#pond-feather)">
+            <use href="#pond-shore" fill="white" stroke="black" stroke-width="14" />
+            <!-- Let the original willow tips and the waterbirds show through. -->
+            <path fill="black" d="M421 428 L447 383 L537 342 L639 342 L592 422
+              L561 382 L518 416 L474 404 L459 451 Z" />
+            <g class="ducks">
+              <ellipse cx="573" cy="471" rx="22" ry="12" />
+              <ellipse cx="620" cy="487" rx="22" ry="12" />
+            </g>
+          </g>
+        </mask>
+        <radialGradient id="pond-ink">
+          <stop offset="0" stop-color="#092528" stop-opacity=".86" />
+          <stop offset=".6" stop-color="#092528" stop-opacity=".52" />
+          <stop offset="1" stop-color="#092528" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <g class="reflection" mask="url(#pond-mist)">
+        <image x="390" y="330" width="690" height="330" preserveAspectRatio="xMidYMid slice" />
+        <ellipse cx="623" cy="534" rx="245" ry="88" fill="url(#pond-ink)" />
+      </g>
+      <use class="water" href="#pond-shore" fill="transparent" />
+    </svg>
+    <strong id="pond-title"></strong>
+  </a>
 )}
 
 <script>
   import type { Entry } from "./world/daily";
 
+  function hide(pond: HTMLAnchorElement) {
+    pond.removeAttribute("data-preview");
+    pond.removeAttribute("aria-labelledby");
+  }
+
   document.addEventListener("astro:page-load", () => {
-    const pond = document.querySelector<HTMLDetailsElement>(".pond[data-scenes]");
+    const pond = document.querySelector<HTMLAnchorElement>(".pond[data-scenes]");
     if (!pond) return;
     const scenes: Entry[] = JSON.parse(pond.dataset.scenes!);
-    const photo = pond.querySelector("img")!;
-    const article = pond.querySelector("a")!;
-    const summary = pond.querySelector("summary")!;
+    const photo = pond.querySelector("image")!;
+    const title = pond.querySelector("strong")!;
     let index = -1;
-    function draw() {
-      // After the first draw, skip the current entry without retries.
+
+    const draw = () => {
       const count = scenes.length;
       const step = 1 + Math.floor(Math.random() * (index < 0 ? count : count - 1));
       index = (index + step) % count;
       const scene = scenes[index];
-      if (photo.getAttribute("src") !== scene.image) {
-        photo.hidden = true;
-        photo.src = scene.image;
+      if (photo.getAttribute("href") !== scene.image) {
+        photo.removeAttribute("data-loaded");
+        photo.setAttribute("href", scene.image);
       }
-      article.href = scene.href;
-      article.querySelector("strong")!.textContent = scene.title;
-      article.querySelector("time")!.textContent = scene.date;
-    }
+      pond.href = scene.href;
+      title.textContent = scene.title;
+      pond.setAttribute("aria-labelledby", title.id);
+      pond.setAttribute("data-preview", "");
+    };
 
-    const close = () => {
-      pond.open = false;
-      summary.focus({ preventScroll: true });
+    const show = () => { if (!pond.hasAttribute("data-preview")) draw(); };
+    photo.onload = () => photo.setAttribute("data-loaded", "");
+    photo.onerror = () => photo.removeAttribute("data-loaded");
+    pond.onpointerenter = event => { if (event.pointerType === "mouse") show(); };
+    pond.onpointerleave = event => {
+      if (event.pointerType === "mouse" && !pond.matches(":focus-visible")) hide(pond);
     };
-    photo.onerror = () => { photo.hidden = true; };
-    photo.onload = () => { photo.hidden = false; };
-    pond.ontoggle = () => {
-      summary.title = pond.open ? "" : "池塘借景";
-      if (pond.open) draw();
+    pond.onfocus = () => { if (pond.matches(":focus-visible")) show(); };
+    pond.onblur = () => hide(pond);
+    pond.onclick = event => {
+      // Touch has no hover. The first tap previews, the second follows the link.
+      if (!pond.hasAttribute("data-preview")) {
+        event.preventDefault();
+        show();
+      }
     };
-    pond.onkeydown = (event) => {
-      if (!pond.open) return;
-      if (event.key === "Escape") close();
+    pond.onkeydown = event => {
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         draw();
       }
     };
-    const next = pond.querySelector<HTMLButtonElement>("[data-draw]");
-    if (next) next.onclick = draw;
-    pond.querySelector<HTMLButtonElement>("[data-close]")!.onclick = close;
-    if (pond.open) draw();
   });
 
-  document.addEventListener("pointerdown", (event) => {
-    const pond = document.querySelector<HTMLDetailsElement>(".pond[open]");
-    if (pond && !pond.contains(event.target as Node)) pond.open = false;
+  document.addEventListener("pointerdown", event => {
+    const active = document.querySelector<HTMLAnchorElement>(".pond[data-preview]");
+    if (active && !active.contains(event.target as Node)) hide(active);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const active = document.querySelector<HTMLAnchorElement>(".pond[data-preview]");
+    if (active) hide(active);
   });
 </script>
 
 <style>
-  summary {
+  .pond {
     position: absolute;
-    left: 33%;
-    top: calc(var(--map-height) * .44);
-    width: 44%;
-    height: calc(var(--map-height) * .37);
-    /* Follow the curved shore and leave the pavilion and the bridge clear. */
-    clip-path: polygon(0 31%, 12% 15%, 45% 0, 50% 20%, 63% 31%, 69% 47%,
-                       84% 61%, 100% 79%, 78% 100%, 48% 98%, 14% 78%, 0 56%);
-    cursor: pointer;
-    list-style: none;
+    left: calc(390 / 1223 * 100%);
+    top: calc(330 / 800 * 100%);
+    width: calc(690 / 1223 * 100%);
+    height: calc(330 / 800 * 100%);
+    pointer-events: none;
+    outline: none;
   }
-  summary::-webkit-details-marker { display: none; }
-  summary:focus-visible::after {
-    content: "借景";
-    position: absolute;
-    left: 36%;
-    top: 49%;
-    transform: translate(-50%, -50%);
-    color: var(--ink);
-    background: var(--paper);
-    padding: .25em .7em;
-    outline: 2px solid var(--seal);
-  }
-  @media (hover: hover) {
-    summary:hover { background: radial-gradient(ellipse at 36% 49%, #fff7cc32, transparent 60%); }
-  }
-  .reading {
-    position: absolute;
-    z-index: 2;
-    left: 49%;
-    top: calc(var(--map-height) * .625);
-    transform: translate(-50%, -50%);
-    width: clamp(204px, 26cqw, 430px);
-    min-height: clamp(88px, 10.6cqw, 175px);
-    display: flex;
-    justify-content: flex-end;
-    align-items: flex-start;
-    isolation: isolate;
-    overflow: hidden;
-    background: #112f304a;
-    color: #fff9e4;
-    border: 1px solid #fff2c186;
-    border-radius: 4px;
-    box-shadow: 0 5px 18px #071d2138;
-    animation: surface .36s ease-out;
-  }
-  .reading img, .reading::after, .reading a {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  .reading img { object-fit: cover; opacity: .55; z-index: -2; }
-  .reading::after {
-    content: "";
-    z-index: -1;
-    background: linear-gradient(#061e22b8, #0821240d 42%, #061e22d9);
-  }
-  .reading a {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: clamp(9px, 1.07cqw, 18px);
-    text-decoration: none;
-    color: inherit;
-    text-shadow: 0 1px 4px #001819;
-  }
-  .reading span { display: flex; align-items: center; gap: .7em; }
-  small { font-size: clamp(12px, 1.02cqw, 16px); letter-spacing: .18em; color: #ffe6ac; }
-  time { font: clamp(11px, 1.04cqw, 16px)/1.3 Georgia, serif; letter-spacing: .05em; }
+  svg { display: block; width: 100%; height: 100%; }
+  .water { pointer-events: fill; cursor: pointer; }
+  .pond:focus-visible .water { stroke: #fff3be; stroke-width: 2; }
+  :global(.world[data-season="winter"][data-light="night"]) .ducks { display: none; }
+  .reflection, image, strong { opacity: 0; transition: opacity .3s ease; }
+  .pond[data-preview] .reflection, .pond[data-preview] strong { opacity: 1; }
+  image[data-loaded] { opacity: .67; }
   strong {
-    font: 500 clamp(14px, 1.6cqw, 25px)/1.35 "Songti SC", SimSun, serif;
+    position: absolute;
+    left: calc(233 / 690 * 100%);
+    top: calc(204 / 330 * 100%);
+    transform: translate(-50%, -50%);
+    width: 49%;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: #fff7db;
+    font: 500 clamp(13px, 1.82cqw, 32px)/1.4 KaiTi, "STKaiti", "Songti SC", serif;
+    letter-spacing: .07em;
+    text-shadow: 0 1px 3px #071d1f, 0 0 8px #071d1f;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  button {
-    position: relative;
-    width: clamp(36px, 3.3cqw, 48px);
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    color: inherit;
-    font-size: clamp(17px, 1.45cqw, 22px);
+  @container (max-width: 560px) {
+    strong { width: 54%; letter-spacing: 0; line-height: 1.23; -webkit-line-clamp: 3; }
   }
-  button:hover, a:hover strong { color: #ffe1a2; }
-  .reading :focus-visible { outline: 2px solid #ffe1a2; outline-offset: -3px; }
-  @keyframes surface { from { opacity: 0; translate: 0 5px; } }
-  @container (max-width: 660px) {
-    .reading { width: min(41cqw, 204px); min-height: 78px; }
-    .reading a { padding: 8px; }
-    .reading span { gap: .4em; }
-    time { display: none; }
-    button { width: 34px; }
-    strong { font-size: 13px; line-height: 1.25; }
-  }
-  :global(.world[data-motion="off"]) .reading { animation: none; }
+  :global(.world[data-motion="off"]) :is(.reflection, image, strong) { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .reading { animation: none; }
+    .reflection, image, strong { transition: none; }
   }
 </style>

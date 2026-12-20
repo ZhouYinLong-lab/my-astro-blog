@@ -120,33 +120,52 @@ def exercise(browser, base, width, height):
     select('input[value="off"]').check()
     select('#garden-settings [popovertargetaction="hide"]').click()
 
-    water = select(".pond summary")
-    card = select(".reading")
-    link = card.locator("a")
-    expect(card).to_be_hidden()
-    assert water.inner_text() == ""
-    water.click()
-    page.wait_for_function('document.querySelector(".reading img").naturalWidth > 0')
-    assert card.evaluate("""el => {
-        const map = document.querySelector('.paper').getBoundingClientRect();
-        const box = el.getBoundingClientRect();
-        return box.left > map.x + map.width * .27 && box.right < map.x + map.width * .71
-            && box.top > map.y + map.height * .42 && box.bottom < map.y + map.height * .82;
+    pond = select(".pond")
+    title = pond.locator("strong")
+    expect(title).to_have_css("opacity", "0")
+    bounds = select(".paper").bounding_box()
+
+    def point(x, y):
+        return (bounds["x"] + bounds["width"] * x / 1223,
+                bounds["y"] + bounds["height"] * y / 800)
+
+    touch = width < 1000
+    preview = page.touchscreen.tap if touch else page.mouse.move
+    preview(*point(610, 534))
+    expect(title).to_have_css("opacity", "1")
+    expect(pond.locator("image")).to_have_attribute("data-loaded", "")
+    first = pond.get_attribute("href")
+    assert pond.evaluate("""pond => {
+        const current = JSON.parse(pond.dataset.scenes).find(s => s.href === pond.getAttribute('href'));
+        return current.title === pond.querySelector('strong').textContent
+            && current.image === pond.querySelector('image').getAttribute('href');
     }""")
-    first = link.get_attribute("href")
-    select("[data-draw]").click()
-    second = link.get_attribute("href")
-    assert first != second
+    if not touch:
+        # Moving within the water holds the same article. The bridge ends the preview.
+        page.mouse.move(*point(666, 572))
+        expect(pond).to_have_attribute("href", first)
+    preview(*point(764, 428))
+    expect(title).to_have_css("opacity", "0")
+    preview(*point(854, 390))
+    expect(title).to_have_css("opacity", "1")
+    expect(pond).not_to_have_attribute("href", first)
     page.keyboard.press("Escape")
-    expect(card).to_be_hidden()
-    expect(water).to_be_focused()
+    expect(title).to_have_css("opacity", "0")
+
+    page.mouse.move(2, 2)
+    rooms.last.focus()
+    page.keyboard.press("Tab")
+    expect(pond).to_be_focused()
+    expect(title).to_have_css("opacity", "1")
+    previous = pond.get_attribute("href")
+    page.keyboard.press("ArrowRight")
+    expect(pond).not_to_have_attribute("href", previous)
+    page.keyboard.press("Escape")
+    expect(title).to_have_css("opacity", "0")
     page.keyboard.press("Enter")
-    expect(link).not_to_have_attribute("href", second)
-    select(".reading [data-close]").click()
-    expect(card).to_be_hidden()
-    water.click()
+    expect(title).to_have_css("opacity", "1")
     page.mouse.click(2, 2)
-    expect(card).to_be_hidden()
+    expect(title).to_have_css("opacity", "0")
 
     select(".trail-toggle").click()
     expect(select(".shortcuts a")).to_have_count(3)

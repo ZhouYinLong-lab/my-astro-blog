@@ -151,8 +151,8 @@ const rooms = [
   }
   .world[data-season="winter"][data-light="night"] .paper::before,
   .world[data-season="winter"][data-light="night"] .paper::after,
-  .scene:has(details[open]) .paper::before,
-  .scene:has(details[open]) .paper::after { display: none; }
+  .scene:has(.pond[data-preview]) .paper::before,
+  .scene:has(.pond[data-preview]) .paper::after { display: none; }
   header {
     position: absolute;
     z-index: 4;

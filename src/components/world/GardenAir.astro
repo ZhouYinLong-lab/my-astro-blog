@@ -30,7 +30,7 @@
       const water = () => world.dataset.season === "winter" ? thaw
         : world.dataset.season === "summer" ? lotus : pond;
       world.addEventListener("pointerdown", event => {
-        if (!running || (event.target as Element).closest("button, summary, a, input")) return;
+        if (!running || (event.target as Element).closest("button, a:not(.pond), input")) return;
         const box = canvas.getBoundingClientRect();
         const x = (event.clientX - box.left) * 1536 / box.width;
         const y = (event.clientY - box.top) * 1024 / box.height;
@@ -76,9 +76,9 @@
       fishArea.ellipse(716, 603, 27, 17, 0, 0, Math.PI * 2);
       fishArea.moveTo(806, 624);
       fishArea.ellipse(779, 624, 27, 17, 0, 0, Math.PI * 2);
-      const fishing = world.querySelector("details.pond");
+      const fishing = world.querySelector(".pond");
       layers.push((c, t) => {
-        if (world.dataset.season === "winter" || fishing?.hasAttribute("open")) return;
+        if (world.dataset.season === "winter" || fishing?.hasAttribute("data-preview")) return;
         c.save();
         c.clip(water());
         c.clip(fishArea, "evenodd");
