@@ -69,7 +69,7 @@ for (const season of Object.keys(seasons)) {
 <script>
   class GardenClock extends HTMLElement {
     private timer?: number;
-    private requestedMap?: string;
+    private requestedMap?: HTMLImageElement;
     private weatherRequest?: AbortController;
     private cached?: { until: number; weather: string };
     private simulation = "clear";
@@ -91,6 +91,8 @@ for (const season of Object.keys(seasons)) {
     }
     disconnectedCallback() {
       clearInterval(this.timer);
+      this.requestedMap?.removeAttribute("src");
+      this.requestedMap = undefined;
       this.weatherRequest?.abort();
       this.weatherRequest = undefined;
     }
@@ -136,18 +138,19 @@ for (const season of Object.keys(seasons)) {
     }
     private loadMap(world: HTMLElement, path?: string) {
       const url = path ?? `/world/estate-scroll-${world.dataset.light}.webp`;
-      if (this.requestedMap === url) return;
-      this.requestedMap = url;
-      // Keep the previous painting visible during a switch. Never fetch all seasons at once.
+      if (this.requestedMap?.getAttribute("src") === url) return;
+      // Cancel obsolete work and keep the previous painting visible until decoding finishes.
+      this.requestedMap?.removeAttribute("src");
       const image = new Image();
+      this.requestedMap = image;
       image.fetchPriority = "high";
-      image.onload = () => {
-        if (this.requestedMap === url) world.style.setProperty("--map", `url("${url}")`);
-      };
-      image.onerror = () => {
-        if (this.requestedMap === url) world.style.setProperty("--map", "var(--base-map)");
-      };
+      image.decoding = "async";
       image.src = url;
+      image.decode().then(() => {
+        if (this.requestedMap === image) world.style.setProperty("--map", `url("${url}")`);
+      }).catch(() => {
+        if (this.requestedMap === image) world.style.setProperty("--map", "var(--base-map)");
+      });
     }
     private async forecast(world: HTMLElement) {
       // Only an explicit selection sends a request. The location is always Suzhou.

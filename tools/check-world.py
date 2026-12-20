@@ -231,8 +231,8 @@ def check_loading(browser, base):
     expect_painting(page, "seasons/spring-day")
     page.locator('input[value="autumn"]').check()
     expect_painting(page, "seasons/autumn-day")
-    with page.expect_event("requestfinished", predicate=lambda req: "summer-day." in req.url):
-        pending[0].continue_()
+    # Chromium can cancel the stale image before the delayed response is released.
+    pending[0].continue_()
     page.wait_for_load_state("networkidle")
     expect_painting(page, "seasons/autumn-day")
 
@@ -245,6 +245,51 @@ def check_loading(browser, base):
     print("PASS late response, missing map and recovery")
 
 
+def check_effects(browser, base):
+    page = browser.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=1.5,
+                            reduced_motion="no-preference")
+    page.route("https://**", lambda route: route.abort())
+    page.add_init_script("""localStorage.setItem('garden.season', 'summer');
+        localStorage.setItem('garden.light', 'night');
+        localStorage.setItem('garden.weather', 'clear')""")
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.goto(base + "/world/", wait_until="domcontentloaded")
+    expect_painting(page, "seasons/summer-night")
+    canvas = page.locator("garden-air canvas")
+    page.wait_for_function("document.querySelector('garden-air canvas').width > 300")
+
+    def pixels():
+        return canvas.evaluate("el => el.width * el.height")
+
+    summer = pixels()
+    assert summer < 500_000
+    # A quick crossing should not request a preview or a full article.
+    page.locator(".pond").evaluate("""el => {
+        for (let i = 0; i < 12; ++i) {
+            el.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+            el.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+        }
+    }""")
+    page.wait_for_timeout(150)
+    assert not any("/world/previews/" in url or "/blog/" in url for url in requests)
+    page.locator(".dial").click()
+    page.locator('input[value="winter"]').check()
+    expect_painting(page, "seasons/winter-night")
+    winter = pixels()
+    assert 0 < winter < summer
+    page.locator('input[value="snow"]').check()
+    page.wait_for_function("document.querySelector('garden-air canvas').width >= 1000")
+    assert summer < pixels() < 800_000
+    page.locator('input[value="off"]').check()
+    page.wait_for_function("""() => {
+        const c = document.querySelector("garden-air canvas");
+        return !c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v);
+    }""")
+    page.close()
+    print("PASS canvas bounds, motion switch and transient hovers")
+
+
 if __name__ == "__main__":
     assert (DIST / "world/index.html").exists(), "Run the Astro build first"
     handler = functools.partial(Static, directory=str(DIST))
@@ -255,5 +300,6 @@ if __name__ == "__main__":
             for size in [(1280, 800), (390, 844), (844, 390), (1105, 1280)]:
                 exercise(browser, f"http://127.0.0.1:{server.server_port}", *size)
             check_loading(browser, f"http://127.0.0.1:{server.server_port}")
+            check_effects(browser, f"http://127.0.0.1:{server.server_port}")
             browser.close()
         server.shutdown()
