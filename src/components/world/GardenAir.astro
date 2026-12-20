@@ -99,6 +99,38 @@
         c.restore();
       });
 
+      // Only the fine willow tips move. Their roots stay fixed to the canopy.
+      layers.push((c, t) => {
+        if (world.dataset.season === "winter") return;
+        const night = world.dataset.light === "night";
+        c.save();
+        c.globalAlpha = .73;
+        c.strokeStyle = night ? "#657963" : "#979848";
+        c.fillStyle = night ? "#8c9d82" : "#acb94e";
+        for (let i = 0; i < 12; i++) {
+          const x = 610 + 13 * i;
+          const y = 350 + Math.sin(i * 1.5) * 24;
+          const length = 96 + Math.sin(i * 3.5) * 27;
+          const wind = 12 * Math.sin(t * 1.3 + i * .3) + Math.cos(t * 2.4) * 4;
+          let px = x, py = y;
+          for (let k = 1; k <= 12; k++) {
+            const f = k / 12;
+            const nx = x + 19 * f + wind * f * f;
+            const ny = y + length * f - wind * f * .18;
+            c.beginPath();
+            c.moveTo(px, py);
+            c.lineTo(nx, ny);
+            c.stroke();
+            c.beginPath();
+            c.ellipse(nx, ny + 5, 1.55, 7, (k % 2 ? .35 : -.55) - wind / 80, 0, Math.PI * 2);
+            c.fill();
+            px = nx;
+            py = ny;
+          }
+        }
+        c.restore();
+      });
+
       let frame = 0;
       let last = 0;
       let running = false;
