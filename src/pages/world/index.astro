@@ -12,19 +12,19 @@ const latestWork = posts.find(({ data }) =>
   data.workSection === "experiment" || (data.workSection === "case-study" && data.project)
 );
 
-// Coordinates are percentages of the uncropped 3:2 illustration, including the paper margin.
+// Coordinates are percentages of the uncropped 1223 × 800 illustration, including the paper margin.
 // The label sits at the center of its building's click target.
 const rooms = [
-  { label: "首页", href: "/", x: 22, y: 78, w: 12, h: 17, hint: "回到庭院" },
-  { label: "博客", href: "/blog/", x: 60, y: 24, w: 24, h: 24,
+  { label: "首页", href: "/", x: 23.5, y: 77, w: 10, h: 18, hint: "回到庭院" },
+  { label: "博客", href: "/blog/", x: 59, y: 23.5, w: 24, h: 24,
     hint: posts[0] ? `新文 · ${posts[0].data.title}` : "文章与随笔" },
-  { label: "造物录", href: "/chores/making/", x: 19, y: 43, w: 19, h: 17,
+  { label: "造物录", href: "/chores/making/", x: 20, y: 42.5, w: 19, h: 17,
     hint: latestWork ? `近作 · ${latestWork.data.title}` : "项目与实验" },
-  { label: "语义花园", href: "/chores/garden/", x: 25, y: 22, w: 24, h: 24, hint: "探索文章之间的联系" },
-  { label: "会客间", href: "/backyard/", x: 81, y: 57, w: 18, h: 22, hint: "留言与交流" },
-  { label: "友链", href: "/friend/", x: 11, y: 84, w: 9, h: 12, hint: "拜访朋友们的站点" },
-  { label: "居士自序", href: "/about/", x: 88, y: 27, w: 15, h: 18, hint: "关于柳含知" },
-  { label: "别苑杂务", href: "/chores/", x: 16, y: 59, w: 14, h: 13, hint: "站点记录与更多入口" },
+  { label: "语义花园", href: "/chores/garden/", x: 24, y: 22, w: 24, h: 24, hint: "探索文章之间的联系" },
+  { label: "会客间", href: "/backyard/", x: 78, y: 56, w: 18, h: 22, hint: "留言与交流" },
+  { label: "友链", href: "/friend/", x: 15, y: 82, w: 7, h: 12, hint: "拜访朋友们的站点" },
+  { label: "居士自序", href: "/about/", x: 85.5, y: 28.5, w: 15, h: 18, hint: "关于柳含知" },
+  { label: "别苑杂务", href: "/chores/", x: 17.5, y: 58, w: 14, h: 13, hint: "站点记录与更多入口" },
 ];
 ---
 
@@ -112,7 +112,8 @@ const rooms = [
 
 <style>
   .world {
-    --paper: #fae8cc;
+    --map-ratio: calc(1223 / 800);
+    --paper: #fbf5e5;
     --ink: #27221d;
     --seal: #9f2919;
     --line: #86532685;
@@ -127,7 +128,7 @@ const rooms = [
   }
   :global(html[data-theme-type="dark"]) .world:not([data-light]),
   .world[data-light="night"] {
-    --paper: #0b1620;
+    --paper: #111a25;
     --ink: #ffebc8;
     --seal: #ffb365;
     --line: #dcad6899;
@@ -135,20 +136,27 @@ const rooms = [
   }
   .garden {
     position: relative;
-    width: min(100%, 150svh);
+    width: min(100%, calc(100svh * var(--map-ratio)));
     container-type: inline-size;
   }
-  .scene { position: relative; aspect-ratio: 3 / 2; }
+  .scene {
+    --map-height: calc(100cqw / var(--map-ratio));
+    position: relative;
+    aspect-ratio: 1223 / 800;
+  }
   .paper {
     position: absolute;
     inset: 0;
-    background-image: var(--map, var(--base-map));
+    background-image: var(--map, none);
     background-position: center;
     background-size: 100% 100%;
     background-repeat: no-repeat;
     mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent),
                 linear-gradient(transparent, black 4%, black 95%, transparent);
     mask-composite: intersect;
+  }
+  @media (scripting: none) {
+    .paper { background-image: var(--base-map); }
   }
   /* The two ducks sit just above the reflection. */
   .paper::before, .paper::after {
@@ -173,7 +181,7 @@ const rooms = [
   header {
     position: absolute;
     z-index: 4;
-    inset: 2.5% 2.5% auto;
+    inset: 2% 2.5% auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -182,7 +190,7 @@ const rooms = [
   h1 {
     display: flex;
     align-items: center;
-    font: 400 clamp(28px, 4.5cqw, 84px)/1.2 "STXingkai", KaiTi, "Songti SC", serif;
+    font: 400 clamp(28px, 4.05cqw, 84px)/1.2 "STXingkai", KaiTi, "Songti SC", serif;
   }
   h1 small {
     writing-mode: vertical-rl;
@@ -227,9 +235,9 @@ const rooms = [
   .room, .room::before {
     position: absolute;
     left: var(--x);
-    top: calc(var(--map-y) * 1cqw / 1.5);
+    top: calc(var(--map-y) * var(--map-height) / 100);
     width: var(--w);
-    height: calc(var(--map-h) * 1cqw / 1.5);
+    height: calc(var(--map-h) * var(--map-height) / 100);
   }
   .room {
     display: grid;
@@ -240,7 +248,7 @@ const rooms = [
   }
   .garden-dog {
     position: absolute;
-    top: 25.7cqw;
+    top: calc(var(--map-height) * .408);
     left: 73%;
     display: grid;
     place-items: center;
@@ -279,7 +287,7 @@ const rooms = [
     transform: translate(-50%,-50%);
     font-size: clamp(14px, 1.4cqw, 22px);
   }
-  .latest { top: 35%; left: 64%; }
+  .latest { top: 36.5%; left: 64.5%; }
   .bookmark span {
     display: none;
     position: absolute;
@@ -297,7 +305,7 @@ const rooms = [
   @media (max-width: 700px), (orientation: portrait), (max-height: 480px) {
     .bookmark, .garden-dog { display: none; }
   }
-  .project { top: 50%; left: 23.5%; }
+  .project { top: 50%; left: 25%; }
   .room span {
     position: relative;
     font-size: clamp(14px, 1.53cqw, 26px);
@@ -355,7 +363,7 @@ const rooms = [
     .controls a { padding-inline: .72em; font-size: .8rem; }
 
     nav {
-      padding: calc(66.6667% + .75rem) 4% 0;
+      padding: calc(var(--map-height) + .75rem) 4% 0;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: .35rem;
@@ -373,7 +381,7 @@ const rooms = [
     .room::before { content: ""; }
 
     .scene { aspect-ratio: auto; }
-    .paper { height: 66.6667cqw; }
+    .paper { height: var(--map-height); }
 
   }
   @media (max-width: 420px) {

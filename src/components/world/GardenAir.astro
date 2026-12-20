@@ -14,12 +14,12 @@
       const controls = new AbortController();
       const { signal } = controls;
 
-      // All coordinates are in the illustration's native 1536 × 1024 space.
+      // Draw effects in a fixed 1536 × 1024 coordinate space over the full painting.
       const resize = new ResizeObserver(() => {
         const w = Math.min(1536, Math.ceil(this.clientWidth * devicePixelRatio));
         canvas.width = w;
-        canvas.height = Math.round(w / 1.5);
-        ctx.setTransform(w / 1536, 0, 0, w / 1536, 0, 0);
+        canvas.height = Math.round(w * this.clientHeight / this.clientWidth);
+        ctx.setTransform(w / 1536, 0, 0, canvas.height / 1024, 0, 0);
       });
       resize.observe(this);
       const ripples: { x: number; y: number; start: number }[] = [];
@@ -29,7 +29,7 @@
         const box = canvas.getBoundingClientRect();
         const x = (event.clientX - box.left) * 1536 / box.width;
         const y = (event.clientY - box.top) * 1024 / box.height;
-        if (ctx.isPointInPath(pond, x * canvas.width / 1536, y * canvas.width / 1536)) {
+        if (ctx.isPointInPath(pond, x * canvas.width / 1536, y * canvas.height / 1024)) {
           if (ripples.length > 6) ripples.shift();
           ripples.push({ x, y, start: performance.now() / 1000 });
         }
@@ -204,6 +204,6 @@
   customElements.define("garden-air", GardenAir);
 </script>
 <style>
-  garden-air { position: absolute; inset: 0 0 auto; aspect-ratio: 3 / 2; pointer-events: none; }
+  garden-air { position: absolute; inset: 0 0 auto; height: var(--map-height); pointer-events: none; }
   canvas { display: block; width: 100%; height: 100%; }
 </style>

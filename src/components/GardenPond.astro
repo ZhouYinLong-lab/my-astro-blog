@@ -163,8 +163,8 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     time, small { display: none; }
   }
   @media (orientation: portrait), (max-width: 700px) {
-    summary { padding: .45em .75em; top: 44.67cqw; }
-    .reflection { top: 32.2cqw; height: 17cqw; }
+    summary { padding: .45em .75em; top: calc(var(--map-height) * .67); }
+    .reflection { top: calc(var(--map-height) * .483); height: calc(var(--map-height) * .255); }
     .reading {
       position: static;
       width: 94%;
