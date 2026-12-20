@@ -1,0 +1,84 @@
+---
+import { Icon } from "astro-icon/components";
+---
+<garden-clock>
+  <button class="dial" type="button" popovertarget="garden-settings" aria-label="四时设置">
+    <Icon name="lucide:sun-moon" width={18} height={18} />
+    <span>四时</span>
+  </button>
+  <div id="garden-settings" popover="auto">
+    <fieldset>
+      <legend>光景</legend>
+      <div>
+        <label><input type="radio" name="light" value="auto" checked />自动</label>
+        <label><input type="radio" name="light" value="day" />日景</label>
+        <label><input type="radio" name="light" value="night" />夜景</label>
+      </div>
+    </fieldset>
+    <small>自动模式按当地时间，早六点开园，晚六点掌灯。</small>
+  </div>
+</garden-clock>
+<script>
+  class GardenClock extends HTMLElement {
+    private timer?: number;
+    connectedCallback() {
+      const inputs = this.querySelectorAll<HTMLInputElement>("input");
+      for (const input of inputs) {
+        try {
+          if (localStorage.getItem("garden." + input.name) === input.value) input.checked = true;
+        } catch { /* Private browsing can disable storage. */ }
+        input.onchange = () => {
+          try { localStorage.setItem("garden." + input.name, input.value); } catch {}
+          this.update();
+        };
+      }
+      this.update();
+      this.timer = window.setInterval(() => this.update(), 60_000);
+    }
+    disconnectedCallback() {
+      clearInterval(this.timer);
+    }
+    private choice(name: string) {
+      return this.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
+    }
+    private update() {
+      const world = this.closest<HTMLElement>(".world")!;
+      const now = new Date();
+      const light = this.choice("light");
+      const isDay = now.getHours() >= 6 && now.getHours() < 18;
+      world.dataset.light = light === "auto" ? (isDay ? "day" : "night") : light;
+      this.querySelector(".dial span")!.textContent = world.dataset.light === "day" ? "日景" : "夜景";
+    }
+  }
+  customElements.define("garden-clock", GardenClock);
+</script>
+<style>
+  .dial, #garden-settings {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: .875rem;
+  }
+  .dial { display: flex; align-items: center; gap: .35rem; border-radius: 2rem; height: 42px; padding: 0 .85rem; }
+  #garden-settings {
+    position: fixed;
+    margin: 0;
+    inset: 5rem max(3vw, (100vw - 143svh) / 2) auto auto;
+    width: min(94vw, 21rem);
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+    border-radius: .6rem;
+    padding: 1.1rem;
+    box-shadow: 0 12px 44px #0004;
+  }
+  fieldset { margin-bottom: .8rem; }
+  legend { margin-bottom: .45rem; color: var(--seal); font-weight: bold; }
+  fieldset div { display: flex; gap: .32rem; flex-wrap: wrap; }
+  label { position: relative; display: grid; place-items: center; flex: 1; padding: 0 .35rem; height: 39px; border: 1px solid var(--line); border-radius: .3rem; white-space: nowrap; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  label:has(:checked) { background: var(--ink); color: var(--paper); }
+  label:focus-within { outline: 2px solid var(--seal); outline-offset: 1px; }
+  small { font-size: .78rem; }
+  @media (max-width: 360px) { .dial { padding: 0 .65rem; } .dial span { display: none; } }
+</style>

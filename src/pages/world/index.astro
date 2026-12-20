@@ -1,7 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import ThemeToggle from "@components/widgets/ThemeToggle.astro";
+import GardenClock from "@components/world/GardenClock.astro";
 import GardenPond from "@components/GardenPond.astro";
 import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
 
@@ -47,7 +47,7 @@ const rooms = [
             <Icon name="lucide:eye" />
             <Icon name="lucide:eye-off" />
           </label>
-          <ThemeToggle className="world-theme" />
+          <GardenClock />
           <a href="/">返回庭院</a>
         </div>
       </header>
@@ -99,7 +99,8 @@ const rooms = [
     background: var(--paper);
     font-family: "STZhongsong", "Songti SC", SimSun, serif;
   }
-  :global(html[data-theme-type="dark"]) .world {
+  :global(html[data-theme-type="dark"]) .world:not([data-light]),
+  .world[data-light="night"] {
     --paper: #0b1620;
     --ink: #ffebc8;
     --seal: #ffb365;
@@ -171,7 +172,7 @@ const rooms = [
     gap: .5rem;
     pointer-events: auto;
   }
-  .controls :global(.world-theme), .controls a, .controls label {
+  .controls a, .controls label {
     display: grid;
     place-items: center;
     background: var(--paper);
@@ -181,7 +182,7 @@ const rooms = [
     border-radius: 24px;
     box-shadow: none;
   }
-  .controls :global(.world-theme), .controls label { width: 42px; min-height: 42px; }
+  .controls label { width: 42px; min-height: 42px; }
   .hide-labels { position: relative; font-size: 18px; }
   .hide-labels input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .hide-labels:focus-within { outline: 2px solid var(--seal); }
