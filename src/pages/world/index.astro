@@ -1,17 +1,20 @@
 ---
+import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ThemeToggle from "@components/widgets/ThemeToggle.astro";
-
-// Bounds refer to the complete 1536 × 1024 illustration, including its margin.
+// Coordinates are percentages of the uncropped 3:2 illustration, including the paper margin.
+// The label sits at the center of its building's click target.
 const rooms = [
-  { id: "home", label: "首页", href: "/", x: 16, y: 71, w: 14, h: 18 },
-  { id: "blog", label: "博客", href: "/blog/", x: 48, y: 13, w: 25, h: 27 },
-  { id: "chores", label: "别苑杂务", href: "/chores/", x: 11, y: 53, w: 15, h: 13 },
-  { id: "making", label: "造物录", href: "/chores/making/", x: 8, y: 35, w: 20, h: 18 },
-  { id: "garden", label: "语义花园", href: "/chores/garden/", x: 14, y: 9, w: 21, h: 24 },
-  { id: "about", label: "居士自序", href: "/about/", x: 81, y: 23, w: 15, h: 16 },
-  { id: "friends", label: "友链", href: "/friend/", x: 8, y: 79, w: 9, h: 13 },
-  { id: "backyard", label: "会客间", href: "/backyard/", x: 71, y: 49, w: 20, h: 24 },
+  { label: "首页", href: "/", x: 22, y: 78, w: 12, h: 17, hint: "回到庭院" },
+  { label: "博客", href: "/blog/", x: 60, y: 24, w: 24, h: 24,
+    hint: "文章与随笔" },
+  { label: "造物录", href: "/chores/making/", x: 19, y: 43, w: 19, h: 17,
+    hint: "项目与实验" },
+  { label: "语义花园", href: "/chores/garden/", x: 25, y: 22, w: 24, h: 24, hint: "探索文章之间的联系" },
+  { label: "会客间", href: "/backyard/", x: 81, y: 57, w: 18, h: 22, hint: "留言与交流" },
+  { label: "友链", href: "/friend/", x: 11, y: 84, w: 9, h: 12, hint: "拜访朋友们的站点" },
+  { label: "居士自序", href: "/about/", x: 88, y: 27, w: 15, h: 18, hint: "关于柳含知" },
+  { label: "别苑杂务", href: "/chores/", x: 16, y: 59, w: 14, h: 13, hint: "站点记录与更多入口" },
 ];
 ---
 
@@ -26,142 +29,231 @@ const rooms = [
   hideNavigation={true}
   animateType="fade-up"
 >
-  <div slot="fullscreen" class="world-page">
-    <div class="world-controls" aria-label="世界页面控制">
-      <ThemeToggle className="world-theme-toggle" />
-      <a class="world-back" href="/" aria-label="返回首页">返回庭院</a>
-    </div>
-    <main class="world-main">
-      <section class="estate-frame" aria-label="寒柳别苑园林导航地图">
-        <div class="estate-scene">
-          <img
-            class="estate-map"
-            src="/world/estate-garden.webp"
-            width="1536"
-            height="1024"
-            alt="寒柳别苑：花园与工坊位于左侧，临水书房居后，右侧居室和会客亭由廊道与石拱桥相连，池畔有垂柳与水鸟。"
-            loading="eager"
-            fetchpriority="high"
-          />
-          {rooms.map((room) => (
-            <a
-              class={`room-hit room-hit--${room.id}`}
-              style={`left:${room.x}%;top:${room.y}%;width:${room.w}%;height:${room.h}%;`}
-              href={room.href}
-              aria-label={`进入${room.label}`}
-              title={`进入${room.label}`}
-            ><span class="sr-only">{room.label}</span></a>
-          ))}
+  <main slot="fullscreen" class="world">
+    <div class="garden">
+      <header>
+        <h1>寒柳别苑<small aria-hidden="true">含知</small></h1>
+        <div class="controls">
+          <label class="hide-labels" title="隐藏地名，仅在指向时显示">
+            <input type="checkbox" aria-label="隐藏地名，仅在指向时显示" />
+            <Icon name="lucide:eye" />
+            <Icon name="lucide:eye-off" />
+          </label>
+          <ThemeToggle className="world-theme" />
+          <a href="/">返回庭院</a>
         </div>
-      </section>
-      <nav class="world-mobile-nav" aria-label="别苑地点快捷入口">
-        {rooms.map((room) => <a href={room.href}>{room.label}</a>)}
-      </nav>
-    </main>
-  </div>
+      </header>
+      <div class="scene">
+        <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，左岸柳下立着白鹭，右下方岸边的石头上栖着一只夜鹭。"></div>
+        <nav aria-label="别苑地点">
+          {rooms.map(({ label, href, x, y, w, h, hint }) => (
+            <a
+              class="room"
+              style={`--x:${x-w/2}%;--map-y:${y-h/2};--w:${w}%;--map-h:${h}`}
+              href={href}
+              aria-description={hint}
+            >
+              <span>{label}</span>
+              <small aria-hidden="true">{hint}</small>
+            </a>
+          ))}
+        </nav>
+      </div>
+    </div>
+  </main>
 </BaseLayout>
 
 <style>
-  .world-page {
+  .world {
+    --paper: #fae8cc;
+    --ink: #27221d;
+    --seal: #9f2919;
+    --line: #86532685;
+    --map: url("/world/estate-scroll-day.webp");
     min-height: 100svh;
-    color: #493f30;
-    background: #f3ebdd;
+    display: grid;
+    grid-template-columns: 100%;
+    place-items: center;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "STZhongsong", "Songti SC", SimSun, serif;
   }
-  .world-controls {
-    position: fixed;
-    z-index: 20;
-    top: max(.75rem, env(safe-area-inset-top));
-    right: max(.75rem, env(safe-area-inset-right));
+  :global(html[data-theme-type="dark"]) .world {
+    --paper: #0b1620;
+    --ink: #ffebc8;
+    --seal: #ffb365;
+    --line: #dcad6899;
+    --map: url("/world/estate-scroll-night.webp");
+  }
+  .garden {
+    position: relative;
+    width: min(100%, 150svh);
+    container-type: inline-size;
+  }
+  .scene { position: relative; aspect-ratio: 3 / 2; }
+  .paper {
+    position: absolute;
+    inset: 0;
+    background: var(--map) center / 100% 100% no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent),
+                linear-gradient(transparent, black 4%, black 95%, transparent);
+    mask-composite: intersect;
+  }
+  /* The two ducks sit just above the reflection. */
+  .paper::before, .paper::after {
+    content: "";
+    position: absolute;
+    width: 5%;
+    height: 1.6%;
+    top: 59%;
+    left: 43.5%;
+    border-bottom: 1px solid #fff9e6;
+    border-radius: 50%;
+    animation: wake 5s ease-out infinite;
+  }
+  .paper::after { top: 61%; left: 48%; animation-delay: -2.5s; }
+  @keyframes wake {
+    from { opacity: 0; }
+    25% { opacity: .78; }
+    to { transform: scale(2); opacity: 0; }
+  }
+  .scene:has(details[open]) .paper::before,
+  .scene:has(details[open]) .paper::after { display: none; }
+  header {
+    position: absolute;
+    z-index: 4;
+    inset: 2.5% 2.5% auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  h1 {
+    display: flex;
+    align-items: center;
+    font: 400 clamp(28px, 4.5cqw, 84px)/1.2 "STXingkai", KaiTi, "Songti SC", serif;
+  }
+  h1 small {
+    writing-mode: vertical-rl;
+    font: 400 .23em/1.2 KaiTi, serif;
+    margin-left: .45em;
+    padding: .3em .12em;
+    background: #a03824;
+    color: #fff2d8;
+    border: 1px solid #a03824;
+    box-shadow: inset 0 0 0 1px #ffdec5;
+    border-radius: 2px;
+  }
+  .controls {
     display: flex;
     align-items: center;
     gap: .5rem;
+    pointer-events: auto;
   }
-  .world-controls :global(.world-theme-toggle), .world-back {
-    border: 1px solid #86745255;
-    color: #493f30;
-    background: #f7f0e3e8;
-    backdrop-filter: blur(8px);
+  .controls :global(.world-theme), .controls a, .controls label {
+    display: grid;
+    place-items: center;
+    background: var(--paper);
+    color: var(--ink);
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: none;
   }
-  .world-back {
-    padding: .6rem .8rem;
-    border-radius: .5rem;
-    font: 600 .8rem/1.2 serif;
-    text-decoration: none;
+  .controls :global(.world-theme), .controls label { width: 42px; min-height: 42px; }
+  .hide-labels { position: relative; font-size: 18px; }
+  .hide-labels input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .hide-labels:focus-within { outline: 2px solid var(--seal); }
+  .hide-labels input:checked + svg,
+  .hide-labels input:not(:checked) ~ svg:last-child { display: none; }
+  @media (hover: hover) and (orientation: landscape) and (min-width: 701px) {
+    .garden:has(input:checked) .room:not(:hover,:focus-visible) span { opacity: 0; }
   }
-  .world-back:hover, .world-back:focus-visible {
-    background: #fff8e9;
-    outline: 2px solid #8b6a3c;
-    outline-offset: 2px;
+  @media (hover: none), (orientation: portrait), (max-width: 700px) {
+    .controls .hide-labels { display: none; }
   }
-  .world-main {
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .estate-frame {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-  }
-  /* Image and links share one uncropped 3:2 coordinate space at every size. */
-  .estate-scene {
-    position: relative;
-    flex: none;
-    width: min(100%, 150svh);
-    aspect-ratio: 3 / 2;
-  }
-  .estate-map { display: block; width: 100%; height: 100%; }
-  .room-hit {
+  .controls a { padding-inline: 1em; font-size: .875rem; text-decoration: none; }
+  .room, .room::before {
     position: absolute;
-    z-index: 1;
-    display: block;
-    border-radius: .65rem;
-    cursor: pointer;
-    transition: background-color 160ms ease, box-shadow 160ms ease;
+    left: var(--x);
+    top: calc(var(--map-y) * 1cqw / 1.5);
+    width: var(--w);
+    height: calc(var(--map-h) * 1cqw / 1.5);
   }
-  .room-hit:focus-visible {
-    outline: 2px solid #79572d;
-    outline-offset: 2px;
-    background: #fff4cf26;
+  .room {
+    display: grid;
+    place-items: center;
+    color: inherit;
+    text-decoration: none;
+    outline: none;
   }
-  @media (hover: hover) {
-    .room-hit:hover {
-      background: #fff4cf18;
-      box-shadow: inset 0 0 0 1px #9b783e70, 0 0 16px #c59e4e24;
-    }
+  .room span {
+    font-size: clamp(14px, 1.53cqw, 26px);
+    letter-spacing: .09em;
+    line-height: 1.4;
+    white-space: nowrap;
+    padding: .19em .53em .19em .62em;
+    border-radius: 3px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    outline: 1px solid var(--line);
+    outline-offset: -4px;
+    box-shadow: 0 2px 7px #1713044d;
+    transition: transform .18s, opacity .2s;
   }
-  .room-hit:active { background: #efd58e38; }
-  .world-mobile-nav { display: none; }
-  @media (max-width: 767px) and (orientation: portrait) {
-    .world-main { padding: 4.5rem 0 2rem; gap: 1.5rem; }
-    .world-mobile-nav {
+  .room small {
+    position: absolute;
+    top: calc(50% + max(1.15rem, 1.8cqw));
+    width: max-content;
+    max-width: min(30cqw, 22rem);
+    padding: .45rem .8rem;
+    color: var(--paper);
+    background: var(--ink);
+    font-size: clamp(13px, 1.13cqw, 18px);
+    border-radius: 4px;
+    line-height: 1.6;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .room:is(:hover,:focus-visible) { z-index: 3; }
+  .room:is(:hover,:focus-visible) span {
+    color: var(--seal);
+    border-color: currentColor;
+    transform: translateY(-3px);
+    outline: 1px solid currentColor;
+  }
+  .room:is(:hover,:focus-visible) small { visibility: visible; }
+  @media (orientation: portrait), (max-width: 700px) {
+    .garden { width: 100%; padding: 1rem 0; }
+    header { position: relative; inset: auto; margin: 0 5% 1rem; }
+    h1 { font-size: clamp(28px, 7.6cqw, 48px); }
+    h1 small { font-size: .29em; }
+    .controls a { padding-inline: .72em; font-size: .8rem; }
+
+    nav {
+      padding: calc(66.6667% + .75rem) 4% 0;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: .5rem;
-      width: min(100% - 2rem, 30rem);
-      margin: 0 auto;
+      grid-template-columns: repeat(4, 1fr);
+      gap: .35rem;
     }
-    .world-mobile-nav a {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 44px;
-      padding: .4rem .15rem;
-      border: 1px solid #86745240;
-      border-radius: .4rem;
-      color: #493f30;
-      background: #faf4e8;
-      font: 600 .8rem/1.4 serif;
-      text-decoration: none;
+    .room {
+      position: static;
+      width: auto;
+      height: auto;
+      min-height: 46px;
+      border-bottom: 1px solid var(--line);
     }
-    .world-mobile-nav a:focus-visible {
-      outline: 2px solid #79572d;
-      outline-offset: 2px;
-    }
+    .room span { font-size: clamp(13px, 3.45cqw, 18px); border: 0; box-shadow: none; padding: .15em; letter-spacing: .03em; outline: none; }
+    .room small { display: none; }
+    /* Keep the buildings tappable alongside the large text links. */
+    .room::before { content: ""; }
+
+    .scene { aspect-ratio: auto; }
+    .paper { height: 66.6667cqw; }
+
   }
   @media (prefers-reduced-motion: reduce) {
-    .room-hit { transition: none; }
+    .room span { transition: none; }
+    .paper::before, .paper::after { display: none; }
   }
 </style>
