@@ -41,6 +41,13 @@ for (const season of Object.keys(seasons)) {
         )}
       </div>
     </fieldset>
+    <fieldset>
+      <legend>动效</legend>
+      <div>
+        <label><input type="radio" name="motion" value="auto" checked />跟随系统</label>
+        <label><input type="radio" name="motion" value="off" />静止</label>
+      </div>
+    </fieldset>
     <small>按当地日期换季，早六点天明，晚六点掌灯。</small>
   </div>
 </garden-clock>
@@ -72,6 +79,7 @@ for (const season of Object.keys(seasons)) {
     private update() {
       const world = this.closest<HTMLElement>(".world")!;
       const now = new Date();
+      world.dataset.motion = this.choice("motion");
       const light = this.choice("light");
       const isDay = now.getHours() >= 6 && now.getHours() < 18;
       world.dataset.light = light === "auto" ? (isDay ? "day" : "night") : light;

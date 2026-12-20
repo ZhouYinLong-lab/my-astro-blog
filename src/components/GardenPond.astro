@@ -173,6 +173,9 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     }
 
   }
+  :global(.world[data-motion="off"]) :is(summary, .reflection),
+  :global(.world[data-motion="off"]) summary::before,
+  :global(.world[data-motion="off"]) summary::after { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     summary::before, summary::after, .reflection { animation: none; }
   }

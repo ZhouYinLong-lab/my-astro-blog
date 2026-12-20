@@ -1,0 +1,106 @@
+<garden-air aria-hidden="true"><canvas></canvas></garden-air>
+<script>
+  type Layer = (ctx: CanvasRenderingContext2D, t: number) => void;
+
+  class GardenAir extends HTMLElement {
+    private stop?: () => void;
+    connectedCallback() {
+      const canvas = this.querySelector("canvas")!;
+      const ctx = canvas.getContext("2d");
+      const world = this.closest<HTMLElement>(".world")!;
+      if (!ctx) return;
+      const media = matchMedia("(prefers-reduced-motion: reduce)");
+      const layers: Layer[] = [];
+      const controls = new AbortController();
+      const { signal } = controls;
+
+      // All coordinates are in the illustration's native 1536 × 1024 space.
+      const resize = new ResizeObserver(() => {
+        const w = Math.min(1536, Math.ceil(this.clientWidth * devicePixelRatio));
+        canvas.width = w;
+        canvas.height = Math.round(w / 1.5);
+        ctx.setTransform(w / 1536, 0, 0, w / 1536, 0, 0);
+      });
+      resize.observe(this);
+      const ripples: { x: number; y: number; start: number }[] = [];
+      const pond = new Path2D("M560 560 Q710 540 825 518 Q908 590 1055 671 L1110 743 Q952 838 787 790 L618 725 Z");
+      world.addEventListener("pointerdown", event => {
+        if (!running || (event.target as Element).closest("button, summary, a, input")) return;
+        const box = canvas.getBoundingClientRect();
+        const x = (event.clientX - box.left) * 1536 / box.width;
+        const y = (event.clientY - box.top) * 1024 / box.height;
+        if (ctx.isPointInPath(pond, x * canvas.width / 1536, y * canvas.width / 1536)) {
+          if (ripples.length > 6) ripples.shift();
+          ripples.push({ x, y, start: performance.now() / 1000 });
+        }
+      }, { signal });
+
+      layers.push((c, t) => {
+        c.save();
+        c.clip(pond);
+        c.strokeStyle = world.dataset.light === "night" ? "#ffe3ac" : "#fff8df";
+        c.lineWidth = 1.6;
+        for (let i = 0; i < 25; i++) {
+          const phase = t * .8 + i * 13;
+          c.globalAlpha = .36 * Math.sin(phase) ** 4;
+          const x = 527 + i * 79 % 545 + 9 * Math.sin(phase);
+          const y = 525 + i * 53 % 300;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.quadraticCurveTo(x + 8, y + Math.cos(phase) * 3, x + 18, y);
+          c.stroke();
+        }
+        for (const ring of ripples) {
+          for (const delay of [0, .3, .65]) {
+            const age = t - ring.start - delay;
+            if (age <= 0 || age >= 2) continue;
+            c.globalAlpha = .75 * (1 - age / 2);
+            c.beginPath();
+            c.ellipse(ring.x, ring.y, age * 60, age * 22, 0, 0, Math.PI * 2);
+            c.stroke();
+          }
+        }
+        while (ripples.length && t - ripples[0].start > 3) ripples.shift();
+        c.restore();
+      });
+
+      let frame = 0;
+      let last = 0;
+      let running = false;
+      const paint = (now: number) => {
+        frame = requestAnimationFrame(paint);
+        if (now - last < 40) return;
+        last = now;
+        ctx.clearRect(0, 0, 1536, 1024);
+        for (const draw of layers) draw(ctx, now / 1000);
+      };
+      const sync = () => {
+        const active = !document.hidden && !media.matches && world.dataset.motion !== "off";
+        if (active === running) return;
+        running = active;
+        if (running) frame = requestAnimationFrame(paint);
+        else {
+          cancelAnimationFrame(frame);
+          ctx.clearRect(0, 0, 1536, 1024);
+        }
+      };
+      const observer = new MutationObserver(sync);
+      observer.observe(world, { attributes: true, attributeFilter: ["data-motion"] });
+      document.addEventListener("visibilitychange", sync, { signal });
+      media.addEventListener("change", sync, { signal });
+      sync();
+      this.stop = () => {
+        cancelAnimationFrame(frame);
+        controls.abort();
+        resize.disconnect();
+        observer.disconnect();
+      };
+    }
+    disconnectedCallback() { this.stop?.(); }
+  }
+  customElements.define("garden-air", GardenAir);
+</script>
+<style>
+  garden-air { position: absolute; inset: 0 0 auto; aspect-ratio: 3 / 2; pointer-events: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>

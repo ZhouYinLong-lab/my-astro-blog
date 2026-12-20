@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ReadingTrail from "@components/world/ReadingTrail.astro";
+import GardenAir from "@components/world/GardenAir.astro";
 import GardenClock from "@components/world/GardenClock.astro";
 import GardenPond from "@components/GardenPond.astro";
 import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
@@ -55,6 +56,7 @@ const rooms = [
       </header>
       <div class="scene">
         <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，左岸柳下立着白鹭，右下方岸边的石头上栖着一只夜鹭。"></div>
+        <GardenAir />
         <nav aria-label="别苑地点">
           {rooms.map(({ label, href, x, y, w, h, hint }) => (
             <a
@@ -350,6 +352,9 @@ const rooms = [
     header { margin-inline: 3%; }
     h1 small { display: none; }
   }
+  .world[data-motion="off"] .garden-dog { animation: none; }
+  .world[data-motion="off"] .paper::before,
+  .world[data-motion="off"] .paper::after { display: none; }
   @media (prefers-reduced-motion: reduce) {
     .room span { transition: none; }
     .paper::before, .paper::after { display: none; }
