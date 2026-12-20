@@ -42,6 +42,15 @@ for (const season of Object.keys(seasons)) {
       </div>
     </fieldset>
     <fieldset>
+      <legend>天气</legend>
+      <div>
+        <label><input type="radio" name="weather" value="auto" checked />模拟</label>
+        <label><input type="radio" name="weather" value="clear" />晴</label>
+        <label><input type="radio" name="weather" value="rain" />雨</label>
+        <label><input type="radio" name="weather" value="snow" />雪</label>
+      </div>
+    </fieldset>
+    <fieldset>
       <legend>动效</legend>
       <div>
         <label><input type="radio" name="motion" value="auto" checked />跟随系统</label>
@@ -90,6 +99,10 @@ for (const season of Object.keys(seasons)) {
       world.dataset.season = season;
       const label = this.querySelector(`input[value="${season}"]`)!.parentElement!.textContent;
       this.querySelector(".dial span")!.textContent = label + (world.dataset.light === "day" ? "昼" : "夜");
+      const weather = this.choice("weather");
+      const wet = (now.getDate() + now.getMonth() * 3 + Math.floor(now.getHours() / 6)) % 4 === 0;
+      const simulation = wet ? (season === "winter" ? "snow" : "rain") : "clear";
+      world.dataset.weather = weather === "auto" ? simulation : weather;
       const path = this.artwork[`${season}-${world.dataset.light}`];
       if (path) world.style.setProperty("--map", `url("${path}"), var(--base-map)`);
       else world.style.removeProperty("--map");

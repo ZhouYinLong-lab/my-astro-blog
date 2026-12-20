@@ -131,6 +131,42 @@
         c.restore();
       });
 
+      // A sparse pass for weather and seasonal details, with no individual DOM nodes.
+      layers.push((c, t) => {
+        const weather = world.dataset.weather;
+        const season = world.dataset.season;
+        const rain = weather === "rain";
+        const snow = weather === "snow";
+        const fireflies = season === "summer" && world.dataset.light === "night";
+        if (!rain && !snow && !fireflies && season !== "spring" && season !== "autumn") return;
+        c.save();
+        c.fillStyle = snow ? "#fffef9" : fireflies ? "#ffea86" : season === "spring" ? "#ffc4c9" : "#c44d25";
+        c.strokeStyle = "#d6ecff";
+        c.lineWidth = 1.3;
+        const count = rain ? 145 : snow ? 85 : 15;
+        for (let i = 0; i < count; i++) {
+          const speed = 1 + (i * 31 % 20) / 22;
+          const x = ((i * 397 + t * (rain ? -76 : 14) * speed) % 1536 + 1536) % 1536;
+          const y = (i * 173 + t * (rain ? 520 : snow ? 40 : 27) * speed) % 1024;
+          c.globalAlpha = Math.max(0, Math.min(.72, x / 120, (1536 - x) / 120, y / 120, (1024 - y) / 120));
+          c.beginPath();
+          if (rain) {
+            c.globalAlpha *= .45;
+            c.moveTo(x, y);
+            c.lineTo(x - 2, y + 14);
+            c.stroke();
+          } else if (fireflies && !snow) {
+            c.globalAlpha = .4 * (1 + Math.sin(t * speed + i));
+            c.arc(390 + i * 263 % 851 + 22 * Math.sin(t + i), 500 + i * 37 % 200 + 13 * Math.cos(t * speed), 2.1, 0, Math.PI * 2);
+            c.fill();
+          } else {
+            c.ellipse(x + 18 * Math.sin(i + t * speed), y, 1.5 * speed, snow ? 1.5 * speed : 5, t * speed, 0, 2 * Math.PI);
+            c.fill();
+          }
+        }
+        c.restore();
+      });
+
       let frame = 0;
       let last = 0;
       let running = false;
