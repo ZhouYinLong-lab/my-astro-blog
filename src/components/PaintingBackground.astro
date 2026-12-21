@@ -20,12 +20,12 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: #faf6ef33;
+    background: #faf6ef66;
   }
   :global(html[data-theme-type="dark"]) #painting-background::after { background: #09142255; }
   @media (scripting: none) {
-    #painting-background { background: center / cover url("/background/gallery/nga74796.webp"); }
-    :global(html[data-theme-type="dark"]) #painting-background { background-image: url("/background/gallery/montmartre.webp"); }
+    #painting-background { background: center / cover url("/background/gallery/soft/nga74796.webp"); }
+    :global(html[data-theme-type="dark"]) #painting-background { background-image: url("/background/gallery/soft/montmartre.webp"); }
   }
 </style>
 
@@ -92,7 +92,7 @@
         image.alt = "";
         image.decoding = "async";
         image.fetchPriority = "low";
-        image.src = `/background/gallery/${work.id}.webp`;
+        image.src = `/background/gallery/soft/${work.id}.webp`;
         try { await image.decode(); }
         catch {
           if (pending !== image) return;
