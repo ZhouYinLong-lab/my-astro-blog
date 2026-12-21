@@ -80,7 +80,7 @@
     "vfile": "^6.0.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@emnapi/runtime": "1.11.3",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/lucide": "^1.2.163",
@@ -100,6 +100,6 @@
     "pagefind": "^1.6.0",
     "sass-embedded": "^1.108.2",
     "shiki": "^4.6.0",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
