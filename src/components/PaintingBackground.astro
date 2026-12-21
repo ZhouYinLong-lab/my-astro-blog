@@ -1,4 +1,35 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
 <div id="painting-background" transition:persist="site-painting" aria-hidden="true"></div>
+
+<section id="painting-controls" aria-label="别苑画廊" data-pagefind-ignore hidden>
+  <div class="view" aria-hidden="true"></div>
+  <div class="inscription">
+    <div class="signature">
+      <span lang="en">HANLIU BIYUAN</span>
+      <p>寒柳别苑<span class="seal" aria-hidden="true">柳</span></p>
+      <div>这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。</div>
+    </div>
+    <div class="artwork">
+      <span data-label></span>
+      <div class="actions">
+        <button type="button" data-prev aria-label="上一幅" title="上一幅"><Icon name="lucide:arrow-left" /></button>
+        <button type="button" data-play aria-label="暂停轮播" title="暂停轮播">
+          <Icon name="lucide:pause" class="pause" />
+          <Icon name="lucide:play" class="play" />
+        </button>
+        <button type="button" data-next aria-label="下一幅" title="下一幅"><Icon name="lucide:arrow-right" /></button>
+        <button type="button" data-open aria-label="查看全画" title="查看全画" aria-haspopup="dialog"><Icon name="lucide:maximize" /></button>
+      </div>
+    </div>
+  </div>
+  <dialog aria-label="欣赏完整画作">
+    <button type="button" data-close aria-label="关闭全画" title="关闭全画"><Icon name="lucide:x" /></button>
+    <figure></figure>
+  </dialog>
+</section>
 
 <style>
   #painting-background {
@@ -27,6 +58,102 @@
     #painting-background { background: center / cover url("/background/gallery/soft/nga74796.webp"); }
     :global(html[data-theme-type="dark"]) #painting-background { background-image: url("/background/gallery/soft/montmartre.webp"); }
   }
+
+  #painting-controls {
+    position: relative;
+    isolation: isolate;
+    color: #fffaf0;
+    font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+    text-shadow: 0 1px 6px #07120ea6;
+  }
+  .view, .view::after, .view :global(img) {
+    position: absolute;
+    inset: 0;
+  }
+  .view { z-index: -1; }
+  .view :global(img) { width: 100%; height: 100%; object-fit: cover; background: none; }
+  .view::after {
+    content: "";
+    background: linear-gradient(0deg, #071512b8, transparent 46%),
+      linear-gradient(90deg, #07151280, transparent 55%);
+  }
+  .inscription {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1.4rem;
+    max-width: 72rem;
+    margin: auto;
+    min-height: clamp(24rem, 32vw, 38rem);
+    padding: 3rem 1rem 1.25rem;
+  }
+  .signature { font-size: 1.05rem; line-height: 1.85; }
+  .signature > span {
+    font: bold .72rem Georgia, serif;
+    letter-spacing: .22em;
+  }
+  .signature p {
+    margin: .6rem 0 1rem;
+    font-size: clamp(2.2rem, 4vw, 3.5rem);
+    font-weight: bold;
+    line-height: 1.2;
+    letter-spacing: .1em;
+  }
+  .seal {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: .35rem 0 0 .5rem;
+    background: #a43526;
+    border-radius: .25rem;
+    outline: 1px solid #fff1d5;
+    outline-offset: -3px;
+    font-size: .94rem;
+    font-weight: normal;
+    letter-spacing: 0;
+    text-shadow: none;
+    vertical-align: top;
+  }
+  .artwork, .actions, button { display: flex; align-items: center; }
+  .artwork { align-self: flex-end; gap: 1.25rem; font-size: .95rem; }
+  [data-label] { text-wrap: balance; }
+  button {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 1.2rem;
+  }
+  button:hover, button:focus-visible { background: #0006; }
+  button:focus-visible { outline: 2px solid currentColor; }
+  [data-paused] .pause, [data-play]:not([data-paused]) .play { display: none; }
+  dialog {
+    margin: auto;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+    background: #101615;
+    padding: 3.5rem 1rem;
+  }
+  dialog[open] { display: grid; place-items: center; }
+  :global(html:has(#painting-controls dialog[open])) { overflow: hidden; }
+  [data-close] { position: absolute; top: .5rem; right: 1rem; }
+  figure { text-align: center; }
+  figure :global(img) { max-height: calc(100dvh - 11rem); margin: 0 auto 1rem; }
+  @media (max-width: 80rem) {
+    .inscription { padding-inline: 5%; }
+    .artwork { padding-right: 4rem; }
+  }
+  @media (max-width: 48rem) {
+    .inscription { gap: 1rem; min-height: 25rem; padding-bottom: 1rem; }
+    .signature { font-size: .92rem; max-width: min(28rem, 90%); }
+    .artwork { flex-direction: column; gap: .35rem; align-items: flex-start; align-self: stretch; font-size: .875rem; }
+    .actions { margin-left: -.7rem; }
+    .view::after { background: linear-gradient(0deg, #071512da, #07151277 55%, transparent); }
+  }
 </style>
 
 <script>
@@ -36,12 +163,24 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const mode = () => document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
+  function reveal(container: HTMLElement, image: HTMLImageElement) {
+    const previous = container.lastElementChild;
+    if (reduce.matches) {
+      container.replaceChildren(image);
+      return;
+    }
+    // Keep at most two layers even if the visitor skips several paintings quickly.
+    container.replaceChildren(...(previous ? [previous, image] : [image]));
+    const fade = image.animate({ opacity: [0, 1] }, { duration: 750, easing: "ease" });
+    fade.onfinish = () => previous?.remove();
+  }
+
   let paused = reduce.matches || !!saveData;
   try { paused ||= localStorage.getItem("paintings.paused") === "yes"; } catch {}
 
   // Keep the current work and the shuffled queue across Astro page transitions.
   const queues: typeof paintings = { light: [], dark: [] };
-  const pick = (theme: keyof typeof paintings, last?: string) => {
+  const pick = (theme: keyof typeof paintings, backward: boolean) => {
     const queue = queues[theme];
     if (!queue.length) {
       queue.push(...paintings[theme]);
@@ -49,9 +188,11 @@
         const j = Math.floor(Math.random() * (i + 1));
         [queue[i], queue[j]] = [queue[j], queue[i]];
       }
-      if (queue.at(-1)?.id === last) queue.unshift(queue.pop()!);
     }
-    return queue.pop()!;
+    // Rotate the shuffled list in either direction, including at the ends.
+    if (backward) queue.push(queue.shift()!);
+    else queue.unshift(queue.pop()!);
+    return queue[0];
   };
 
   let dispose: (() => void) | undefined;
@@ -62,7 +203,10 @@
     const controls = document.getElementById("painting-controls");
     if (!host || !controls) return;
 
-    const link = controls.querySelector("a")!;
+    const view = controls.querySelector<HTMLElement>(".view")!;
+    const label = controls.querySelector<HTMLElement>("[data-label]")!;
+    const dialog = controls.querySelector("dialog")!;
+    const prev = controls.querySelector<HTMLButtonElement>("[data-prev]")!;
     const play = controls.querySelector<HTMLButtonElement>("[data-play]")!;
     const next = controls.querySelector<HTMLButtonElement>("[data-next]")!;
     let pending: HTMLImageElement | undefined;
@@ -70,23 +214,50 @@
 
     const schedule = () => {
       clearTimeout(timer);
-      play.textContent = paused ? "继续轮播" : "暂停轮播";
-      if (!paused && !document.hidden) timer = window.setTimeout(() => change(), interval);
+      play.toggleAttribute("data-paused", paused);
+      play.ariaLabel = play.title = paused ? "继续轮播" : "暂停轮播";
+      if (!paused && !document.hidden && !dialog.open) timer = window.setTimeout(() => change(), interval);
     };
-    const caption = () => {
+    const preloadDistance = 320;
+    const showPainting = () => {
       const work = paintings[mode()].find(p => p.id === host.dataset.work);
-      controls.hidden = !work;
-      if (work) {
-        link.href = `/background/gallery/${work.id}.webp`;
-        link.textContent = work.label;
+      if (!work) return;
+      controls.hidden = false;
+      label.textContent = `${work.label}　${work.year}`;
+      if (view.dataset.work === work.id) return;
+      if (controls.getBoundingClientRect().top > innerHeight + preloadDistance) {
+        view.replaceChildren();
+        delete view.dataset.work;
+        return;
       }
+      const image = new Image();
+      image.alt = "";
+      image.decoding = "async";
+      image.style.objectPosition = `50% ${work.focus}%`;
+      image.onload = () => {
+        if (view.dataset.work !== work.id || !view.isConnected) return;
+        reveal(view, image);
+      };
+      image.onerror = () => {
+        if (view.dataset.work === work.id) {
+          view.replaceChildren();
+          delete view.dataset.work;
+        }
+      };
+      image.src = `/background/gallery/${work.id}.webp`;
+      view.dataset.work = work.id;
     };
-    const change = async () => {
+    const visibility = new IntersectionObserver((entries) => {
+      if (entries.at(-1)?.isIntersecting) showPainting();
+    }, { rootMargin: `${preloadDistance}px 0px` });
+    visibility.observe(controls);
+
+    const change = async (backward = false) => {
       clearTimeout(timer);
       pending?.removeAttribute("src");
       const theme = mode();
       for (let i = 0; i < paintings[theme].length; i++) {
-        const work = pick(theme, host.dataset.work);
+        const work = pick(theme, backward);
         const image = new Image();
         pending = image;
         image.alt = "";
@@ -100,14 +271,9 @@
         }
         if (pending !== image || theme !== mode()) return;
         pending = undefined;
-        const previous = host.lastElementChild;
-        host.replaceChildren(...(previous ? [previous, image] : [image]));
-        if (previous && !reduce.matches) {
-          const fade = image.animate({ opacity: [0, 1] }, { duration: 900, easing: "ease" });
-          fade.onfinish = () => previous.remove();
-        } else previous?.remove();
+        reveal(host, image);
         host.dataset.work = work.id;
-        caption();
+        showPainting();
         break;
       }
       schedule();
@@ -116,7 +282,25 @@
       if (!paintings[mode()].some(work => work.id === host.dataset.work) || pending) change();
     });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme-type"] });
+    prev.onclick = () => change(true);
     next.onclick = () => change();
+    controls.querySelector<HTMLButtonElement>("[data-open]")!.onclick = () => {
+      const image = new Image();
+      image.alt = label.textContent ?? "";
+      image.src = `/background/gallery/${host.dataset.work}.webp`;
+      const caption = document.createElement("figcaption");
+      caption.textContent = image.alt;
+      dialog.querySelector("figure")!.replaceChildren(image, caption);
+      dialog.showModal();
+      schedule();
+    };
+    dialog.onclick = (event) => {
+      if (event.target === dialog || (event.target as Element).closest("[data-close]")) dialog.close();
+    };
+    dialog.onclose = () => {
+      dialog.querySelector("figure")!.replaceChildren();
+      schedule();
+    };
     play.onclick = () => {
       paused = !paused;
       try { localStorage.setItem("paintings.paused", paused ? "yes" : "no"); } catch {}
@@ -128,13 +312,15 @@
     dispose = () => {
       clearTimeout(timer);
       observer.disconnect();
+      visibility.disconnect();
+      dialog.onclose = null;
       pending?.removeAttribute("src");
       pending = undefined;
       document.removeEventListener("visibilitychange", schedule);
       reduce.removeEventListener("change", onMotion);
       dispose = undefined;
     };
-    caption();
+    showPainting();
     if (controls.hidden) change();
     else schedule();
   });

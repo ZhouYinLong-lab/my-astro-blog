@@ -102,7 +102,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
     {/* 👇 只有在文章页才会渲染这个进度条 */}
     {displayProgress && <ReadingProgress />}
 
-    {useGallery ? <PaintingBackground /> : (resolvedBgImageDark || bgImageLight) && (
+    {!useGallery && (resolvedBgImageDark || bgImageLight) && (
       <div class="fixed inset-0 z-[-10] pointer-events-none transform-gpu">
         {resolvedBgImageDark && (
           <div
@@ -146,6 +146,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
       </div>
     )}
 
+    {useGallery && <PaintingBackground />}
     <MobileTOC headings={headings} showTOC={showTOC} />
     <ScrollToTop />
 

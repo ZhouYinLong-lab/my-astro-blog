@@ -33,11 +33,6 @@ import { Icon } from "astro-icon/components";
       </a>
       · <strong>Code MIT</strong>
     </p>
-    <div id="painting-controls" hidden>
-      <a target="_blank" rel="noopener noreferrer" data-astro-prefetch="false" title="打开背景画作"></a>
-      <button type="button" data-next>换一幅</button>
-      <button type="button" data-play></button>
-    </div>
   </aside>
   <nav>
     <span class="footer-title">Social</span>
@@ -61,15 +56,3 @@ import { Icon } from "astro-icon/components";
     </div>
   </nav>
 </footer>
-
-<style>
-  #painting-controls:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 .75rem;
-    font-size: .8125rem;
-  }
-  #painting-controls button { min-height: 2.25rem; color: var(--color-primary, currentColor); }
-  #painting-controls :is(a, button):hover { text-decoration: underline; }
-</style>
