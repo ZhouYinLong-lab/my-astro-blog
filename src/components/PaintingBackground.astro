@@ -1,0 +1,141 @@
+<div id="painting-background" transition:persist="site-painting" aria-hidden="true"></div>
+
+<style>
+  #painting-background {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  #painting-background :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: none;
+  }
+  #painting-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #faf6ef33;
+  }
+  :global(html[data-theme-type="dark"]) #painting-background::after { background: #09142255; }
+  @media (scripting: none) {
+    #painting-background { background: center / cover url("/background/gallery/nga74796.webp"); }
+    :global(html[data-theme-type="dark"]) #painting-background { background-image: url("/background/gallery/montmartre.webp"); }
+  }
+</style>
+
+<script>
+  import { paintings } from "./paintings";
+
+  const interval = 60_000;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const mode = () => document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
+  let paused = reduce.matches || !!saveData;
+  try { paused ||= localStorage.getItem("paintings.paused") === "yes"; } catch {}
+
+  // Keep the current work and the shuffled queue across Astro page transitions.
+  const queues: typeof paintings = { light: [], dark: [] };
+  const pick = (theme: keyof typeof paintings, last?: string) => {
+    const queue = queues[theme];
+    if (!queue.length) {
+      queue.push(...paintings[theme]);
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+      if (queue.at(-1)?.id === last) queue.unshift(queue.pop()!);
+    }
+    return queue.pop()!;
+  };
+
+  let dispose: (() => void) | undefined;
+  document.addEventListener("astro:before-swap", () => dispose?.());
+  document.addEventListener("astro:page-load", () => {
+    dispose?.();
+    const host = document.getElementById("painting-background");
+    const controls = document.getElementById("painting-controls");
+    if (!host || !controls) return;
+
+    const link = controls.querySelector("a")!;
+    const play = controls.querySelector<HTMLButtonElement>("[data-play]")!;
+    const next = controls.querySelector<HTMLButtonElement>("[data-next]")!;
+    let pending: HTMLImageElement | undefined;
+    let timer: number | undefined;
+
+    const schedule = () => {
+      clearTimeout(timer);
+      play.textContent = paused ? "继续轮播" : "暂停轮播";
+      if (!paused && !document.hidden) timer = window.setTimeout(() => change(), interval);
+    };
+    const caption = () => {
+      const work = paintings[mode()].find(p => p.id === host.dataset.work);
+      controls.hidden = !work;
+      if (work) {
+        link.href = `/background/gallery/${work.id}.webp`;
+        link.textContent = work.label;
+      }
+    };
+    const change = async () => {
+      clearTimeout(timer);
+      pending?.removeAttribute("src");
+      const theme = mode();
+      for (let i = 0; i < paintings[theme].length; i++) {
+        const work = pick(theme, host.dataset.work);
+        const image = new Image();
+        pending = image;
+        image.alt = "";
+        image.decoding = "async";
+        image.fetchPriority = "low";
+        image.src = `/background/gallery/${work.id}.webp`;
+        try { await image.decode(); }
+        catch {
+          if (pending !== image) return;
+          continue;
+        }
+        if (pending !== image || theme !== mode()) return;
+        pending = undefined;
+        const previous = host.lastElementChild;
+        host.replaceChildren(...(previous ? [previous, image] : [image]));
+        if (previous && !reduce.matches) {
+          const fade = image.animate({ opacity: [0, 1] }, { duration: 900, easing: "ease" });
+          fade.onfinish = () => previous.remove();
+        } else previous?.remove();
+        host.dataset.work = work.id;
+        caption();
+        break;
+      }
+      schedule();
+    };
+    const observer = new MutationObserver(() => {
+      if (!paintings[mode()].some(work => work.id === host.dataset.work) || pending) change();
+    });
+    observer.observe(document.documentElement, { attributeFilter: ["data-theme-type"] });
+    next.onclick = () => change();
+    play.onclick = () => {
+      paused = !paused;
+      try { localStorage.setItem("paintings.paused", paused ? "yes" : "no"); } catch {}
+      schedule();
+    };
+    const onMotion = () => { if (reduce.matches) { paused = true; schedule(); } };
+    reduce.addEventListener("change", onMotion);
+    document.addEventListener("visibilitychange", schedule);
+    dispose = () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      pending?.removeAttribute("src");
+      pending = undefined;
+      document.removeEventListener("visibilitychange", schedule);
+      reduce.removeEventListener("change", onMotion);
+      dispose = undefined;
+    };
+    caption();
+    if (controls.hidden) change();
+    else schedule();
+  });
+</script>

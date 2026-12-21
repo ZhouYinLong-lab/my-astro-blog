@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import PaintingBackground from "@components/PaintingBackground.astro";
 import Footer from "@components/Footer.astro";
 import Header from "@components/Header.astro";
 import Navbar from "@components/Navbar.astro";
@@ -46,6 +47,8 @@ const isAutoBlogPost =
 
 const displayProgress = showProgress || isAutoBlogPost;
 const resolvedBgImageDark = bgImageDark ?? bgImage;
+const useGallery = !immersive && Astro.props.bgImage === undefined
+  && Astro.props.bgImageLight === undefined && Astro.props.bgImageDark === undefined;
 ---
 
 <!doctype html>
@@ -64,9 +67,8 @@ const resolvedBgImageDark = bgImageDark ?? bgImage;
     <Header title={title} description={seoDescription} favicon={SITE_FAVICON} image={image} />
     <title>{`${title} | ${SITE_TAB}`}</title>
     
-    {/* 强制浏览器最高优先级预加载背景图 */}
-    {resolvedBgImageDark && <link rel="preload" as="image" href={resolvedBgImageDark} fetchpriority="high" />}
-    {bgImageLight && <link rel="preload" as="image" href={bgImageLight} fetchpriority="high" />}
+    {!useGallery && resolvedBgImageDark && <link rel="preload" as="image" href={resolvedBgImageDark} fetchpriority="high" />}
+    {!useGallery && bgImageLight && <link rel="preload" as="image" href={bgImageLight} fetchpriority="high" />}
 
     <script define:vars={{ SITE_THEME }} is:inline>
       (function () {
@@ -100,8 +102,7 @@ const resolvedBgImageDark = bgImageDark ?? bgImage;
     {/* 👇 只有在文章页才会渲染这个进度条 */}
     {displayProgress && <ReadingProgress />}
 
-    {/* 赛博底层画框：开启 transform-gpu 强制显卡加速渲染毛玻璃 */}
-    {(resolvedBgImageDark || bgImageLight) && (
+    {useGallery ? <PaintingBackground /> : (resolvedBgImageDark || bgImageLight) && (
       <div class="fixed inset-0 z-[-10] pointer-events-none transform-gpu">
         {resolvedBgImageDark && (
           <div
