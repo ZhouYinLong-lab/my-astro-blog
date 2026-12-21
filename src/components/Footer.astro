@@ -14,74 +14,120 @@ const links = [
 ];
 ---
 
+{gallery && <div id="painting-background" transition:persist="site-painting" aria-hidden="true"></div>}
+
 <footer class:list={{ gallery }} data-pagefind-ignore>
-  {gallery && <PaintingBackground />}
-  <div class="colophon">
-    <div class="credits">
-      <a href={USER_SITE}>© {new Date().getFullYear()} {USER_NAME}</a>
-      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">内容 CC BY-NC-SA 4.0</a>
-      <span>代码 MIT</span>
-      <a href="https://astro.build" lang="en" target="_blank" rel="noopener noreferrer">Powered by Astro</a>
+  <div class="max-w-6xl mx-auto w-full px-4 pb-6">
+    <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4">
+      <div class="col-span-1 md:col-start-2 md:col-span-4 lg:col-start-2 lg:col-span-3 min-w-0">
+        <div class:list={["gallery-card", { gallery }]}>
+          {gallery && <PaintingBackground />}
+          <div class="colophon">
+            <div class="credits">
+              <a href={USER_SITE}>© {new Date().getFullYear()} {USER_NAME}</a>
+              <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">内容 CC BY-NC-SA 4.0</a>
+              <span>代码 MIT</span>
+              <a href="https://astro.build" lang="en" target="_blank" rel="noopener noreferrer">Powered by Astro</a>
+            </div>
+            <nav aria-label="社交与订阅">
+              {links.map((link) => (
+                <a href={link.href} title={link.title} aria-label={link.ariaLabel} target="_blank" rel="noopener noreferrer">
+                  <Icon name={link.svg} />
+                </a>
+              ))}
+            </nav>
+          </div>
+        </div>
+      </div>
     </div>
-    <nav aria-label="社交与订阅">
-      {links.map((link) => (
-        <a href={link.href} title={link.title} aria-label={link.ariaLabel} target="_blank" rel="noopener noreferrer">
-          <Icon name={link.svg} />
-        </a>
-      ))}
-    </nav>
   </div>
 </footer>
 
 <style>
+  #painting-background {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  #painting-background :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: none;
+  }
+  #painting-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #faf6ef66;
+  }
+  :global(html[data-theme-type="dark"]) #painting-background::after { background: #09142255; }
+  @media (scripting: none) {
+    #painting-background { background: center / cover url("/background/gallery/soft/nga74796.webp"); }
+    :global(html[data-theme-type="dark"]) #painting-background { background-image: url("/background/gallery/soft/montmartre.webp"); }
+  }
+
   footer {
-    --footer-gutter: max(1.25rem, (100% - 70rem) / 2);
     position: relative;
     color: #fffaf0;
-    background: #172720;
-    font-family: "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: transparent;
+    font-family: var(--font-wenkai, "LXGW WenKai", "PingFang SC", "Microsoft YaHei", sans-serif);
   }
-  .gallery { background: transparent; }
+  .gallery-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #172720;
+    border: 1px solid rgba(255, 250, 238, 0.16);
+    box-shadow: 0 14px 36px rgba(4, 10, 8, 0.34);
+  }
+  .gallery-card.gallery {
+    background: #0d1814;
+  }
   .colophon, .credits, nav, nav a {
     display: flex;
     align-items: center;
   }
   .colophon {
-    margin-inline: var(--footer-gutter);
-    padding-block: .9rem 1.25rem;
+    position: relative;
+    z-index: 1;
+    margin-inline: 1.75rem;
+    padding-block: .75rem 1rem;
     justify-content: space-between;
     gap: .75rem;
-    border-top: 1px solid #fffaee52;
+    border-top: 1px solid #fffaee45;
     text-shadow: 0 1px 4px #07120eaa;
   }
   .credits {
     flex-wrap: wrap;
-    gap: .25rem 1.25rem;
-    font-size: .84rem;
-    line-height: 1.8;
+    gap: .2rem 1.1rem;
+    font-size: .82rem;
+    line-height: 1.75;
     color: #fffaf0eb;
   }
   .credits > * { white-space: nowrap; }
   .credits a:hover { text-decoration: underline; text-underline-offset: .22em; }
-  nav { flex-shrink: 0; margin-inline: -.625rem; }
+  nav { flex-shrink: 0; margin-inline: -.5rem; }
   nav a {
-    width: 42px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     justify-content: center;
     border-radius: 50%;
-    font-size: 1.3rem;
+    font-size: 1.15rem;
   }
   nav a:hover { background: #fff2; }
   a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-  @media (max-width: 80rem) {
-    .colophon { padding-right: 5rem; }
-  }
   @media (max-width: 56rem) {
-    .colophon { flex-direction: column-reverse; align-items: flex-start; gap: .45rem; padding-top: .5rem; }
-    .credits { gap: .2rem 1rem; }
+    .colophon { flex-direction: column-reverse; align-items: flex-start; gap: .4rem; padding-top: .65rem; }
+    .credits { gap: .15rem .9rem; }
   }
   @media (max-width: 48rem) {
-    .colophon { padding-right: 4rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
-    .credits { font-size: .8rem; }
+    .colophon { margin-inline: 1.25rem; padding-bottom: .9rem; }
+    .credits { font-size: .78rem; }
   }
 </style>
