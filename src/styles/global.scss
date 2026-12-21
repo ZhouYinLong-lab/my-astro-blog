@@ -13,9 +13,82 @@
   color-scheme: dark;
 }
 
+:root {
+  --font-wenkai: "LXGW WenKai", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "LXGW WenKai", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --stroke-02: 0;
+  --stroke-03: 0.22px currentColor;
+  --stroke-04: 0.52px currentColor;
+}
+
 /* Global styles with nesting support */
 html {
   @apply scroll-smooth;
+  font-family: var(--font-wenkai);
+  font-synthesis-weight: none;
+}
+
+body {
+  font-family: var(--font-wenkai);
+  -webkit-text-stroke: var(--stroke-03);
+  paint-order: stroke fill;
+}
+
+/* 04: 网站题字与文章标题 */
+h1,
+h2,
+h3,
+h4,
+.section-heading,
+#navbar .btn-ghost {
+  font-family: var(--font-wenkai);
+  -webkit-text-stroke: var(--stroke-04);
+  paint-order: stroke fill;
+}
+
+strong,
+b {
+  -webkit-text-stroke: 0.45px currentColor;
+  paint-order: stroke fill;
+}
+
+/* 02: 诗歌与随笔正文 */
+[data-writing-tone="literary"] {
+  -webkit-text-stroke: var(--stroke-02);
+
+  strong,
+  b {
+    -webkit-text-stroke: var(--stroke-03);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    -webkit-text-stroke: var(--stroke-04);
+  }
+}
+
+/* JetBrains Mono: 代码块与等宽元素保持锐利无描边 */
+code,
+pre,
+kbd,
+samp,
+.font-mono,
+.expressive-code,
+.expressive-code *,
+.blog-code,
+.blog-code * {
+  font-family: var(--font-mono);
+  -webkit-text-stroke: 0;
+}
+
+.katex,
+.katex *,
+.world,
+.world *,
+svg {
+  -webkit-text-stroke: 0;
 }
 
 kbd {

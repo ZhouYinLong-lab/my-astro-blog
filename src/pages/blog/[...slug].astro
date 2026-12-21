@@ -45,6 +45,9 @@ const currentTags = new Set(
 const currentCategories = new Set(
   (blog.data.categories || []).map((category) => category.toLowerCase()),
 );
+const isLiteraryPost = (blog.data.categories || []).some((category) =>
+  ["读作品", "过日子", "看人间"].includes(category),
+);
 const titleTerms = new Set(
   blog.data.title.toLowerCase().match(/[a-z0-9]+|[\u4e00-\u9fff]{2,}/g) || [],
 );
@@ -101,7 +104,12 @@ const relatedPosts = visiblePosts
     </div>
 
     <div class="mt-8">
-      <div id="content" data-reading-id={blog.data.draft ? undefined : blog.id} class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto">
+      <div
+        id="content"
+        data-reading-id={blog.data.draft ? undefined : blog.id}
+        data-writing-tone={isLiteraryPost ? "literary" : "technical"}
+        class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto"
+      >
         <Content />
         <License
           url={url}
@@ -128,8 +136,14 @@ const relatedPosts = visiblePosts
 
 <script>
   import { remember } from "@components/world/trail";
+  let katexLoaded = false;
   document.addEventListener("astro:page-load", () => {
     const id = document.querySelector<HTMLElement>("#content[data-reading-id]")?.dataset.readingId;
     if (id) remember(id);
+    if (!katexLoaded && document.querySelector(".katex")) {
+      void import("katex/dist/katex.min.css").then(() => {
+        katexLoaded = true;
+      }).catch(() => {});
+    }
   });
 </script>
