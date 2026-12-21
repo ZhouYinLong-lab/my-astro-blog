@@ -1,6 +1,5 @@
 ---
 import { ClientRouter } from "astro:transitions";
-import PaintingBackground from "@components/PaintingBackground.astro";
 import Footer from "@components/Footer.astro";
 import Header from "@components/Header.astro";
 import Navbar from "@components/Navbar.astro";
@@ -136,7 +135,6 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
             <div class="flex-grow flex flex-col gap-4">
               <slot />
             </div>
-            <Footer />
           </main>
           <aside class="col-span-1 bg-transparent order-2 md:order-1 md:top-4">
             <Sidebar headings={headings} showTOC={showTOC} />
@@ -146,7 +144,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
       </div>
     )}
 
-    {useGallery && <PaintingBackground />}
+    {!immersive && <Footer gallery={useGallery} />}
     <MobileTOC headings={headings} showTOC={showTOC} />
     <ScrollToTop />
 

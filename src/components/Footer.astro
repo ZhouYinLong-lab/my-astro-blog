@@ -1,58 +1,87 @@
 ---
 import { USER_FOOTER_SOCIAL_ICONS, USER_NAME, USER_SITE } from "@config";
 import { Icon } from "astro-icon/components";
+import PaintingBackground from "./PaintingBackground.astro";
+
+interface Props {
+  gallery: boolean;
+}
+
+const { gallery } = Astro.props;
+const links = [
+  ...USER_FOOTER_SOCIAL_ICONS,
+  { href: "/rss.xml", title: "RSS 订阅", ariaLabel: "RSS 订阅", svg: "ri:rss-line" },
+];
 ---
 
-<footer class="footer bg-base-100 p-10 rounded-xl shadow-lg">
-  <aside>
-    <svg
-      width="50"
-      height="50"
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill-rule="evenodd"
-      clip-rule="evenodd"
-      class="fill-current"
-    >
-      <path
-        d="M22.672 15.226l-2.432.811.841 2.515c.33 1.019-.209 2.127-1.23 2.456-1.15.325-2.148-.321-2.463-1.226l-.84-2.518-5.013 1.677.84 2.517c.391 1.203-.434 2.542-1.831 2.542-.88 0-1.601-.564-1.86-1.314l-.842-2.516-2.431.809c-1.135.328-2.145-.317-2.463-1.229-.329-1.018.211-2.127 1.231-2.456l2.432-.809-1.621-4.823-2.432.808c-1.355.384-2.558-.59-2.558-1.839 0-.817.509-1.582 1.327-1.846l2.433-.809-.842-2.515c-.33-1.02.211-2.129 1.232-2.458 1.02-.329 2.13.209 2.461 1.229l.842 2.515 5.011-1.677-.839-2.517c-.403-1.238.484-2.553 1.843-2.553.819 0 1.585.509 1.85 1.326l.841 2.517 2.431-.81c1.02-.33 2.131.211 2.461 1.229.332 1.018-.21 2.126-1.23 2.456l-2.433.809 1.622 4.823 2.433-.809c1.242-.401 2.557.484 2.557 1.838 0 .819-.51 1.583-1.328 1.847m-8.992-6.428l-5.01 1.675 1.619 4.828 5.011-1.674-1.62-4.829z"
-      ></path>
-    </svg>
-    <p>
-      Powered by <a href="https://astro.build" target="_blank" class="font-bold">Astro</a>
-      <br />
-      Copyright © <a href={USER_SITE} target="_blank" class="font-bold">{USER_NAME}</a>
-      {new Date().getFullYear()} ·
-      <a
-        href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="font-bold"
-      >
-        Content CC BY-NC-SA 4.0
-      </a>
-      · <strong>Code MIT</strong>
-    </p>
-  </aside>
-  <nav>
-    <span class="footer-title">Social</span>
-    <div class="grid grid-flow-col gap-4">
-      {
-        USER_FOOTER_SOCIAL_ICONS.map((icon) => (
-          <div class="tooltip" data-tip={icon.title}>
-            {/* 🌟 核心修复：强行写入 target="_blank" */}
-            <a tabindex="0" href={icon.href} aria-label={icon.ariaLabel} target="_blank" rel="noopener noreferrer">
-              <Icon name={icon.svg} class="text-2xl md:text-xl" />
-            </a>
-          </div>
-        ))
-      }
-      {/* 顺手把 RSS 订阅也改成新窗口打开，体验更好 */}
-      <div class="tooltip" data-tip="RSS Feed">
-        <a tabindex="0" href="/rss.xml" aria-label="RSS Feed" target="_blank" rel="noopener noreferrer">
-          <Icon name="ri:rss-line" class="text-2xl md:text-xl" />
-        </a>
-      </div>
+<footer class:list={{ gallery }} data-pagefind-ignore>
+  {gallery && <PaintingBackground />}
+  <div class="colophon">
+    <div class="credits">
+      <a href={USER_SITE}>© {new Date().getFullYear()} {USER_NAME}</a>
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">内容 CC BY-NC-SA 4.0</a>
+      <span>代码 MIT</span>
+      <a href="https://astro.build" lang="en" target="_blank" rel="noopener noreferrer">Powered by Astro</a>
     </div>
-  </nav>
+    <nav aria-label="社交与订阅">
+      {links.map((link) => (
+        <a href={link.href} title={link.title} aria-label={link.ariaLabel} target="_blank" rel="noopener noreferrer">
+          <Icon name={link.svg} />
+        </a>
+      ))}
+    </nav>
+  </div>
 </footer>
+
+<style>
+  footer {
+    --footer-gutter: max(1.25rem, (100% - 70rem) / 2);
+    position: relative;
+    color: #fffaf0;
+    background: #172720;
+    font-family: "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .gallery { background: transparent; }
+  .colophon, .credits, nav, nav a {
+    display: flex;
+    align-items: center;
+  }
+  .colophon {
+    margin-inline: var(--footer-gutter);
+    padding-block: .9rem 1.25rem;
+    justify-content: space-between;
+    gap: .75rem;
+    border-top: 1px solid #fffaee52;
+    text-shadow: 0 1px 4px #07120eaa;
+  }
+  .credits {
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    font-size: .84rem;
+    line-height: 1.8;
+    color: #fffaf0eb;
+  }
+  .credits > * { white-space: nowrap; }
+  .credits a:hover { text-decoration: underline; text-underline-offset: .22em; }
+  nav { flex-shrink: 0; margin-inline: -.625rem; }
+  nav a {
+    width: 42px;
+    height: 44px;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 1.3rem;
+  }
+  nav a:hover { background: #fff2; }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  @media (max-width: 80rem) {
+    .colophon { padding-right: 5rem; }
+  }
+  @media (max-width: 56rem) {
+    .colophon { flex-direction: column-reverse; align-items: flex-start; gap: .45rem; padding-top: .5rem; }
+    .credits { gap: .2rem 1rem; }
+  }
+  @media (max-width: 48rem) {
+    .colophon { padding-right: 4rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+    .credits { font-size: .8rem; }
+  }
+</style>

@@ -4,15 +4,15 @@ import { Icon } from "astro-icon/components";
 
 <div id="painting-background" transition:persist="site-painting" aria-hidden="true"></div>
 
-<section id="painting-controls" aria-label="别苑画廊" data-pagefind-ignore hidden>
+<section id="painting-controls" aria-label="别苑画廊">
   <div class="view" aria-hidden="true"></div>
   <div class="inscription">
     <div class="signature">
       <span lang="en">HANLIU BIYUAN</span>
-      <p>寒柳别苑<span class="seal" aria-hidden="true">柳</span></p>
+      <p>寒柳别苑</p>
       <div>这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。</div>
     </div>
-    <div class="artwork">
+    <div class="artwork" hidden>
       <span data-label></span>
       <div class="actions">
         <button type="button" data-prev aria-label="上一幅" title="上一幅"><Icon name="lucide:arrow-left" /></button>
@@ -60,10 +60,7 @@ import { Icon } from "astro-icon/components";
   }
 
   #painting-controls {
-    position: relative;
-    isolation: isolate;
-    color: #fffaf0;
-    font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+    /* The footer positions the painting behind both the title and the credits. */
     text-shadow: 0 1px 6px #07120ea6;
   }
   .view, .view::after, .view :global(img) {
@@ -74,49 +71,42 @@ import { Icon } from "astro-icon/components";
   .view :global(img) { width: 100%; height: 100%; object-fit: cover; background: none; }
   .view::after {
     content: "";
-    background: linear-gradient(0deg, #071512b8, transparent 46%),
-      linear-gradient(90deg, #07151280, transparent 55%);
+    background: linear-gradient(0deg, #06140ff0, #071512a3 26%, transparent 72%),
+      linear-gradient(90deg, #07151280, transparent 65%);
   }
   .inscription {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 1.4rem;
-    max-width: 72rem;
-    margin: auto;
-    min-height: clamp(24rem, 32vw, 38rem);
-    padding: 3rem 1rem 1.25rem;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-inline: var(--footer-gutter);
+    min-height: clamp(20rem, 27vw, 33rem);
+    padding: 5rem 0 2.25rem;
   }
-  .signature { font-size: 1.05rem; line-height: 1.85; }
+  .signature { font-size: 1rem; line-height: 1.85; letter-spacing: .04em; text-wrap: balance; }
   .signature > span {
-    font: bold .72rem Georgia, serif;
+    font: 600 .7rem "Segoe UI", sans-serif;
     letter-spacing: .22em;
   }
   .signature p {
     margin: .6rem 0 1rem;
     font-size: clamp(2.2rem, 4vw, 3.5rem);
-    font-weight: bold;
+    font-family: "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", STSong, serif;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: .1em;
   }
-  .seal {
-    display: inline-grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: .35rem 0 0 .5rem;
-    background: #a43526;
-    border-radius: .25rem;
-    outline: 1px solid #fff1d5;
-    outline-offset: -3px;
-    font-size: .94rem;
-    font-weight: normal;
-    letter-spacing: 0;
-    text-shadow: none;
-    vertical-align: top;
+  .actions, button { display: flex; align-items: center; }
+  .artwork:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .35rem;
+    flex-shrink: 0;
+    font-size: .925rem;
+    letter-spacing: .03em;
   }
-  .artwork, .actions, button { display: flex; align-items: center; }
-  .artwork { align-self: flex-end; gap: 1.25rem; font-size: .95rem; }
+  .actions { margin: 0 -.65rem -.65rem; }
   [data-label] { text-wrap: balance; }
   button {
     width: 44px;
@@ -143,16 +133,15 @@ import { Icon } from "astro-icon/components";
   [data-close] { position: absolute; top: .5rem; right: 1rem; }
   figure { text-align: center; }
   figure :global(img) { max-height: calc(100dvh - 11rem); margin: 0 auto 1rem; }
-  @media (max-width: 80rem) {
-    .inscription { padding-inline: 5%; }
-    .artwork { padding-right: 4rem; }
+  @media (max-width: 56rem) {
+    .inscription { flex-direction: column; align-items: flex-start; justify-content: flex-end; padding-bottom: 1.5rem; }
+    .artwork:not([hidden]) { align-items: flex-start; }
   }
   @media (max-width: 48rem) {
-    .inscription { gap: 1rem; min-height: 25rem; padding-bottom: 1rem; }
-    .signature { font-size: .92rem; max-width: min(28rem, 90%); }
-    .artwork { flex-direction: column; gap: .35rem; align-items: flex-start; align-self: stretch; font-size: .875rem; }
-    .actions { margin-left: -.7rem; }
-    .view::after { background: linear-gradient(0deg, #071512da, #07151277 55%, transparent); }
+    .inscription { gap: 1.25rem; min-height: 24rem; padding-top: 7rem; }
+    .signature { font-size: .92rem; max-width: 28rem; }
+    .artwork { font-size: .875rem; }
+    .view::after { background: linear-gradient(0deg, #06140ff5, #071512a8 50%, transparent); }
   }
 </style>
 
@@ -204,6 +193,7 @@ import { Icon } from "astro-icon/components";
     if (!host || !controls) return;
 
     const view = controls.querySelector<HTMLElement>(".view")!;
+    const artwork = controls.querySelector<HTMLElement>(".artwork")!;
     const label = controls.querySelector<HTMLElement>("[data-label]")!;
     const dialog = controls.querySelector("dialog")!;
     const prev = controls.querySelector<HTMLButtonElement>("[data-prev]")!;
@@ -222,7 +212,7 @@ import { Icon } from "astro-icon/components";
     const showPainting = () => {
       const work = paintings[mode()].find(p => p.id === host.dataset.work);
       if (!work) return;
-      controls.hidden = false;
+      artwork.hidden = false;
       label.textContent = `${work.label}　${work.year}`;
       if (view.dataset.work === work.id) return;
       if (controls.getBoundingClientRect().top > innerHeight + preloadDistance) {
@@ -321,7 +311,7 @@ import { Icon } from "astro-icon/components";
       dispose = undefined;
     };
     showPainting();
-    if (controls.hidden) change();
+    if (artwork.hidden) change();
     else schedule();
   });
 </script>
