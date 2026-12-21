@@ -7,7 +7,33 @@ import { SITE_THEME } from "./src/config";
 export default {
   content: ["./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}"],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        sans: [
+          "'LXGW WenKai'",
+          '"PingFang SC"',
+          '"Microsoft YaHei"',
+          "system-ui",
+          "sans-serif",
+        ],
+        serif: [
+          "'LXGW WenKai'",
+          '"Noto Serif SC"',
+          '"Songti SC"',
+          "serif",
+        ],
+        mono: [
+          "'JetBrains Mono'",
+          "'LXGW WenKai'",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Monaco",
+          "Consolas",
+          "monospace",
+        ],
+      },
+    },
   },
   safelist: [
     "alert",
@@ -18,7 +44,7 @@ export default {
   ],
   plugins: [daisyUI, typography, addDynamicIconSelectors()],
   daisyui: {
-    themes: true, // true: all themes | false: only light + dark | array: specific themes like this ["light", "dark", "cupcake"]
+    themes: [SITE_THEME.light, SITE_THEME.dark],
     darkTheme: SITE_THEME.dark, // name of one of the included themes for dark mode
     logs: false, // Shows info about daisyUI version and used config in the console when building your CSS
   },

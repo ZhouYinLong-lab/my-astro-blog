@@ -8,6 +8,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 import { getMainBlogPaginationPaths } from "@utils/paginationUtils";
 import { Icon } from "astro-icon/components";
 import MainCard from "@/components/MainCard.astro"; // 👈 新增引入大卡片组件
+import { postThumbUrl } from "@/utils/thumbUrl";
 
 export async function getStaticPaths({ paginate }: { paginate: any }) {
   return getMainBlogPaginationPaths({ paginate });
@@ -102,7 +103,7 @@ const { page }: { page: Page } = Astro.props;
           // 👇 如果没有，就规规矩矩地渲染为左文右图的 PostCard
           <PostCard
             title={blog.data.title}
-            image={blog.data.image}
+            image={postThumbUrl(blog.id, blog.data.image)}
             description={blog.data.description}
             url={"/blog/" + blog.id}
             pubDate={blog.data.pubDate}

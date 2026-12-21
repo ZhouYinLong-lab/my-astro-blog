@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import MainCard from "@/components/MainCard.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
+import { postThumbUrl } from "@/utils/thumbUrl";
 
 const recentPosts = (await getAllPosts())
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -53,7 +54,7 @@ const recentPosts = (await getAllPosts())
             <a href={`/blog/${post.id}/`} class="group rounded-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
               {post.data.image && (
                 <div class="mb-5 aspect-video overflow-hidden rounded-xl bg-base-200">
-                  <img src={post.data.image} alt="" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <img src={postThumbUrl(post.id, post.data.image)} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
               )}
               <p class="font-mono text-xs text-base-content/40">

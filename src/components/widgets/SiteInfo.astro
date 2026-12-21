@@ -72,59 +72,51 @@ const analyticsEnabled = Boolean(
 )}
 
 <script>
-  // Supabase 自建计数器 — 配好 .env 的 PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY 后自动生效
-  import { createClient } from '@supabase/supabase-js';
-
+  // Supabase 自建计数器 — 直接调用 PostgREST RPC，避免全站打包 @supabase/supabase-js
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
   const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 
   if (supabaseUrl && supabaseKey) {
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    async function callRpc(name: string): Promise<unknown> {
+      const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+        method: "POST",
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      });
+      if (!response.ok) throw new Error(`RPC ${name} failed: ${response.status}`);
+      return response.json();
+    }
 
-      async function trackAndShow() {
-        const uvEl = document.getElementById('site-uv');
-        const pvEl = document.getElementById('site-pv');
-
-        // PV: 每次访问 +1
-        try {
-          const { data: pv } = await supabase.rpc('increment_site_pv');
-          if (pvEl && pv != null) {
-            pvEl.textContent = String(pv);
-            document.querySelector('[data-analytics-row="pv"]')?.classList.replace('hidden', 'flex');
-          }
-        } catch {
-          document.querySelector('[data-analytics-row="pv"]')?.classList.add('hidden');
+    async function showStat(rowName: "pv" | "uv", el: HTMLElement | null, rpcName: string) {
+      const row = document.querySelector(`[data-analytics-row="${rowName}"]`);
+      try {
+        const value = await callRpc(rpcName);
+        if (el && value != null) {
+          el.textContent = String(value);
+          row?.classList.replace("hidden", "flex");
         }
-
-        // UV: 检查今日是否已计数 (localStorage 去重)
-        const today = new Date().toISOString().slice(0, 10);
-        const uvKey = 'uv_' + today;
-        if (!localStorage.getItem(uvKey)) {
-          localStorage.setItem(uvKey, '1');
-          try {
-            const { data: uv } = await supabase.rpc('increment_site_uv');
-            if (uvEl && uv != null) {
-              uvEl.textContent = String(uv);
-              document.querySelector('[data-analytics-row="uv"]')?.classList.replace('hidden', 'flex');
-            }
-          } catch {
-            document.querySelector('[data-analytics-row="uv"]')?.classList.add('hidden');
-          }
-        } else {
-          // 今日已计数，只读取
-          try {
-            const { data: uv } = await supabase.rpc('get_site_uv');
-            if (uvEl && uv != null) {
-              uvEl.textContent = String(uv);
-              document.querySelector('[data-analytics-row="uv"]')?.classList.replace('hidden', 'flex');
-            }
-          } catch {
-            document.querySelector('[data-analytics-row="uv"]')?.classList.add('hidden');
-          }
-        }
+      } catch {
+        row?.classList.add("hidden");
       }
+    }
 
-    document.addEventListener('astro:page-load', trackAndShow);
-    trackAndShow();
+    function trackAndShow() {
+      const uvEl = document.getElementById("site-uv");
+      const pvEl = document.getElementById("site-pv");
+      if (!uvEl && !pvEl) return;
+
+      void showStat("pv", pvEl, "increment_site_pv");
+
+      const uvKey = "uv_" + new Date().toISOString().slice(0, 10);
+      const isNewUv = !localStorage.getItem(uvKey);
+      if (isNewUv) localStorage.setItem(uvKey, "1");
+      void showStat("uv", uvEl, isNewUv ? "increment_site_uv" : "get_site_uv");
+    }
+
+    document.addEventListener("astro:page-load", trackAndShow);
   }
 </script>

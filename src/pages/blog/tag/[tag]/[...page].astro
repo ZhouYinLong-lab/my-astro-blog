@@ -8,6 +8,7 @@ import type { Page, Post } from "@interfaces/data";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { getTagPaginationPaths } from "@utils/paginationUtils";
 import { Icon } from "astro-icon/components";
+import { postThumbUrl } from "@/utils/thumbUrl";
 
 export async function getStaticPaths({ paginate }: { paginate: any }) {
   return getTagPaginationPaths({ paginate });
@@ -38,7 +39,7 @@ const params = Astro.params as { tag: string; page: string };
       page.data.map((blog: Post) => (
         <PostCard
           title={blog.data.title}
-          image={blog.data.image}
+          image={postThumbUrl(blog.id, blog.data.image)}
           description={blog.data.description}
           url={"/blog/" + blog.id}
           pubDate={blog.data.pubDate}

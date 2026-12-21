@@ -2,6 +2,7 @@
 import ProductCard from "@/components/ProductCard.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
+import { postThumbUrl } from "@/utils/thumbUrl";
 
 const allPosts = await getAllPosts();
 
@@ -39,7 +40,7 @@ const products = [
           <ProductCard
             title={post.data.title}
             description={post.data.description}
-            image={post.data.image}
+            image={postThumbUrl(post.id, post.data.image)}
             tags={post.data.tags}
             kind={kind}
             date={post.data.pubDate}
