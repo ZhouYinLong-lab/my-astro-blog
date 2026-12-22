@@ -34,7 +34,7 @@
 
 ## Wikimedia Commons
 
-下表按文件页编号列出来源。画作年代取自作品说明，翻拍、出版和上传时间不作创作年。没有可靠单年记录时保留世纪、区间或年代上限。“不晚于”采用来源注明的上限或作者卒年。范德内尔的未标年作品以[作者逝世年](https://www.nga.gov/artists/6677-aert-van-der-neer)为上限，原记载为世纪上半叶的作品以 1650 年为上限。特劳特曼《满月风景》的时间范围来自[同馆藏编号的另一条记录](https://commons.wikimedia.org/wiki/File:Johann_Georg_Trautmann_-_Nachtelijk_landschap_bij_volle_maan_-_SG_1061_-_St%C3%A4del_Museum.jpg)。图片在站内缩放、转为 WebP 并生成模糊背景，署名和许可沿用各文件页。画名为中文简译，部分为同一作品的不同图像。
+下表按文件页编号列出来源。画作年代取自作品说明，翻拍、出版和上传时间不作创作年。没有可靠单年记录时保留世纪、区间或约略年代。范德内尔的未标年作品以[作者逝世年](https://www.nga.gov/artists/6677-aert-van-der-neer)为参考，原记载为世纪上半叶的作品约记为 1650 年。特劳特曼《满月风景》的时间范围来自[同馆藏编号的另一条记录](https://commons.wikimedia.org/wiki/File:Johann_Georg_Trautmann_-_Nachtelijk_landschap_bij_volle_maan_-_SG_1061_-_St%C3%A4del_Museum.jpg)。图片在站内缩放、转为 WebP 并生成模糊背景，署名和许可沿用各文件页。画名为中文简译，部分为同一作品的不同图像。
 
 | 文件及来源 | 画作 | 年代 | 图像署名及许可 |
 | --- | --- | --- | --- |
@@ -58,39 +58,39 @@
 | [wc41753028.webp](https://commons.wikimedia.org/?curid=41753028) | 梵高《围墙内的麦田》 | 1889 | Public domain |
 | [wc41757330.webp](https://commons.wikimedia.org/?curid=41757330) | 梵高《圣雷米麦野》 | 1889 | Public domain |
 | [wc87105273.webp](https://commons.wikimedia.org/?curid=87105273) | 梵高《疗养院后的麦田》 | 1889 | Public domain |
-| [wc17645363.webp](https://commons.wikimedia.org/?curid=17645363) | 康斯特布尔《英国乡村风景》 | 不晚于 1837 | Public domain |
+| [wc17645363.webp](https://commons.wikimedia.org/?curid=17645363) | 康斯特布尔《英国乡村风景》 | 约 1837 | Public domain |
 | [wc21942917.webp](https://commons.wikimedia.org/?curid=21942917) | 康斯特布尔《夏夜风景》 | 约 1825 | Public domain |
 | [wc22156847.webp](https://commons.wikimedia.org/?curid=22156847) | 康斯特布尔《秋日风景》 | 1805–1808 | Public domain |
-| [wc23597547.webp](https://commons.wikimedia.org/?curid=23597547) | 康斯特布尔《英格兰田园》 | 不晚于 1837 | Public domain |
-| [wc42685868.webp](https://commons.wikimedia.org/?curid=42685868) | 康斯特布尔《暴风雨前的风景》 | 不晚于 1837 | [No restrictions](https://www.flickr.com/commons/usage/) |
+| [wc23597547.webp](https://commons.wikimedia.org/?curid=23597547) | 康斯特布尔《英格兰田园》 | 约 1837 | Public domain |
+| [wc42685868.webp](https://commons.wikimedia.org/?curid=42685868) | 康斯特布尔《暴风雨前的风景》 | 约 1837 | [No restrictions](https://www.flickr.com/commons/usage/) |
 | [wc63878651.webp](https://commons.wikimedia.org/?curid=63878651) | 康斯特布尔《戴德姆山谷》 | 1815 | Public domain |
 | [wc156966117.webp](https://commons.wikimedia.org/?curid=156966117) | 康斯特布尔《东伯格霍尔特远眺戴德姆谷》 | 1815 | GoldenArtists · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
 | [wc49360450.webp](https://commons.wikimedia.org/?curid=49360450) | 埃克斯贝格《月光习作》 | 1821 | Public domain |
 | [wc65430946.webp](https://commons.wikimedia.org/?curid=65430946) | 埃克斯贝格《月夜景色》 | 1821 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
-| [wc67172966.webp](https://commons.wikimedia.org/?curid=67172966) | 法尔克兰茨《夜曲》 | 不晚于 1925 | Public domain |
+| [wc67172966.webp](https://commons.wikimedia.org/?curid=67172966) | 法尔克兰茨《夜曲》 | 约 1925 | Public domain |
 | [wc94805491.webp](https://commons.wikimedia.org/?curid=94805491) | 特劳特曼《满月风景》 | 1728–1769 | PDM-owner |
 | [wc96827968.webp](https://commons.wikimedia.org/?curid=96827968) | 基希纳《月夜手风琴手》 | 1924 | PDM-owner |
 | [wc97495988.webp](https://commons.wikimedia.org/?curid=97495988) | 范德内尔《月夜河景与帆船》 | 约 1660–1670 | PDM-owner |
-| [wc121993360.webp](https://commons.wikimedia.org/?curid=121993360) | 哈里森《月光夜曲》 | 不晚于 1929 | Public domain |
+| [wc121993360.webp](https://commons.wikimedia.org/?curid=121993360) | 哈里森《月光夜曲》 | 约 1929 | Public domain |
 | [wc138226257.webp](https://commons.wikimedia.org/?curid=138226257) | 尤尔《月光习作》 | 1787 | Public domain |
 | [wc4603625.webp](https://commons.wikimedia.org/?curid=4603625) | 梵高《星月夜》 | 1889 | Public domain |
 | [wc7414973.webp](https://commons.wikimedia.org/?curid=7414973) | 皮尔《基拉韦厄火山之夜》 | 1842 | Public domain |
 | [wc8880238.webp](https://commons.wikimedia.org/?curid=8880238) | 维特卡西《夜景一号》 | 约 1901–1902 | Public domain |
 | [wc14736709.webp](https://commons.wikimedia.org/?curid=14736709) | 希区柯克《火山夜色》 | 1888 | Public domain |
-| [wc15396524.webp](https://commons.wikimedia.org/?curid=15396524) | 范德内尔《夜景》 | 不晚于 1650 | Public domain |
+| [wc15396524.webp](https://commons.wikimedia.org/?curid=15396524) | 范德内尔《夜景》 | 约 1650 | Public domain |
 | [wc18113947.webp](https://commons.wikimedia.org/?curid=18113947) | 佚名《夜色中的基拉韦厄火山口》 | 约 1928 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
 | [wc21856227.webp](https://commons.wikimedia.org/?curid=21856227) | 梵高《星夜》 | 1888 | Public domain |
-| [wc65829088.webp](https://commons.wikimedia.org/?curid=65829088) | 马霍基安《月夜海岸》 | 不晚于 1937 | Public domain |
-| [wc85772643.webp](https://commons.wikimedia.org/?curid=85772643) | 范德内尔《月夜河景》 | 不晚于 1677 | Public domain |
+| [wc65829088.webp](https://commons.wikimedia.org/?curid=65829088) | 马霍基安《月夜海岸》 | 约 1937 | Public domain |
+| [wc85772643.webp](https://commons.wikimedia.org/?curid=85772643) | 范德内尔《月夜河景》 | 约 1677 | Public domain |
 | [wc99849641.webp](https://commons.wikimedia.org/?curid=99849641) | 布佐佐夫斯基《乡村夜色》 | 1864 | Public domain |
 | [wc107220725.webp](https://commons.wikimedia.org/?curid=107220725) | 维特卡西《夜景一a》 | 约 1901–1902 | Public domain |
 | [wc147903613.webp](https://commons.wikimedia.org/?curid=147903613) | Chenspec《月下草地》 | 2024 | Chenspec · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| [wc21993862.webp](https://commons.wikimedia.org/?curid=21993862) | 范德内尔《月下河景》 | 不晚于 1677 | Public domain |
-| [wc64096740.webp](https://commons.wikimedia.org/?curid=64096740) | 范德内尔《月光风景》 | 不晚于 1677 | Public domain |
+| [wc21993862.webp](https://commons.wikimedia.org/?curid=21993862) | 范德内尔《月下河景》 | 约 1677 | Public domain |
+| [wc64096740.webp](https://commons.wikimedia.org/?curid=64096740) | 范德内尔《月光风景》 | 约 1677 | Public domain |
 | [wc65469249.webp](https://commons.wikimedia.org/?curid=65469249) | 范德内尔《荷兰河畔月光》 | 约 1650 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
-| [wc66323491.webp](https://commons.wikimedia.org/?curid=66323491) | 范德内尔《月光下的河流》 | 不晚于 1677 | Public domain |
-| [wc66358737.webp](https://commons.wikimedia.org/?curid=66358737) | 范德内尔《月光》 | 不晚于 1677 | Public domain |
-| [wc66596452.webp](https://commons.wikimedia.org/?curid=66596452) | 范德内尔《月夜旷野》 | 不晚于 1677 | Public domain |
+| [wc66323491.webp](https://commons.wikimedia.org/?curid=66323491) | 范德内尔《月光下的河流》 | 约 1677 | Public domain |
+| [wc66358737.webp](https://commons.wikimedia.org/?curid=66358737) | 范德内尔《月光》 | 约 1677 | Public domain |
+| [wc66596452.webp](https://commons.wikimedia.org/?curid=66596452) | 范德内尔《月夜旷野》 | 约 1677 | Public domain |
 | [wc72504167.webp](https://commons.wikimedia.org/?curid=72504167) | 范德内尔《月光照耀的风景》 | 1670 年代 | Public domain |
 | [wc74952518.webp](https://commons.wikimedia.org/?curid=74952518) | 范德内尔《月夜水乡》 | 1660 | Public domain |
 | [wc75657637.webp](https://commons.wikimedia.org/?curid=75657637) | 范德内尔《运河月光》 | 1660 年代 | Public domain |
