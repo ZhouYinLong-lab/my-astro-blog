@@ -127,7 +127,7 @@ import { Icon } from "astro-icon/components";
   const mode = () => document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
   function reveal(container: HTMLElement, image: HTMLImageElement) {
     const previous = container.lastElementChild;
-    if (reduce.matches) {
+    if (!previous || reduce.matches) {
       container.replaceChildren(image);
       return;
     }
@@ -142,7 +142,7 @@ import { Icon } from "astro-icon/components";
 
   // Keep the current work and the shuffled queue across Astro page transitions.
   const queues: typeof paintings = { light: [], dark: [] };
-  const pick = (theme: keyof typeof paintings, backward: boolean) => {
+  const pick = (theme: keyof typeof paintings, backward: boolean, current?: string) => {
     const queue = queues[theme];
     if (!queue.length) {
       queue.push(...paintings[theme]);
@@ -150,6 +150,8 @@ import { Icon } from "astro-icon/components";
         const j = Math.floor(Math.random() * (i + 1));
         [queue[i], queue[j]] = [queue[j], queue[i]];
       }
+      const start = queue.findIndex(work => work.id === current);
+      if (start > 0) [queue[0], queue[start]] = [queue[start], queue[0]];
     }
     // Rotate the shuffled list in either direction, including at the ends.
     if (backward) queue.push(queue.shift()!);
@@ -174,8 +176,6 @@ import { Icon } from "astro-icon/components";
     const next = controls.querySelector<HTMLButtonElement>("[data-next]")!;
     let pending: HTMLImageElement | undefined;
     let timer: number | undefined;
-    let bootTimer: number | undefined;
-    let bootIdle: number | undefined;
 
     const schedule = () => {
       clearTimeout(timer);
@@ -183,7 +183,7 @@ import { Icon } from "astro-icon/components";
       play.ariaLabel = play.title = paused ? "继续轮播" : "暂停轮播";
       if (!paused && !document.hidden && !dialog.open) timer = window.setTimeout(() => change(), interval);
     };
-    const preloadDistance = 320;
+    const preloadDistance = saveData ? 100 : 720;
     const showPainting = () => {
       const work = paintings[mode()].find(p => p.id === host.dataset.work);
       if (!work) return;
@@ -198,7 +198,7 @@ import { Icon } from "astro-icon/components";
       const image = new Image();
       image.alt = "";
       image.decoding = "async";
-      image.fetchPriority = "low";
+      image.fetchPriority = "auto";
       image.style.objectPosition = `50% ${work.focus}%`;
       image.onload = () => {
         if (view.dataset.work !== work.id || !view.isConnected) return;
@@ -206,11 +206,15 @@ import { Icon } from "astro-icon/components";
       };
       image.onerror = () => {
         if (view.dataset.work === work.id) {
+          if (image.src.includes("/preview/")) {
+            image.src = `/background/gallery/${work.id}.webp`;
+            return;
+          }
           view.replaceChildren();
           delete view.dataset.work;
         }
       };
-      image.src = `/background/gallery/${work.id}.webp`;
+      image.src = `/background/gallery/preview/${work.id}.webp`;
       view.dataset.work = work.id;
     };
     const visibility = new IntersectionObserver((entries) => {
@@ -223,7 +227,7 @@ import { Icon } from "astro-icon/components";
       pending?.removeAttribute("src");
       const theme = mode();
       for (let i = 0; i < paintings[theme].length; i++) {
-        const work = pick(theme, backward);
+        const work = pick(theme, backward, host.dataset.work);
         const image = new Image();
         pending = image;
         image.alt = "";
@@ -277,10 +281,7 @@ import { Icon } from "astro-icon/components";
     document.addEventListener("visibilitychange", schedule);
     dispose = () => {
       clearTimeout(timer);
-      clearTimeout(bootTimer);
-      if (bootIdle !== undefined && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(bootIdle);
-      }
+      if (initial) initial.onerror = null;
       observer.disconnect();
       visibility.disconnect();
       dialog.onclose = null;
@@ -290,15 +291,10 @@ import { Icon } from "astro-icon/components";
       reduce.removeEventListener("change", onMotion);
       dispose = undefined;
     };
+    const initial = host.querySelector<HTMLImageElement>("img:last-child");
+    if (initial && !initial.complete) initial.onerror = () => change();
     showPainting();
-    if (artwork.hidden) {
-      if (typeof window.requestIdleCallback === "function") {
-        bootIdle = window.requestIdleCallback(() => change(), { timeout: 600 });
-      } else {
-        bootTimer = window.setTimeout(() => change(), 250);
-      }
-    } else {
-      schedule();
-    }
+    if (artwork.hidden || (initial?.complete && !initial.naturalWidth)) change();
+    else schedule();
   });
 </script>

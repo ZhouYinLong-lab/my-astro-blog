@@ -2,6 +2,7 @@
 import { USER_FOOTER_SOCIAL_ICONS, USER_NAME, USER_SITE } from "@config";
 import { Icon } from "astro-icon/components";
 import PaintingBackground from "./PaintingBackground.astro";
+import { paintings } from "./paintings";
 
 interface Props {
   gallery: boolean;
@@ -14,7 +15,24 @@ const links = [
 ];
 ---
 
-{gallery && <div id="painting-background" transition:persist="site-painting" aria-hidden="true"></div>}
+{gallery && (
+  <>
+    <div id="painting-background" transition:persist="site-painting" aria-hidden="true"></div>
+    <script define:vars={{ light: paintings.light.map(p => p.id), dark: paintings.dark.map(p => p.id) }}>
+      // Start the tiny backdrop while parsing, before the deferred gallery module.
+      const host = document.getElementById("painting-background");
+      if (host && !host.firstElementChild && document.readyState === "loading") {
+        const pool = document.documentElement.dataset.themeType === "dark" ? dark : light;
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        const img = new Image();
+        img.alt = "";
+        img.src = "/background/gallery/soft/" + id + ".webp";
+        host.append(img);
+        host.dataset.work = id;
+      }
+    </script>
+  </>
+)}
 
 <footer class:list={{ gallery }} data-pagefind-ignore>
   <div class="max-w-6xl mx-auto w-full px-4 pb-6">
