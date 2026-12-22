@@ -58,6 +58,16 @@ export default defineConfig({
   vite: {
     plugins: [
       {
+        name: "stable-webfonts",
+        enforce: "pre",
+        transform(css, id) {
+          // Late slices should never reflow a paragraph that is already visible.
+          if (/\/(lxgw-wenkai-webfont|@fontsource\/jetbrains-mono)\/[^/]+\.css$/.test(id)) {
+            return css.replaceAll("font-display: swap", "font-display: optional");
+          }
+        },
+      },
+      {
         name: 'csp-headers',
         transformIndexHtml() {
           return [

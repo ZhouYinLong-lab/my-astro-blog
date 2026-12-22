@@ -1,4 +1,8 @@
 ---
+import "lxgw-wenkai-webfont/lxgwwenkai-bold.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
+import "../styles/fonts.css";
 import "../styles/global.scss";
 import { SITE_TITLE } from "@config";
 import type { HeaderProps } from "@interfaces/data";
@@ -9,6 +13,7 @@ const { title, description, favicon, image } = Astro.props as HeaderProps;
 ---
 
 <meta charset="utf-8" />
+<link rel="preload" href="/fonts/wenkai-core.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image" href={favicon} />
 <meta name="generator" content={Astro.generator} />

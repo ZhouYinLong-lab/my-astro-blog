@@ -148,11 +148,6 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
     <MobileTOC headings={headings} showTOC={showTOC} />
     <ScrollToTop />
 
-    <script>
-      // Load full CJK/mono font-face CSS asynchronously so it does not block first paint.
-      void import("../styles/fonts.css");
-    </script>
-
     <script define:vars={{ SITE_THEME }} is:inline>
       document.addEventListener("astro:after-swap", () => {
         const storedTheme = localStorage.getItem("theme");

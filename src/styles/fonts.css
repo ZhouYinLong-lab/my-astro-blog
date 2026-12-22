@@ -1,3 +1,9 @@
-@import "lxgw-wenkai-webfont/lxgwwenkai-bold.css";
-@import "@fontsource/jetbrains-mono/latin-400.css";
-@import "@fontsource/jetbrains-mono/latin-700.css";
+/* LXGW WenKai Bold v1.250, matching lxgw-wenkai-webfont. Regenerate with
+   pyftsubset LXGWWenKai-Bold.ttf --text-file=scripts/wenkai-core.txt --flavor=woff2 --output-file=public/fonts/wenkai-core.woff2
+   Source: https://github.com/lxgw/LxgwWenKai/releases/tag/v1.250 */
+@font-face {
+  font-family: "WenKai Core";
+  src: url("/fonts/wenkai-core.woff2") format("woff2");
+  font-weight: 700;
+  font-display: optional;
+}
