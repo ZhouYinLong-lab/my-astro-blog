@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fetch public-domain (CC0) paintings from the Art Institute of Chicago API,
+ * Fetch dated public-domain paintings from Wikimedia Commons,
  * classify them into light (day) / dark (night) by image luminance,
  * generate main + soft WebP assets, and update src/components/paintings.ts.
  *
@@ -109,7 +109,7 @@ async function searchCommons(query, offset = 0) {
   url.searchParams.set("gsrlimit", "25");
   url.searchParams.set("gsroffset", String(offset));
   url.searchParams.set("prop", "imageinfo");
-  url.searchParams.set("iiprop", "url|size|mime");
+  url.searchParams.set("iiprop", "url|size|mime|extmetadata");
   url.searchParams.set("iiurlwidth", "1600");
 
   const res = await fetch(url, {
@@ -140,6 +140,12 @@ async function processArtwork(page, targetMode, seenIds) {
   const info = page.imageinfo?.[0];
   if (!info || !info.thumburl) return null;
   if (!info.width || !info.height || info.width < 1000 || info.width <= info.height) return null;
+  const metadata = info.extmetadata;
+  if (!["Public domain", "CC0"].includes(metadata?.LicenseShortName?.value)) return null;
+  // Only accept a single precise inception date. EXIF and upload dates can be centuries later.
+  const date = metadata?.DateTimeOriginal?.value ?? "";
+  const inception = date.match(/date QS:P571,\+(\d{4})-\d\d-\d\dT00:00:00Z\/(?:9|10|11)(?=<|$)/);
+  if (!inception || date.split("date QS:")[0].replace(/<[^>]+>/g, "").trim() !== inception[1]) return null;
 
   const id = `wc${page.pageid}`;
   if (seenIds.has(id)) return null;
@@ -174,7 +180,7 @@ async function processArtwork(page, targetMode, seenIds) {
   return {
     id,
     label: cleanTitle(page.title),
-    year: "Public Domain",
+    year: inception[1],
     focus: 48,
   };
 }
