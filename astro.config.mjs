@@ -80,7 +80,7 @@ export default defineConfig({
                   "script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.staticfile.net cdn.jsdelivr.net",
                   "style-src 'self' 'unsafe-inline' fonts.googleapis.com cdn.staticfile.net",
                   "img-src 'self' data: https:",
-                  "font-src 'self' fonts.gstatic.com cdn.staticfile.net",
+                  "font-src 'self' data: fonts.gstatic.com cdn.staticfile.net",
                   "connect-src 'self' https:",
                   "frame-src 'self' https:",
                   "media-src 'self' https:",
