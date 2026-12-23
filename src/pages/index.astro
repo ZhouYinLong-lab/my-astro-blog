@@ -1,138 +1,1180 @@
 ---
+import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
-import MainCard from "@/components/MainCard.astro";
+import { SITE_THEME, USER_AVATAR, USER_NAME } from "@config";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
-import { postThumbUrl } from "@/utils/thumbUrl";
+import { paintings } from "@/components/paintings";
 
-const recentPosts = (await getAllPosts())
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+const allPosts = await getAllPosts();
+const totalPosts = allPosts.length;
+const sortedPosts = [...allPosts].sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const recentPosts = sortedPosts.slice(0, 4);
+
+const featuredProjects = allPosts
+  .filter((post) => post.data.workSection === "case-study" && post.data.project)
+  .sort((a, b) => a.data.project!.order - b.data.project!.order)
   .slice(0, 3);
+
+const totalPaintings = paintings.light.length + paintings.dark.length;
+
+const latestDate = sortedPosts[0]?.data.pubDate;
+const diffDays = latestDate
+  ? Math.floor(Math.abs(Date.now() - latestDate.valueOf()) / (1000 * 60 * 60 * 24))
+  : 0;
+const lastUpdateLabel = !latestDate ? "暂无" : diffDays === 0 ? "今天" : `${diffDays} 天前`;
+
+const formatShortDate = (date: Date) =>
+  `${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
+
+const isTechCategory = (cat?: string) =>
+  cat === "解问题" || cat === "做东西";
 ---
 
 <BaseLayout
   title="庭院"
-  description="寒柳别苑，记录学习、制作与思考。"
+  description="寒柳别苑，柳含知发挥想象力和创造力的赛博后花园。"
   seoDescription="柳含知的个人网站，记录智能系统、软件工程、开发者工具、诗歌与写作。"
+  immersive={true}
+  hideNavigation={true}
 >
-  <MainCard
-    title="寒柳别苑"
-    description="记录学习、制作与思考。"
-    textOverlay="COURTYARD"
-    textOverlayClass="whitespace-nowrap text-[clamp(2.5rem,7vw,10rem)]"
-    headerImageDark="/portfolio/bg-dark.webp"
-    headerImageLight="/portfolio/bg-light.webp"
-    infoIcon="lucide:home"
-  >
-    <div class="space-y-14">
-      <section class="py-8 text-center" aria-labelledby="courtyard-welcome">
-        <p class="mb-3 font-mono text-xs font-bold uppercase tracking-[0.28em] text-primary">
-          Welcome to Hanliu Biyuan
-        </p>
-        <h2 id="courtyard-welcome" class="mx-auto max-w-3xl text-2xl font-black leading-tight sm:text-4xl">
-          欢迎来到寒柳别苑
-        </h2>
-        <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-base-content/65 sm:text-lg">
-          这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。
-        </p>
-      </section>
+  <div slot="fullscreen" class="desk-root">
+    <div class="desk-grid-bg" aria-hidden="true"></div>
 
-      <section aria-labelledby="recent-posts-title">
-        <div class="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Recently written</p>
-            <h2 id="recent-posts-title" class="mt-1 text-2xl font-bold">最近留下的文字</h2>
-          </div>
-          <a href="/blog/" class="btn btn-sm btn-ghost gap-2">
-            全部文章
-            <Icon name="lucide:arrow-right" class="h-4 w-4" />
+    <div class="desk-shell">
+      <!-- Slim floating header bar -->
+      <header class="desk-topbar">
+        <a href="/" class="desk-brand">
+          <span class="desk-status-dot" aria-hidden="true"></span>
+          <span>寒柳别苑</span>
+          <span class="desk-brand-sub">HANLIU.BIYUAN</span>
+        </a>
+
+        <nav class="desk-nav" aria-label="主导航">
+          <a href="/blog/">博客</a>
+          <a href="/chores/making/">造物录</a>
+          <a href="/chores/garden/">语义花园</a>
+          <a href="/chores/map/">足迹</a>
+          <a href="/about/">自序</a>
+          <a href="/backyard/">会客间</a>
+          <a href="/blog/search/" class="desk-icon-link" title="搜索文章" aria-label="搜索文章">
+            <Icon name="lucide:search" class="h-4 w-4" />
           </a>
-        </div>
+        </nav>
+      </header>
 
-        <div class="grid gap-4 md:grid-cols-3">
-          {recentPosts.map((post) => (
-            <a href={`/blog/${post.id}/`} class="group rounded-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              {post.data.image && (
-                <div class="mb-5 aspect-video overflow-hidden rounded-xl bg-base-200">
-                  <img src={postThumbUrl(post.id, post.data.image)} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                </div>
-              )}
-              <p class="font-mono text-xs text-base-content/40">
-                {post.data.pubDate.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })}
-              </p>
-              <h3 class="mt-3 line-clamp-2 text-lg font-bold group-hover:text-primary">{post.data.title}</h3>
-              <p class="mt-2 line-clamp-2 text-sm leading-6 text-base-content/60">{post.data.description}</p>
+      <!-- Main Asymmetric Bento Courtyard -->
+      <main class="desk-bento">
+        <!-- Tile 1: Identity & Intro (7 cols on lg) -->
+        <section class="tile tile-hero" aria-labelledby="desk-title">
+          <div class="hero-top">
+            <a href="/about/" class="hero-avatar" aria-label="关于柳含知">
+              <Image
+                src={USER_AVATAR}
+                width={128}
+                height={128}
+                format="webp"
+                alt={`${USER_NAME} 头像`}
+                loading="eager"
+              />
             </a>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="courtyard-links">
-        <div class="mb-6">
-          <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Explore</p>
-          <h2 id="courtyard-links" class="mt-1 text-2xl font-bold">从这里开始</h2>
-        </div>
-
-        <div class="grid grid-cols-5 gap-1 max-[340px]:-mx-2 sm:gap-2 lg:gap-3">
-          {[
-            {
-              href: "/blog/",
-              icon: "lucide:book-open",
-              label: "博客",
-              description: "技术实践、项目复盘与随笔。",
-            },
-            {
-              href: "/chores/making/",
-              icon: "lucide:hammer",
-              label: "造物录",
-              description: "项目、工具与工程决策。",
-            },
-            {
-              href: "/chores/garden/",
-              icon: "lucide:network",
-              label: "语义花园",
-              description: "从内容之间的距离重新阅读。",
-            },
-            {
-              href: "/chores/map/",
-              icon: "lucide:map-pin",
-              label: "旅蚁足迹",
-              description: "把去过的地方放回地图。",
-            },
-            {
-              href: "/about/",
-              icon: "lucide:user-round",
-              label: "居士自序",
-              description: "关于我，以及这座别苑。",
-            },
-          ].map((item) => (
-            <a
-              href={item.href}
-              class="group flex min-w-0 flex-col items-center rounded-xl border border-base-300 bg-base-200 py-3 text-center sm:items-start sm:rounded-2xl sm:p-3 sm:text-left lg:p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
-            >
-              <Icon name={item.icon} class="h-5 w-5 text-primary sm:h-6 sm:w-6 transition-transform duration-300 group-hover:scale-110" />
-              <h3 class="mt-2 text-balance text-xs font-bold sm:mt-4 sm:text-base">{item.label}</h3>
-              <p class="mt-2 hidden flex-1 text-balance text-sm leading-6 text-base-content/60 sm:block">{item.description}</p>
-              <span class="mt-4 hidden items-center gap-1 text-xs font-semibold text-primary sm:inline-flex">
-                进入
-                <Icon name="lucide:arrow-up-right" class="h-3.5 w-3.5" />
+            <div class="hero-meta">
+              <span class="hero-badge" id="desk-mode-badge">
+                <span class="mode-day">白昼 · 写代码与做实验</span>
+                <span class="mode-night">入夜 · 看画与读诗</span>
               </span>
-            </a>
-          ))}
-        </div>
-      </section>
+              <span class="hero-handle">@{USER_NAME} · 赛博后花园</span>
+            </div>
+          </div>
 
-      <section class="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-8 text-center sm:px-8">
-        <p class="mx-auto max-w-2xl text-sm leading-7 text-base-content/65">
-          如果你想聊一个项目、一篇文章，或者某个还没有答案的问题，欢迎给我写信。
-        </p>
-        <div class="mt-5 flex flex-wrap justify-center gap-3">
-          <a href="mailto:liuhanzhi514@gmail.com" class="btn btn-sm btn-ghost gap-2">
-            写一封信
-            <Icon name="lucide:mail" class="h-4 w-4" />
-          </a>
+          <h1 id="desk-title" class="hero-title">
+            写代码、做实验，也留住<span class="hero-accent">还没想清楚的念头</span>。
+          </h1>
+
+          <p class="hero-desc">
+            一半研究智能系统、开源工具与工程边界；一半收集古典油画、随笔和旧诗。
+          </p>
+
+          <div class="hero-actions">
+            <a href="/blog/" class="desk-btn desk-btn-solid">
+              <span>浏览文章</span>
+              <Icon name="lucide:arrow-right" class="h-4 w-4" />
+            </a>
+            <a href="/chores/making/" class="desk-btn desk-btn-ghost">
+              <Icon name="lucide:hammer" class="h-4 w-4" />
+              <span>造物录</span>
+            </a>
+            <a href="/chores/garden/" class="desk-btn desk-btn-ghost">
+              <Icon name="lucide:network" class="h-4 w-4" />
+              <span>语义花园</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Tile 2: Live Painting Window (5 cols on lg) -->
+        <figure class="tile tile-window" aria-label="窗前馆藏">
+          <div class="window-stage">
+            <img id="desk-painting-img" alt="" decoding="async" />
+            <div class="window-controls">
+              <button type="button" id="desk-prev-work" title="上一幅" aria-label="上一幅">
+                <Icon name="lucide:chevron-left" class="h-4 w-4" />
+              </button>
+              <button type="button" id="desk-next-work" title="下一幅" aria-label="下一幅">
+                <Icon name="lucide:chevron-right" class="h-4 w-4" />
+              </button>
+              <button type="button" id="desk-open-work" title="赏画全图" aria-label="赏画全图">
+                <Icon name="lucide:maximize-2" class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+          <figcaption class="window-caption">
+            <span id="desk-painting-label" class="window-name">载入窗景中…</span>
+            <span id="desk-painting-year" class="window-year"></span>
+          </figcaption>
+        </figure>
+
+        <!-- Tile 3: Recent Posts (6 cols on lg) -->
+        <section class="tile tile-posts" aria-labelledby="desk-posts-title">
+          <div class="tile-head">
+            <h2 id="desk-posts-title">
+              <Icon name="lucide:feather" class="h-4 w-4" />
+              <span>最近落笔</span>
+            </h2>
+            <a href="/blog/" class="tile-more">全部 {totalPosts} 篇 →</a>
+          </div>
+
+          <ul class="post-rows">
+            {recentPosts.map((post) => {
+              const cat = post.data.categories?.[0] ?? "随笔";
+              const tech = isTechCategory(cat);
+              return (
+                <li>
+                  <a href={`/blog/${post.id}/`} class="post-row">
+                    <span class={`cat-dot ${tech ? "is-tech" : "is-art"}`} title={cat} aria-hidden="true"></span>
+                    <span class="post-row-title">{post.data.title}</span>
+                    <span class="post-row-cat">{cat}</span>
+                    <time datetime={post.data.pubDate.toISOString()}>{formatShortDate(post.data.pubDate)}</time>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <!-- Tile 4: Featured Making (4 cols on lg) -->
+        <section class="tile tile-making" aria-labelledby="desk-making-title">
+          <div class="tile-head">
+            <h2 id="desk-making-title">
+              <Icon name="lucide:box" class="h-4 w-4" />
+              <span>正在造物</span>
+            </h2>
+            <a href="/chores/making/" class="tile-more">全部 →</a>
+          </div>
+
+          <div class="making-rows">
+            {featuredProjects.map((project, i) => (
+              <a href={`/blog/${project.id}/`} class="making-row">
+                <span class="making-idx">0{i + 1}</span>
+                <div class="making-body">
+                  <span class="making-title">{project.data.title}</span>
+                  {project.data.project?.metric && (
+                    <span class="making-metric">{project.data.project.metric} {project.data.project.metricLabel}</span>
+                  )}
+                </div>
+                <Icon name="lucide:arrow-up-right" class="h-3.5 w-3.5 making-arrow" />
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <!-- Tile 5: Live Desk Status & Theme Toggle (2 cols on lg) -->
+        <section class="tile tile-status" aria-label="别苑状态">
+          <div class="status-grid">
+            <div class="status-item">
+              <span class="status-val">{totalPosts}</span>
+              <span class="status-lbl">文章</span>
+            </div>
+            <div class="status-item">
+              <span class="status-val">{totalPaintings}</span>
+              <span class="status-lbl">藏画</span>
+            </div>
+            <div class="status-item status-wide">
+              <span class="status-val status-sm">{lastUpdateLabel}</span>
+              <span class="status-lbl">最近更新</span>
+            </div>
+          </div>
+
+          <button type="button" id="desk-theme-btn" class="desk-theme-switch" aria-label="切换昼夜主题">
+            <span class="mode-day">
+              <Icon name="lucide:moon" class="h-4 w-4" />
+              <span>切到夜卷</span>
+            </span>
+            <span class="mode-night">
+              <Icon name="lucide:sun" class="h-4 w-4" />
+              <span>切到昼卷</span>
+            </span>
+          </button>
+        </section>
+
+        <!-- Tile 6: Semantic Garden Showcase (6 cols on lg) -->
+        <a href="/chores/garden/" class="tile tile-feature tile-garden">
+          <div class="feature-deco" aria-hidden="true">
+            <svg viewBox="0 0 240 120" fill="none">
+              <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1">
+                <line x1="36" y1="78" x2="96" y2="34" />
+                <line x1="96" y1="34" x2="162" y2="58" />
+                <line x1="96" y1="34" x2="132" y2="96" />
+                <line x1="162" y1="58" x2="208" y2="26" />
+                <line x1="162" y1="58" x2="196" y2="98" />
+              </g>
+              <g fill="currentColor">
+                <circle cx="36" cy="78" r="3" opacity="0.45" />
+                <circle cx="96" cy="34" r="5" opacity="0.9" />
+                <circle cx="162" cy="58" r="4" opacity="0.7" />
+                <circle cx="132" cy="96" r="2.5" opacity="0.45" />
+                <circle cx="208" cy="26" r="3.5" opacity="0.6" />
+                <circle cx="196" cy="98" r="3" opacity="0.4" />
+              </g>
+            </svg>
+          </div>
+          <span class="feature-kicker">INTERACTIVE MAP · 01</span>
+          <h3 class="feature-title">语义花园</h3>
+          <p class="feature-desc">用文本向量与 UMAP 把全部文章铺成一张星图，沿着内容之间的距离重新漫游。</p>
+          <span class="feature-cta">
+            <span>进入星图</span>
+            <Icon name="lucide:arrow-up-right" class="h-4 w-4" />
+          </span>
+        </a>
+
+        <!-- Tile 7: Footprint Map Showcase (6 cols on lg) -->
+        <a href="/chores/map/" class="tile tile-feature tile-map">
+          <div class="feature-deco" aria-hidden="true">
+            <svg viewBox="0 0 240 120" fill="none">
+              <g stroke="currentColor" stroke-opacity="0.16" stroke-width="1">
+                <circle cx="180" cy="60" r="22" />
+                <circle cx="180" cy="60" r="42" />
+                <circle cx="180" cy="60" r="64" stroke-dasharray="3 4" />
+                <path d="M90 60h140M180 4v112" />
+              </g>
+              <circle cx="180" cy="60" r="4" fill="currentColor" />
+              <circle cx="144" cy="40" r="2.5" fill="currentColor" opacity="0.55" />
+              <circle cx="206" cy="76" r="2.5" fill="currentColor" opacity="0.55" />
+            </svg>
+          </div>
+          <span class="feature-kicker">TRAVEL & NOTES · 02</span>
+          <h3 class="feature-title">旅蚁足迹</h3>
+          <p class="feature-desc">把走过的地方放回地理坐标，顺着城市和路线翻看沿途留下的笔记。</p>
+          <span class="feature-cta">
+            <span>展开地图</span>
+            <Icon name="lucide:arrow-up-right" class="h-4 w-4" />
+          </span>
+        </a>
+      </main>
+
+      <!-- Compact Footer Strip -->
+      <footer class="desk-footer">
+        <div class="desk-footer-left">
+          <span>© {new Date().getFullYear()} {USER_NAME} · 寒柳别苑</span>
+          <span class="desk-sep">/</span>
+          <a href="/chores/heatmap/">月度脉动</a>
+          <a href="/friend/">友链</a>
+          <a href="/chores/">别苑杂务</a>
         </div>
-      </section>
+        <div class="desk-footer-right">
+          <a href="https://github.com/ZhouYinLong-lab/" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://space.bilibili.com/511060666" target="_blank" rel="noopener noreferrer">B站</a>
+          <a href="/rss.xml" target="_blank" rel="noopener noreferrer">RSS</a>
+          <a href="mailto:liuhanzhi514@gmail.com">写信</a>
+        </div>
+      </footer>
     </div>
-  </MainCard>
+
+    <dialog id="desk-lightbox" class="desk-lightbox" aria-label="赏画全图">
+      <button type="button" id="desk-lightbox-close" class="desk-lightbox-close" aria-label="关闭全画">✕</button>
+      <figure>
+        <img id="desk-lightbox-img" alt="" />
+        <figcaption id="desk-lightbox-cap"></figcaption>
+      </figure>
+    </dialog>
+  </div>
 </BaseLayout>
+
+<script define:vars={{ lightWorks: paintings.light, darkWorks: paintings.dark, SITE_THEME }}>
+  function initDesk() {
+    if (!document.querySelector(".desk-root")) return;
+
+    const imgEl = document.getElementById("desk-painting-img");
+    const labelEl = document.getElementById("desk-painting-label");
+    const yearEl = document.getElementById("desk-painting-year");
+    const prevBtn = document.getElementById("desk-prev-work");
+    const nextBtn = document.getElementById("desk-next-work");
+    const openBtn = document.getElementById("desk-open-work");
+    const themeBtn = document.getElementById("desk-theme-btn");
+    const dialog = document.getElementById("desk-lightbox");
+    const dialogImg = document.getElementById("desk-lightbox-img");
+    const dialogCap = document.getElementById("desk-lightbox-cap");
+    const dialogClose = document.getElementById("desk-lightbox-close");
+
+    if (!imgEl || !labelEl || !yearEl) return;
+
+    const getMode = () =>
+      document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
+
+    const state = {
+      lightIdx: Math.floor(Math.random() * lightWorks.length),
+      darkIdx: Math.floor(Math.random() * darkWorks.length),
+    };
+
+    const renderWork = (fade = false) => {
+      const mode = getMode();
+      const pool = mode === "dark" ? darkWorks : lightWorks;
+      const idx = mode === "dark" ? state.darkIdx : state.lightIdx;
+      const work = pool[idx];
+      if (!work) return;
+      const src = `/background/gallery/${work.id}.webp`;
+
+      const apply = () => {
+        labelEl.textContent = work.label;
+        yearEl.textContent = work.year;
+        imgEl.alt = `${work.label}（${work.year}）`;
+        imgEl.style.objectPosition = `50% ${work.focus ?? 48}%`;
+      };
+
+      if (fade) {
+        imgEl.classList.add("is-fading");
+        const pre = new Image();
+        pre.src = src;
+        pre.onload = () => {
+          imgEl.src = src;
+          apply();
+          requestAnimationFrame(() => imgEl.classList.remove("is-fading"));
+        };
+        pre.onerror = () => imgEl.classList.remove("is-fading");
+      } else {
+        imgEl.src = src;
+        apply();
+      }
+    };
+
+    const step = (delta) => {
+      const mode = getMode();
+      const pool = mode === "dark" ? darkWorks : lightWorks;
+      if (mode === "dark") state.darkIdx = (state.darkIdx + delta + pool.length) % pool.length;
+      else state.lightIdx = (state.lightIdx + delta + pool.length) % pool.length;
+      renderWork(true);
+    };
+
+    prevBtn && (prevBtn.onclick = () => step(-1));
+    nextBtn && (nextBtn.onclick = () => step(1));
+    openBtn && (openBtn.onclick = () => {
+      if (!dialog || !dialogImg || !dialogCap) return;
+      const mode = getMode();
+      const pool = mode === "dark" ? darkWorks : lightWorks;
+      const work = pool[mode === "dark" ? state.darkIdx : state.lightIdx];
+      if (!work) return;
+      dialogImg.src = `/background/gallery/${work.id}.webp`;
+      dialogImg.alt = work.label;
+      dialogCap.textContent = `${work.label}　·　${work.year}`;
+      dialog.showModal();
+    });
+    dialogClose && (dialogClose.onclick = () => dialog?.close());
+    dialog && (dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); });
+
+    themeBtn && (themeBtn.onclick = () => {
+      const isDark = getMode() === "dark";
+      const nextTheme = isDark ? SITE_THEME.light : SITE_THEME.dark;
+      const nextType = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      document.documentElement.setAttribute("data-theme-type", nextType);
+      try { localStorage.setItem("theme", nextTheme); } catch {}
+      renderWork(true);
+    });
+
+    renderWork(false);
+  }
+
+  document.addEventListener("astro:page-load", initDesk);
+  initDesk();
+</script>
+
+<style is:global>
+  html:has(.desk-root) #scroll-to-top {
+    display: none !important;
+  }
+
+  .desk-root {
+    --bg: #f1f4f0;
+    --tile: #fafbf9;
+    --tile-subtle: #e9eee8;
+    --ink: #1a231e;
+    --ink-soft: #536159;
+    --ink-faint: #7c8981;
+    --line: rgba(26, 35, 30, 0.11);
+    --line-hover: rgba(46, 106, 82, 0.48);
+    --accent: #2e6a52;
+    --accent-soft: rgba(46, 106, 82, 0.1);
+    --warm: #a86d3f;
+
+    position: relative;
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-wenkai, "LXGW WenKai", "PingFang SC", sans-serif);
+    -webkit-text-stroke: 0 !important;
+  }
+
+  html[data-theme-type="dark"] .desk-root {
+    --bg: #0e1411;
+    --tile: #141c18;
+    --tile-subtle: #1b2520;
+    --ink: #e4ebe6;
+    --ink-soft: #a9b8af;
+    --ink-faint: #8c9e94;
+    --line: rgba(228, 235, 230, 0.12);
+    --line-hover: rgba(124, 196, 166, 0.5);
+    --accent: #7cc4a6;
+    --accent-soft: rgba(124, 196, 166, 0.13);
+    --warm: #d4a373;
+  }
+
+  .desk-root * {
+    -webkit-text-stroke: 0 !important;
+  }
+
+  /* Subtle dot-grid notebook surface */
+  .desk-grid-bg {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 24px 24px;
+    opacity: 0.85;
+  }
+
+  .desk-shell {
+    position: relative;
+    z-index: 1;
+    width: min(1180px, 100% - clamp(1.5rem, 4vw, 3.5rem));
+    margin-inline: auto;
+    padding-block: 1.5rem 2.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Topbar */
+  .desk-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.75rem 1.15rem;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--tile);
+  }
+
+  .desk-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: 0.08em;
+  }
+
+  .desk-status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .desk-brand-sub {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    margin-left: 0.25rem;
+  }
+
+  .desk-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 1.15rem;
+    font-size: 0.86rem;
+  }
+
+  .desk-nav a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 180ms ease;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .desk-nav a:hover {
+    color: var(--accent);
+  }
+
+  .desk-icon-link {
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--line);
+  }
+
+  /* Bento grid */
+  .desk-bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--tile);
+    padding: 1.35rem;
+    transition: border-color 200ms ease, background-color 200ms ease;
+  }
+
+  .tile-hero {
+    grid-column: span 7;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.15rem;
+    padding: 1.65rem;
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .hero-avatar {
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .hero-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: none !important;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 0.18rem 0.65rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+  }
+
+  .hero-handle {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+  }
+
+  html[data-theme-type="dark"] .mode-day,
+  html[data-theme-type="light"] .mode-night {
+    display: none !important;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(1.65rem, 2.7vw, 2.35rem);
+    font-weight: 700;
+    font-synthesis: none;
+    line-height: 1.32;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .hero-accent {
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    max-width: 34rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+  }
+
+  .desk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.35rem;
+    padding-inline: 1rem;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+
+  .desk-btn-solid {
+    background: var(--accent);
+    color: var(--tile);
+    border: 1px solid var(--accent);
+    font-weight: 700;
+  }
+
+  .desk-btn-solid:hover {
+    opacity: 0.9;
+  }
+
+  .desk-btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+
+  .desk-btn-ghost:hover {
+    border-color: var(--line-hover);
+    color: var(--accent);
+  }
+
+  /* Window tile */
+  .tile-window {
+    grid-column: span 5;
+    margin: 0;
+    padding: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .window-stage {
+    position: relative;
+    flex: 1;
+    min-height: 13rem;
+    aspect-ratio: 4 / 3;
+    border-radius: 11px;
+    overflow: hidden;
+    background: var(--tile-subtle);
+  }
+
+  .window-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: none !important;
+    transition: opacity 380ms ease;
+  }
+
+  .window-stage img.is-fading {
+    opacity: 0;
+  }
+
+  .window-controls {
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: 8px;
+    background: rgba(14, 20, 17, 0.58);
+    backdrop-filter: blur(6px);
+  }
+
+  .window-controls button {
+    display: grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #f4f7f5;
+    cursor: pointer;
+    transition: background-color 160ms ease;
+  }
+
+  .window-controls button:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .window-caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0.3rem 0.1rem;
+    font-size: 0.8rem;
+  }
+
+  .window-name {
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .window-year {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
+
+  /* Middle row */
+  .tile-posts {
+    grid-column: span 6;
+  }
+
+  .tile-making {
+    grid-column: span 4;
+  }
+
+  .tile-status {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .tile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .tile-head h2 {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .tile-head h2 svg {
+    color: var(--accent);
+  }
+
+  .tile-more {
+    font-size: 0.76rem;
+    color: var(--ink-faint);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .tile-more:hover {
+    color: var(--accent);
+  }
+
+  .post-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .post-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.62rem 0.4rem;
+    margin-inline: -0.4rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 160ms ease;
+  }
+
+  .post-row:hover {
+    background: var(--tile-subtle);
+  }
+
+  .cat-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .cat-dot.is-tech {
+    background: var(--accent);
+  }
+
+  .cat-dot.is-art {
+    background: var(--warm);
+  }
+
+  .post-row-title {
+    font-size: 0.88rem;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .post-row-cat {
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+
+  .post-row time {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+  }
+
+  .making-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .making-row {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.6rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .making-row:hover {
+    border-color: var(--line-hover);
+    background: var(--tile-subtle);
+  }
+
+  .making-idx {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+
+  .making-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .making-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .making-metric {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    color: var(--ink-faint);
+  }
+
+  .making-arrow {
+    color: var(--ink-faint);
+  }
+
+  /* Status tile */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+  }
+
+  .status-item {
+    display: flex;
+    flex-direction: column;
+    padding: 0.55rem 0.6rem;
+    border-radius: 10px;
+    background: var(--tile-subtle);
+  }
+
+  .status-wide {
+    grid-column: span 2;
+  }
+
+  .status-val {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .status-val.status-sm {
+    font-size: 0.92rem;
+  }
+
+  .status-lbl {
+    margin-top: 0.15rem;
+    font-size: 0.7rem;
+    color: var(--ink-faint);
+  }
+
+  .desk-theme-switch {
+    width: 100%;
+    height: 2.35rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+  }
+
+  .desk-theme-switch span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .desk-theme-switch:hover {
+    border-color: var(--line-hover);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Bottom interactive showcase tiles */
+  .tile-feature {
+    grid-column: span 6;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    text-decoration: none;
+    color: inherit;
+    padding: 1.5rem;
+  }
+
+  .tile-feature:hover {
+    border-color: var(--line-hover);
+  }
+
+  .feature-deco {
+    position: absolute;
+    right: -0.5rem;
+    bottom: -0.5rem;
+    width: 13rem;
+    color: var(--accent);
+    pointer-events: none;
+    transition: transform 320ms ease;
+  }
+
+  .tile-feature:hover .feature-deco {
+    transform: scale(1.05);
+  }
+
+  .feature-kicker {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+  }
+
+  .feature-title {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .feature-desc {
+    margin: 0;
+    max-width: 24rem;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+
+  .feature-cta {
+    margin-top: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Footer */
+  .desk-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.75rem 0.25rem 0;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+  }
+
+  .desk-footer-left,
+  .desk-footer-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .desk-footer a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .desk-footer a:hover {
+    color: var(--accent);
+  }
+
+  .desk-sep {
+    opacity: 0.35;
+  }
+
+  /* Lightbox */
+  .desk-lightbox {
+    position: fixed;
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 3rem 1.5rem;
+    border: none;
+    background: rgba(11, 15, 13, 0.94);
+    color: #e4ebe6;
+  }
+
+  .desk-lightbox[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .desk-lightbox-close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.5rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    border: 1px solid rgba(228, 235, 230, 0.25);
+    background: transparent;
+    color: #e4ebe6;
+    cursor: pointer;
+  }
+
+  .desk-lightbox figure {
+    margin: 0;
+    text-align: center;
+  }
+
+  .desk-lightbox img {
+    max-height: calc(100dvh - 10rem);
+    max-width: min(92vw, 1280px);
+    object-fit: contain;
+    margin: 0 auto 0.9rem;
+    background: none !important;
+  }
+
+  .desk-lightbox figcaption {
+    font-size: 0.88rem;
+    color: rgba(228, 235, 230, 0.8);
+  }
+
+  /* Responsive */
+  @media (max-width: 64rem) {
+    .tile-hero,
+    .tile-window,
+    .tile-posts,
+    .tile-making,
+    .tile-status,
+    .tile-feature {
+      grid-column: span 12;
+    }
+
+    .tile-status {
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .status-grid {
+      flex: 1;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .status-wide {
+      grid-column: span 1;
+    }
+
+    .desk-theme-switch {
+      width: auto;
+      padding-inline: 1rem;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .post-row-cat {
+      display: none;
+    }
+
+    .tile-status {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .desk-brand-sub {
+      display: none;
+    }
+  }
+</style>

@@ -1,12 +1,24 @@
 ---
 import { Icon } from "astro-icon/components";
 
-const { type, icon } = Astro.props;
+const { type = "info", icon } = Astro.props;
+
+const styles: Record<string, { box: string; icon: string }> = {
+  info: { box: "border-info/50 bg-info/10 text-base-content", icon: "text-info" },
+  success: { box: "border-success/50 bg-success/10 text-base-content", icon: "text-success" },
+  warning: { box: "border-warning/60 bg-warning/10 text-base-content", icon: "text-warning" },
+  error: { box: "border-error/60 bg-error/10 text-base-content", icon: "text-error" },
+};
+
+const tone = styles[type] ?? styles.info;
 ---
 
-<div role="alert" class={`alert alert-${type} not-prose`}>
+<div
+  role="alert"
+  class={`not-prose my-6 flex items-start gap-3 rounded-r-lg border border-base-content/10 border-l-2 px-4 py-3.5 text-sm leading-7 ${tone.box}`}
+>
   <slot name="icon">
-    <Icon name={icon} class="shrink-0 w-6 h-6" />
+    <Icon name={icon} class={`mt-1 h-4 w-4 shrink-0 ${tone.icon}`} />
   </slot>
-  <span><slot /></span>
+  <div class="min-w-0 flex-1 [&>p]:m-0"><slot /></div>
 </div>

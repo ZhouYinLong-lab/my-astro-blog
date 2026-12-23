@@ -3,184 +3,105 @@ import { Icon } from "astro-icon/components";
 import { SITE_MENU, SITE_TITLE } from "../config";
 import ThemeToggle from "./widgets/ThemeToggle.astro";
 
-// Get current path to determine active link
 const currentPath = Astro.url.pathname;
 
-// Type safely process SITE_MENU before rendering
-type SubMenuItem = {
-  id: string;
-  text: string;
-  href: string;
-  svg: string;
-  target?: string;
-};
+const navLinks = [
+  { href: "/blog/", label: "博客" },
+  { href: "/chores/making/", label: "造物录" },
+  { href: "/chores/garden/", label: "语义花园" },
+  { href: "/chores/map/", label: "足迹" },
+  { href: "/about/", label: "自序" },
+  { href: "/backyard/", label: "会客间" },
+];
 
-type MenuItem = {
-  id: string;
-  text: string;
-  href: string;
-  svg: string;
-  target?: string;
-  subItems?: SubMenuItem[];
-};
-
-// Ensure the menu is properly typed
-const typedMenu = SITE_MENU as MenuItem[];
+const isActive = (href: string) =>
+  href === "/" ? currentPath === "/" : currentPath.startsWith(href);
 ---
 
-<nav
-  class="navbar fixed px-2 w-full transform transition-transform delay-300 duration-500 ease-in-out text-center z-50 bg-base-100 shadow-lg md:hidden"
-  id="navbar"
-  data-nosnippet
->
-  <div class="navbar-start">
-    <label class="btn btn-circle btn-md bg-base-100 swap swap-rotate">
-      <span class="sr-only">Toggle menu</span>
-      <input type="checkbox" id="menu-toggle" />
-      <Icon name="lucide:menu" class="swap-off h-5 w-5" />
-      <Icon name="lucide:x" class="swap-on h-5 w-5" />
-    </label>
-  </div>
+<header id="navbar" data-nosnippet class="w-full">
+  <div class="mx-auto w-[min(1180px,calc(100%-clamp(1.5rem,4vw,3.5rem)))] pt-6">
+    <div class="relative flex items-center justify-between gap-4 rounded-[14px] border border-base-content/10 bg-base-100 px-4 py-3 sm:px-5">
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="btn btn-circle btn-sm btn-ghost swap swap-rotate md:hidden" aria-label="切换菜单">
+          <span class="sr-only">Toggle menu</span>
+          <input type="checkbox" id="menu-toggle" />
+          <Icon name="lucide:menu" class="swap-off h-4 w-4" />
+          <Icon name="lucide:x" class="swap-on h-4 w-4" />
+        </label>
 
-  <div class="navbar-center">
-    <a class="btn btn-ghost text-xl hover:scale-105 transition-transform duration-300" href="/">
-      {SITE_TITLE}
-    </a>
-  </div>
+        <a href="/" class="inline-flex items-center gap-2 text-base-content no-underline">
+          <span class="h-2 w-2 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklab,oklch(var(--p))_15%,transparent)]" aria-hidden="true"></span>
+          <span class="text-[0.98rem] font-semibold tracking-[0.08em]">{SITE_TITLE}</span>
+          <span class="hidden sm:inline font-mono text-[0.68rem] tracking-[0.14em] text-base-content/45 ml-1">HANLIU.BIYUAN</span>
+        </a>
+      </div>
 
-  <div class="navbar-end">
-    <ThemeToggle className="navbar-theme" />
-  </div>
+      <nav class="hidden md:flex items-center gap-5 text-[0.86rem]" aria-label="主导航">
+        {navLinks.map((item) => (
+          <a
+            href={item.href}
+            class:list={[
+              "transition-colors no-underline",
+              isActive(item.href)
+                ? "text-primary font-semibold"
+                : "text-base-content/70 hover:text-primary",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))}
+        <span class="h-4 w-px bg-base-content/10" aria-hidden="true"></span>
+        <a
+          href="/blog/search/"
+          title="搜索文章"
+          aria-label="搜索文章"
+          class="text-base-content/70 transition-colors hover:text-primary inline-flex items-center"
+        >
+          <Icon name="lucide:search" class="h-4 w-4" />
+        </a>
+        <ThemeToggle className="navbar-theme !btn-xs !h-7 !w-7 !min-h-0 !border-none !bg-transparent !shadow-none text-base-content/70 hover:!text-primary hover:!bg-base-200" />
+      </nav>
 
-  <div
-    id="header-menu"
-    class="absolute top-full left-0 w-full transform -translate-x-full transition-transform duration-300 ease-in-out bg-base-100 shadow-lg"
-  >
-    <ul class="menu bg-transparent w-full p-2">
-      {
-        typedMenu.map((item) => (
-          <li class="w-full relative group">
-            {item.subItems ? (
-              <details open={currentPath.startsWith(item.href)}>
-                <summary class="flex items-center text-lg font-bold p-3 hover:bg-base-200 rounded-lg">
-                  <Icon name={item.svg} class="w-5 h-5 mr-2" />
-                  <span>{item.text}</span>
-                </summary>
-                <ul class="pl-4">
-                  {item.subItems.map((subItem) => (
-                    <li>
-                      <a
-                        class:list={[
-                          "flex items-center p-2 hover:bg-base-200 rounded-lg",
-                          currentPath === subItem.href && "bg-base-200",
-                        ]}
-                        href={subItem.href}
-                        target={subItem.target || "_self"}
-                      >
-                        <Icon name={subItem.svg} class="w-4 h-4 mr-2" />
-                        <span>{subItem.text}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : (
+      <div class="flex items-center gap-1 md:hidden">
+        <a href="/blog/search/" aria-label="搜索文章" class="btn btn-circle btn-sm btn-ghost text-base-content/70">
+          <Icon name="lucide:search" class="h-4 w-4" />
+        </a>
+        <ThemeToggle className="navbar-theme !btn-sm !border-none !bg-transparent !shadow-none text-base-content/70" />
+      </div>
+
+      <div
+        id="header-menu"
+        class="hidden md:hidden absolute top-[calc(100%+0.5rem)] left-0 right-0 z-50 rounded-[14px] border border-base-content/10 bg-base-100 p-2"
+      >
+        <ul class="menu w-full p-0">
+          {SITE_MENU.map((item: any) => (
+            <li>
               <a
-                class:list={[
-                  "flex items-center text-lg font-bold p-3 hover:bg-base-200 rounded-lg",
-                  currentPath === item.href && "bg-base-200",
-                ]}
                 href={item.href}
-                target={item.target || "_self"}
+                class:list={[
+                  "rounded-lg text-sm",
+                  isActive(item.href) ? "bg-primary/10 text-primary font-semibold" : "text-base-content/80",
+                ]}
               >
-                <Icon name={item.svg} class="w-5 h-5 mr-2" />
-                <span>{item.text}</span>
+                {item.text}
               </a>
-            )}
-          </li>
-        ))
-      }
-    </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   </div>
-</nav>
+</header>
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    let lastScrollY = window.scrollY;
-    const navbar = document.getElementById("navbar");
     const headerMenu = document.getElementById("header-menu");
     const menuToggle = document.getElementById("menu-toggle") as HTMLInputElement | null;
-
-    if (!navbar || !headerMenu || !menuToggle) return;
-
-    // Toggle menu visibility
+    if (!headerMenu || !menuToggle) return;
+    menuToggle.checked = false;
+    headerMenu.classList.add("hidden");
     menuToggle.addEventListener("change", () => {
-      if (menuToggle.checked) {
-        headerMenu.classList.remove("-translate-x-full");
-        headerMenu.classList.add("translate-x-0");
-      } else {
-        headerMenu.classList.add("-translate-x-full");
-        headerMenu.classList.remove("translate-x-0");
-      }
-    });
-
-    function handleScroll() {
-      if (!navbar || !headerMenu || !menuToggle) return;
-
-      if (window.scrollY > lastScrollY && window.scrollY > 50) {
-        navbar.classList.add("-translate-y-full", "duration-500");
-        navbar.classList.remove("translate-y-0");
-
-        // Close menu when hiding navbar
-        if (menuToggle.checked) {
-          menuToggle.checked = false;
-          headerMenu.classList.add("-translate-x-full");
-          headerMenu.classList.remove("translate-x-0");
-        }
-      } else if (window.scrollY < lastScrollY) {
-        navbar.classList.remove("-translate-y-full");
-        navbar.classList.add("translate-y-0", "duration-300");
-      }
-
-      lastScrollY = window.scrollY;
-    }
-
-    // Throttle scroll event for better performance
-    let ticking = false;
-    window.addEventListener("scroll", () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          handleScroll();
-          ticking = false;
-        });
-        ticking = true;
-      }
-    });
-
-    // Close menu when clicking outside
-    document.addEventListener("click", (event) => {
-      if (!navbar || !headerMenu || !menuToggle) return;
-
-      const target = event.target as Node;
-      if (!navbar.contains(target) && headerMenu.classList.contains("translate-x-0")) {
-        menuToggle.checked = false;
-        headerMenu.classList.add("-translate-x-full");
-        headerMenu.classList.remove("translate-x-0");
-      }
-    });
-
-    // Close menu when clicking menu items
-    const menuItems = document.querySelectorAll("#header-menu a");
-    menuItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        if (!headerMenu || !menuToggle) return;
-
-        if (menuToggle.checked) {
-          menuToggle.checked = false;
-          headerMenu.classList.add("-translate-x-full");
-          headerMenu.classList.remove("translate-x-0");
-        }
-      });
+      headerMenu.classList.toggle("hidden", !menuToggle.checked);
     });
   });
 </script>

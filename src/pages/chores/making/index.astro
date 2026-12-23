@@ -1,5 +1,6 @@
 ---
 import ProductCard from "@/components/ProductCard.astro";
+import MainCard from "@/components/MainCard.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
 import { postThumbUrl } from "@/utils/thumbUrl";
@@ -24,12 +25,10 @@ const products = [
   title="造物录"
   description="项目与实验。"
 >
-  <section class="rounded-2xl border border-base-300 bg-base-100/85 p-4 shadow-lg sm:p-6" aria-labelledby="making-title">
-    <div class="mb-6 flex items-end justify-between gap-4 border-b border-base-300 pb-5">
-      <h1 id="making-title" class="text-3xl font-black tracking-tight sm:text-4xl">造物录</h1>
-      <span class="font-mono text-xs uppercase tracking-[0.18em] text-base-content/45">{products.length} projects</span>
-    </div>
-
+  <MainCard
+    title="造物录"
+    description={`收录 ${products.length} 个项目、工具与实验记录。`}
+  >
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {products.map(({ post, kind }, index) => {
         const project = post.data.project;
@@ -52,5 +51,5 @@ const products = [
         );
       })}
     </div>
-  </section>
+  </MainCard>
 </BaseLayout>

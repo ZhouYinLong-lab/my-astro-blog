@@ -1,6 +1,8 @@
 /* LXGW WenKai Bold v1.250, matching lxgw-wenkai-webfont. Regenerate with
    pyftsubset LXGWWenKai-Bold.ttf --text-file=scripts/wenkai-core.txt --flavor=woff2 --output-file=src/styles/wenkai-core.woff2
    Source: https://github.com/lxgw/LxgwWenKai/releases/tag/v1.250 */
+@import "lxgw-wenkai-webfont/lxgwwenkai-bold.css";
+
 @font-face {
   font-family: "WenKai Core";
   /* Ship the common glyphs in the shared CSS, before the first layout. */

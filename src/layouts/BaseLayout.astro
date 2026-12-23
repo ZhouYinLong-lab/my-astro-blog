@@ -101,46 +101,36 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
     {/* 👇 只有在文章页才会渲染这个进度条 */}
     {displayProgress && <ReadingProgress />}
 
-    {!useGallery && (resolvedBgImageDark || bgImageLight) && (
-      <div class="fixed inset-0 z-[-10] pointer-events-none transform-gpu">
-        {resolvedBgImageDark && (
-          <div
-            class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000 site-background-dark"
-            style={`background-image: url('${resolvedBgImageDark}');`}
-          ></div>
-        )}
-        {bgImageLight && (
-          <div
-            class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000 site-background-light"
-            style={`background-image: url('${bgImageLight}');`}
-          ></div>
-        )}
-        <div class="absolute inset-0 bg-base-300/30 backdrop-blur-[4px]"></div>
-      </div>
+    {!immersive && (
+      <div
+        class="fixed inset-0 z-[-10] pointer-events-none"
+        style="background-image: radial-gradient(color-mix(in oklab, oklch(var(--bc)) 11%, transparent) 1px, transparent 1px); background-size: 24px 24px; opacity: 0.85;"
+        aria-hidden="true"
+      ></div>
     )}
 
     {!hideNavigation && <Navbar />}
 
-    {/* 这里动态绑定了动画类型 animate-cinematic 或是 animate-fade-up */}
     {immersive ? (
-      <div class={`w-full flex-grow animate-${animateType}`}>
+      <div class="w-full flex-grow">
         <slot name="fullscreen" />
       </div>
     ) : (
-      <div class={`max-w-6xl mx-auto w-full flex-grow animate-${animateType}`}>
-        <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4 p-4 h-full">
-          <main
-            class="col-span-1 min-w-0 md:col-span-4 lg:col-span-3 bg-transparent order-1 md:order-2 mt-16 md:mt-0 flex flex-col gap-4"
-          >
-            <div class="flex-grow flex flex-col gap-4">
+      <div class="mx-auto w-[min(1180px,calc(100%-clamp(1.5rem,4vw,3.5rem)))] flex-grow pt-4 pb-6">
+        {showTOC && headings.length > 0 ? (
+          <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-4 items-start">
+            <main class="min-w-0 flex flex-col gap-4">
               <slot />
-            </div>
+            </main>
+            <aside class="hidden lg:block sticky top-5 min-w-0">
+              <Sidebar headings={headings} showTOC={true} />
+            </aside>
+          </div>
+        ) : (
+          <main class="min-w-0 flex flex-col gap-4">
+            <slot />
           </main>
-          <aside class="col-span-1 bg-transparent order-2 md:order-1 md:top-4">
-            <Sidebar headings={headings} showTOC={showTOC} />
-            <slot name="sidebar" />
-          </aside>
-        </div>
+        )}
       </div>
     )}
 
