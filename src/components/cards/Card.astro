@@ -4,6 +4,6 @@ import type { CardProps } from "@interfaces/data";
 const { class: className = "" } = Astro.props as CardProps;
 ---
 
-<div class={`bg-base-100 rounded-xl shadow-lg w-full ${className}`}>
+<div class={`bg-base-100/90 backdrop-blur-md border border-base-content/10 rounded-xl shadow-[0_6px_28px_rgba(0,0,0,0.06)] w-full ${className}`}>
   <slot />
 </div>

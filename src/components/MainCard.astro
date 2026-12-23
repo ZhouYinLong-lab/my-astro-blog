@@ -1,6 +1,5 @@
 ---
 import { Image } from "astro:assets";
-import { t } from "@config";
 import type { PostData } from "@interfaces/data";
 import { Icon } from "astro-icon/components";
 import Card from "@/components/cards/Card.astro";
@@ -16,41 +15,36 @@ export interface MainCardProps extends PostData {
   headerImageLight?: string;
   headerImageDark?: string;
   extraClasses?: string;
-  link?: string; // 👉 接收我们自定义的 link 字段
+  link?: string;
 }
 
 const {
   title,
   description,
   image,
-  infoIcon = "lucide:help-circle",
-  helpText = t("label.learnMore"),
   textOverlay,
-  textOverlayClass = "",
-  showTextBackground = true,
   headerClass = "",
   headerImage,
   headerImageLight,
   headerImageDark,
   extraClasses = "",
-  link, // 👉 提取 link 字段
+  link,
 } = Astro.props as MainCardProps;
 
-const accessibleHelpText = `${helpText}: ${title}`;
 const resolvedHeaderImageDark = headerImageDark ?? headerImage;
 const hasThemeHeader = Boolean(resolvedHeaderImageDark && headerImageLight);
+const hasBody = Astro.slots.has("default");
 ---
 
 <Card class={`min-w-0 w-full overflow-hidden ${extraClasses}`}>
   {
     image ? (
-      <div class="relative group">
-        {/* 👉 核心修改：如果有 link,就把图片变成带悬浮特效的超链接 */}
+      <div class="group">
         {link ? (
-          <a 
-            href={link} 
+          <a
+            href={link}
             target="_blank"
-            class="block aspect-video w-full overflow-hidden relative cursor-pointer"
+            class="block aspect-[16/9] w-full overflow-hidden relative cursor-pointer"
           >
             <Image
               src={image}
@@ -59,15 +53,14 @@ const hasThemeHeader = Boolean(resolvedHeaderImageDark && headerImageLight);
               height={630}
               format="webp"
               loading="eager"
-              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
-            {/* 悬浮黑色半透明遮罩与跳转图标 */}
-            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center">
-              <Icon name="lucide:external-link" class="w-16 h-16 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-50 group-hover:scale-100 drop-shadow-lg" />
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-300 flex items-center justify-center">
+              <Icon name="lucide:external-link" class="w-10 h-10 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
           </a>
         ) : (
-          <div class="aspect-video w-full overflow-hidden">
+          <div class="aspect-[16/9] w-full overflow-hidden bg-base-200">
             <Image
               src={image}
               alt={title}
@@ -80,100 +73,47 @@ const hasThemeHeader = Boolean(resolvedHeaderImageDark && headerImageLight);
           </div>
         )}
 
-        <div class="absolute bottom-4 left-4 right-4 lg:bottom-6 lg:left-6 lg:right-6 flex items-end justify-between gap-4 pointer-events-none">
-          <div class="inline-block bg-black/60 backdrop-blur-md px-4 py-2 rounded-xl border border-white/40 shadow-lg pointer-events-auto">
-            <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold text-white">{title}</h1>
-          </div>
-
+        <header class={`px-5 pt-6 pb-5 sm:px-7 sm:pt-7 sm:pb-5 ${hasBody ? "border-b border-base-content/10" : ""}`}>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-wide text-base-content leading-snug">{title}</h1>
           {description && (
-            <div class="flex-shrink-0 pointer-events-auto">
-              <div class="dropdown dropdown-top dropdown-end dropdown-hover">
-                <label
-                  tabindex="0"
-                  aria-label={accessibleHelpText}
-                  class="group btn btn-sm px-2 bg-black/60 backdrop-blur-md hover:bg-black/80 border border-white/40 text-white shadow-lg rounded-full flex items-center gap-0 transition-all duration-300 ease-in-out"
-                >
-                  <Icon name={infoIcon} class="w-4 h-4 flex-shrink-0" />
-                  <span class="w-0 overflow-hidden group-hover:w-20 transition-all duration-300 text-xs whitespace-nowrap">
-                    {helpText}
-                  </span>
-                </label>
-                <div
-                  tabindex="0"
-                  class="dropdown-content z-[1] card w-64 sm:w-80 p-2 shadow-lg bg-black/70 backdrop-blur-md text-white border border-white/20 mb-4"
-                  data-state="closed"
-                >
-                  <div class="card-body p-3">
-                    <p class="text-sm">{description}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="mt-2.5 text-sm sm:text-base leading-7 text-base-content/65 max-w-3xl">{description}</p>
           )}
-        </div>
+        </header>
       </div>
     ) : textOverlay ? (
-      <div class="relative group">
-        <div class={`relative aspect-video w-full overflow-hidden bg-gradient-to-br from-base-300 to-base-100 ${headerClass}`}>
+      <div>
+        <div class={`relative aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden bg-base-200 ${headerClass}`}>
           {resolvedHeaderImageDark && (
             <div
               class={`absolute inset-0 bg-cover bg-center ${hasThemeHeader ? "theme-image-dark" : ""}`}
-              style={`background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.48)), url('${resolvedHeaderImageDark}');`}
+              style={`background-image: linear-gradient(180deg, rgba(16, 20, 18, 0.08), rgba(16, 20, 18, 0.36)), url('${resolvedHeaderImageDark}');`}
             ></div>
           )}
           {headerImageLight && (
             <div
               class={`absolute inset-0 bg-cover bg-center ${hasThemeHeader ? "theme-image-light" : ""}`}
-              style={`background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.2)), url('${headerImageLight}');`}
+              style={`background-image: linear-gradient(180deg, rgba(250, 247, 240, 0.04), rgba(250, 247, 240, 0.2)), url('${headerImageLight}');`}
             ></div>
           )}
-          {showTextBackground && textOverlay && (
-            <div class="absolute inset-0 w-full h-full error-animation-container">
-              <div data-nosnippet class={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-bold text-primary opacity-20 ${textOverlayClass || "text-7xl sm:text-9xl md:text-[12rem]"}`}>
-                {textOverlay}
-              </div>
-            </div>
+        </div>
+        <header class={`px-5 pt-6 pb-5 sm:px-7 sm:pt-7 sm:pb-5 ${hasBody ? "border-b border-base-content/10" : ""}`}>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-wide text-base-content leading-snug">{title}</h1>
+          {description && (
+            <p class="mt-2.5 text-sm sm:text-base leading-7 text-base-content/65 max-w-3xl">{description}</p>
           )}
-        </div>
-        <div class="absolute bottom-4 left-4 right-4 lg:bottom-6 lg:left-6 lg:right-6 flex items-end justify-between gap-4">
-          <div class="inline-block bg-black/60 backdrop-blur-md px-4 py-2 rounded-xl border border-white/40 shadow-lg">
-            <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold text-white">{title}</h1>
-          </div>
-        </div>
+        </header>
       </div>
     ) : (
-      <div class="pt-6 px-6">
-        <h1 class="text-xl sm:text-2xl lg:text-4xl font-bold">{title}</h1>
-        {description && <p class="mt-2 text-sm text-base-content/80">{description}</p>}
-      </div>
+      <header class={`pt-6 px-5 pb-5 sm:px-7 ${hasBody ? "border-b border-base-content/10" : ""}`}>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-wide text-base-content leading-snug">{title}</h1>
+        {description && <p class="mt-2.5 text-sm sm:text-base leading-7 text-base-content/65">{description}</p>}
+      </header>
     )
   }
 
-  <div class="p-4 sm:p-6 relative z-10 bg-base-100">
-    <slot />
-  </div>
+  {hasBody && (
+    <div class="p-5 sm:p-7 relative z-10">
+      <slot />
+    </div>
+  )}
 </Card>
-
-<script>
-  document.addEventListener("astro:page-load", () => {
-    const infoButtons = document.querySelectorAll(".dropdown label");
-    const dropdownContents = document.querySelectorAll(".dropdown-content");
-
-    infoButtons.forEach((button, index) => {
-      button.addEventListener("click", () => {
-        const content = dropdownContents[index];
-        const currentState = content.getAttribute("data-state");
-
-        if (currentState === "closed") {
-          content.setAttribute("data-state", "open");
-          content.classList.add("scale-100", "opacity-100");
-          content.classList.remove("scale-90", "opacity-0");
-        } else {
-          content.setAttribute("data-state", "closed");
-          content.classList.add("scale-90", "opacity-0");
-          content.classList.remove("scale-100", "opacity-100");
-        }
-      });
-    });
-  });
-</script>

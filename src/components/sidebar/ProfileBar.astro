@@ -3,93 +3,159 @@ import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 import {
   SITE_MENU,
+  SITE_TITLE,
   USER_AVATAR,
+  USER_NAME,
   USER_SIDEBAR_SOCIAL_ICONS,
 } from "../../config";
 import Card from "../cards/Card.astro";
+import ThemeToggle from "../widgets/ThemeToggle.astro";
 
-// Get current path to determine active link
 const currentPath = Astro.url.pathname;
+
+type SubMenuItem = {
+  id: string;
+  text: string;
+  href: string;
+  svg: string;
+  target?: string;
+};
+
+type MenuItem = {
+  id: string;
+  text: string;
+  href: string;
+  svg: string;
+  target?: string;
+  subItems?: SubMenuItem[];
+};
+
+const typedMenu = SITE_MENU as MenuItem[];
+const isActive = (href: string) =>
+  href === "/" ? currentPath === "/" : currentPath.startsWith(href);
 ---
 
-<Card>
-  <div class="relative p-4 flex flex-col">
-    <div class="p-2 flex justify-center">
-      <Image
-        class="mask mask-circle"
-        format="webp"
-        width={250}
-        height={250}
-        src={USER_AVATAR}
-        alt="Site owner profile avatar"
-        loading="lazy"
-      />
-    </div>
-    <ul class="menu bg-transparent w-full m-0 p-0 hidden md:flex flex-col items-center lg:items-start" data-nosnippet>
-      {
-        SITE_MENU.map((item) => (
-          <li class="w-full relative group">
-            {item.subItems ? (
-              <details class="menu-item w-full" data-submenu-id={item.id} open={currentPath.startsWith(item.href)}>
-                <summary class="justify-center lg:justify-start items-center text-center text-xl md:text-3xl lg:text-xl font-bold p-4 hover:bg-base-200 rounded-lg">
-                  <Icon name={item.svg} />
-                  <span class="hidden lg:inline ml-2">{item.text}</span>
-                </summary>
-                <ul class="rounded-lg">
-                  {item.subItems.map((subItem) => (
-                    <li class="relative">
-                      <a
-                        tabindex="0"
-                        class="menu-item text-base md:text-2xl lg:text-base font-bold p-2 hover:bg-base-200 rounded-lg"
-                        id={`header-${subItem.id}`}
-                        href={subItem.href}
-                        target={subItem.target || "_self"}
-                        aria-label={subItem.text}
-                      >
-                        <Icon name={subItem.svg} />
-                        <span class="hidden lg:inline ml-2">{subItem.text}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : (
-              <a
-                tabindex="0"
-                class="flex justify-center lg:justify-start items-center text-center text-xl md:text-3xl lg:text-xl font-bold p-4 hover:bg-base-200 rounded-lg"
-                id={item.id}
-                href={item.href}
-                target={item.target || "_self"}
-                aria-label={item.text}
-              >
-                <Icon name={item.svg} />
-                <span class="hidden lg:inline ml-2">{item.text}</span>
-              </a>
-            )}
-          </li>
-        ))
-      }
-    </ul>
-
-    <!-- Social Icons -->
-    <div class="mt-4 pt-3 border-t border-base-content/20">
-      <div class="grid grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-2 justify-items-center">
-        {
-          USER_SIDEBAR_SOCIAL_ICONS.map((icon) => (
-            <div class="tooltip tooltip-bottom" data-tip={icon.title}>
-              <a
-                tabindex="0"
-                href={icon.href}
-                aria-label={icon.ariaLabel}
-                target="_blank"
-                class="btn btn-circle btn-ghost"
-              >
-                <Icon name={icon.svg} class="text-xl" />
-              </a>
-            </div>
-          ))
-        }
+<Card class="overflow-hidden">
+  <div class="p-5 flex flex-col">
+    <!-- Owner header: square-rounded portrait + compact title -->
+    <a href="/about/" class="group flex flex-col items-center text-center">
+      <div class="w-28 h-28 overflow-hidden rounded-2xl border border-base-content/10 bg-base-200">
+        <Image
+          class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          format="webp"
+          width={256}
+          height={256}
+          src={USER_AVATAR}
+          alt={`${USER_NAME} 头像`}
+          loading="eager"
+        />
       </div>
+      <span class="mt-3.5 text-lg font-bold tracking-[0.14em] text-base-content group-hover:text-primary transition-colors">
+        {SITE_TITLE}
+      </span>
+      <span class="mt-1 text-xs text-base-content/55">{USER_NAME}</span>
+    </a>
+
+    <!-- Signature vertical menu (desktop) -->
+    <nav class="mt-5 hidden md:flex flex-col gap-0.5 border-t border-base-content/10 pt-4" aria-label="主导航" data-nosnippet>
+      {typedMenu.map((item) =>
+        item.subItems ? (
+          <details class="group/sub w-full" open={currentPath.startsWith(item.href)}>
+            <summary
+              class:list={[
+                "flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors",
+                isActive(item.href)
+                  ? "bg-primary/10 text-primary font-bold"
+                  : "text-base-content/75 hover:bg-base-content/5 hover:text-base-content",
+              ]}
+            >
+              <span class="flex items-center gap-2.5">
+                <span
+                  class:list={[
+                    "h-3.5 w-[2px] rounded-full transition-opacity",
+                    isActive(item.href) ? "bg-primary opacity-100" : "opacity-0",
+                  ]}
+                  aria-hidden="true"
+                ></span>
+                <Icon name={item.svg} class="h-4 w-4 opacity-80" />
+                <span>{item.text}</span>
+              </span>
+              <Icon name="lucide:chevron-down" class="h-3.5 w-3.5 opacity-55 transition-transform group-open/sub:rotate-180" />
+            </summary>
+            <div class="mt-0.5 ml-6 flex flex-col gap-0.5 border-l border-base-content/10 pl-3">
+              {item.subItems.map((subItem) => (
+                <a
+                  href={subItem.href}
+                  target={subItem.target || "_self"}
+                  class:list={[
+                    "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+                    currentPath.startsWith(subItem.href)
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "text-base-content/65 hover:bg-base-content/5 hover:text-base-content",
+                  ]}
+                >
+                  <Icon name={subItem.svg} class="h-3.5 w-3.5 opacity-75" />
+                  <span>{subItem.text}</span>
+                </a>
+              ))}
+            </div>
+          </details>
+        ) : (
+          <a
+            href={item.href}
+            target={item.target || "_self"}
+            class:list={[
+              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
+              isActive(item.href)
+                ? "bg-primary/10 text-primary font-bold"
+                : "text-base-content/75 hover:bg-base-content/5 hover:text-base-content",
+            ]}
+          >
+            <span
+              class:list={[
+                "h-3.5 w-[2px] rounded-full transition-opacity",
+                isActive(item.href) ? "bg-primary opacity-100" : "opacity-0",
+              ]}
+              aria-hidden="true"
+            ></span>
+            <Icon name={item.svg} class="h-4 w-4 opacity-80" />
+            <span>{item.text}</span>
+          </a>
+        ),
+      )}
+    </nav>
+
+    <!-- Compact utility row: Search, Tags, Categories, Archives, Theme Toggle -->
+    <div class="mt-4 flex items-center justify-between gap-1 border-t border-base-content/10 pt-3.5">
+      <a href="/blog/search" title="搜索" aria-label="搜索文章" class="btn btn-circle btn-sm btn-ghost text-base-content/70 hover:bg-primary/10 hover:text-primary">
+        <Icon name="lucide:search" class="h-4 w-4" />
+      </a>
+      <a href="/blog/categories" title="分类" aria-label="全部分类" class="btn btn-circle btn-sm btn-ghost text-base-content/70 hover:bg-primary/10 hover:text-primary">
+        <Icon name="lucide:folder" class="h-4 w-4" />
+      </a>
+      <a href="/blog/tags" title="标签" aria-label="全部标签" class="btn btn-circle btn-sm btn-ghost text-base-content/70 hover:bg-primary/10 hover:text-primary">
+        <Icon name="lucide:tag" class="h-4 w-4" />
+      </a>
+      <a href="/blog/archives" title="归档" aria-label="文章归档" class="btn btn-circle btn-sm btn-ghost text-base-content/70 hover:bg-primary/10 hover:text-primary">
+        <Icon name="lucide:archive" class="h-4 w-4" />
+      </a>
+      <ThemeToggle className="sidebar-theme !btn-sm !border-none !bg-transparent !shadow-none text-base-content/70 hover:!bg-primary/10 hover:!text-primary" />
+    </div>
+
+    <!-- Social icons -->
+    <div class="mt-2.5 flex items-center justify-center gap-1.5 border-t border-base-content/10 pt-3">
+      {USER_SIDEBAR_SOCIAL_ICONS.map((icon) => (
+        <a
+          href={icon.href}
+          aria-label={icon.ariaLabel}
+          title={icon.title}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-circle btn-xs btn-ghost text-base-content/60 hover:bg-primary/10 hover:text-primary"
+        >
+          <Icon name={icon.svg} class="h-3.5 w-3.5" />
+        </a>
+      ))}
     </div>
   </div>
 </Card>

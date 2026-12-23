@@ -1,7 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
-import { Icon } from "astro-icon/components";
 
 const allPosts = await getCollection(
   "blog",
@@ -37,34 +36,34 @@ const analyticsEnabled = Boolean(
 ---
 
 {shouldShow && (
-  <div class="card bg-base-100 shadow-sm border border-base-200 p-5 mt-4">
-    <h2 class="text-lg font-bold mb-4 flex items-center gap-2 text-base-content">
-      <Icon name="lucide:line-chart" class="w-5 h-5 text-primary" />
+  <div class="rounded-xl border border-base-content/10 bg-base-100/90 backdrop-blur-md p-5">
+    <h2 class="mb-4 flex items-center gap-2.5 text-sm font-bold tracking-wide text-base-content">
+      <span class="h-3.5 w-[2px] rounded-full bg-primary" aria-hidden="true"></span>
       <span>网站信息</span>
     </h2>
 
     <div class="flex flex-col gap-3 text-sm">
       <div class="flex justify-between items-center">
-        <span class="text-base-content/80">文章数目</span>
-        <span class="font-mono text-base-content font-bold">{articleCount}</span>
+        <span class="text-base-content/65">文章数目</span>
+        <span class="font-mono text-base-content font-semibold">{articleCount}</span>
       </div>
 
       {analyticsEnabled && (
         <>
           <div class="hidden justify-between items-center" data-analytics-row="uv">
-            <span class="text-base-content/80">本站访客数</span>
+            <span class="text-base-content/65">本站访客数</span>
             <span class="font-mono text-base-content" id="site-uv"></span>
           </div>
 
           <div class="hidden justify-between items-center" data-analytics-row="pv">
-            <span class="text-base-content/80">本站总浏览量</span>
+            <span class="text-base-content/65">本站总浏览量</span>
             <span class="font-mono text-base-content" id="site-pv"></span>
           </div>
         </>
       )}
 
       <div class="flex justify-between items-center">
-        <span class="text-base-content/80">最后更新</span>
+        <span class="text-base-content/65">最后更新</span>
         <span class="font-mono text-base-content">{lastUpdateStr}</span>
       </div>
     </div>

@@ -66,7 +66,7 @@ const entries = [
             </p>
           </div>
 
-          <aside class="rounded-2xl border border-primary/25 bg-primary/5 p-5" aria-label="页面定位">
+          <aside class="rounded-xl border border-base-content/10 bg-base-200/40 p-5" aria-label="页面定位">
             <p class="font-mono text-xs uppercase tracking-[0.22em] text-primary">A small reminder</p>
             <p class="mt-3 text-sm leading-6 text-base-content/65">
               这是一个索引，不是另一张首页。需要找什么，沿着桌面上的入口走进去即可。
@@ -90,27 +90,27 @@ const entries = [
           {entries.map((entry, index) => (
             <a
               href={entry.href}
-              class="group rounded-2xl border border-base-300 bg-base-200 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl"
+              class="group rounded-xl border border-base-content/10 bg-base-200/40 p-6 transition-colors duration-200 hover:border-primary/40 hover:bg-base-200/70"
             >
               <div class="flex items-start justify-between gap-4">
-                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-base-100 text-primary shadow-sm transition-colors group-hover:bg-primary group-hover:text-primary-content">
+                <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-base-100/80 border border-base-content/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-content">
                   <Icon name={entry.icon} class="h-5 w-5" />
                 </div>
                 <span class="font-mono text-xs text-base-content/35">0{index + 1}</span>
               </div>
-              <p class="mt-7 font-mono text-[0.68rem] uppercase tracking-[0.2em] text-base-content/40">{entry.eyebrow}</p>
-              <h3 class="mt-2 text-xl font-bold">{entry.title}</h3>
-              <p class="mt-2 min-h-12 text-sm leading-6 text-base-content/60">{entry.description}</p>
-              <span class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary">
+              <p class="mt-6 font-mono text-[0.68rem] uppercase tracking-[0.2em] text-base-content/40">{entry.eyebrow}</p>
+              <h3 class="mt-2 text-lg font-bold">{entry.title}</h3>
+              <p class="mt-2 min-h-12 text-sm leading-6 text-base-content/65">{entry.description}</p>
+              <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
                 {entry.action}
-                <Icon name="lucide:arrow-up-right" class="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                <Icon name="lucide:arrow-up-right" class="h-4 w-4" />
               </span>
             </a>
           ))}
         </div>
       </section>
 
-      <section class="flex flex-col gap-5 rounded-2xl border border-base-300 bg-base-200/60 px-6 py-7 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="chores-contact">
+      <section class="flex flex-col gap-5 rounded-xl border border-base-content/10 bg-base-200/35 px-6 py-7 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="chores-contact">
         <div>
           <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Another room</p>
           <h2 id="chores-contact" class="mt-2 text-xl font-bold">需要交流？去会客间</h2>

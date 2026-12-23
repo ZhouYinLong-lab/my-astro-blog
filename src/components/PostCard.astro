@@ -27,7 +27,7 @@ const displayImage = image || cover;
 
 <Card class="overflow-hidden post-card">
   <div class="flex flex-col md:flex-row">
-    <div class="flex-1 p-6 overflow-hidden bg-base-100 md:order-1 order-2 flex flex-col justify-between post-content">
+    <div class="flex-1 p-6 overflow-hidden md:order-1 order-2 flex flex-col justify-between post-content">
       <div>
         <PostInfo pubDate={displayDate} badge={badge} word={word} time={time} />
         <Heading url={url} title={title}>{title}</Heading>
@@ -39,10 +39,10 @@ const displayImage = image || cover;
     {
       displayImage && (
         <a href={url} class="relative md:w-1/3 aspect-video md:aspect-auto overflow-hidden md:order-2 order-1 group post-img">
-          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/60 z-10 transition-all duration-300 flex items-center justify-center">
+          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 z-10 transition-colors duration-300 flex items-center justify-center">
             <Icon
               name="lucide:arrow-right"
-              class="w-12 h-12 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 transform group-hover:translate-x-2"
+              class="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             />
           </div>
           <img
@@ -50,7 +50,7 @@ const displayImage = image || cover;
             alt={title}
             loading="lazy"
             decoding="async"
-            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </a>
       )

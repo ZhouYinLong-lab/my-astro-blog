@@ -35,8 +35,7 @@ allPosts.forEach((post: CollectionEntry<"blog">) => {
 <BaseLayout title="步履不停 - 月度脉动">
   <MainCard title="步履不停" description="在数字时间的切片中，检索每一次思想的火花。">
     
-    <div class="card bg-base-100/40 backdrop-blur-xl border border-base-200/60 shadow-xl p-6 md:p-10 mt-6 relative overflow-hidden">
-      <div class="absolute -top-20 -right-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="rounded-xl border border-base-content/10 bg-base-200/35 p-6 md:p-8 mt-4 relative overflow-hidden">
 
       <div class="flex items-center justify-between mb-8">
         <h3 class="text-xl font-bold flex items-center gap-3">
@@ -134,21 +133,18 @@ allPosts.forEach((post: CollectionEntry<"blog">) => {
         const level = getLevel(count);
 
         const cell = document.createElement("button");
-        // 基础样式：圆角矩形，保持和之前热力图类似的玻璃质感
-        cell.className = "aspect-square rounded-lg sm:rounded-xl transition-all duration-300 flex items-center justify-center font-mono text-xs sm:text-sm font-bold relative overflow-hidden group border border-base-200/50 hover:scale-110 hover:z-10";
+        cell.className = "aspect-square rounded-lg transition-colors duration-200 flex items-center justify-center font-mono text-xs sm:text-sm font-bold relative overflow-hidden group border border-base-content/10";
         
-        // 文字：如果有文章，文字显眼；如果没有，文字半透明
-        cell.innerHTML = `<span class="z-10 ${count > 0 ? 'text-primary-content' : 'text-base-content/40 group-hover:text-base-content/80'}">${day}</span>`;
+        cell.innerHTML = `<span class="z-10 ${count > 0 ? 'text-primary-content' : 'text-base-content/45 group-hover:text-base-content/85'}">${day}</span>`;
 
-        // 根据活跃度铺设底色
         if (level === 0) {
           cell.classList.add("bg-base-200/40", "hover:bg-base-300/60");
         } else if (level === 1) {
-          cell.classList.add("bg-primary/40", "hover:bg-primary/60", "hover:shadow-lg", "hover:shadow-primary/20", "text-white");
+          cell.classList.add("bg-primary/45", "hover:bg-primary/65");
         } else if (level === 2) {
-          cell.classList.add("bg-primary/70", "hover:bg-primary/80", "hover:shadow-lg", "hover:shadow-primary/40", "text-white");
+          cell.classList.add("bg-primary/70", "hover:bg-primary/85");
         } else {
-          cell.classList.add("bg-primary", "hover:bg-primary", "hover:shadow-xl", "hover:shadow-primary/50", "text-white");
+          cell.classList.add("bg-primary", "hover:bg-primary/90");
         }
 
         // 如果当天有文章，加一个小红点/白点作为绝对指示

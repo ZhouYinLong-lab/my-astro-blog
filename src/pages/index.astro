@@ -1,13 +1,54 @@
 ---
 import { Icon } from "astro-icon/components";
-import MainCard from "@/components/MainCard.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
-import { postThumbUrl } from "@/utils/thumbUrl";
 
-const recentPosts = (await getAllPosts())
+const allPosts = await getAllPosts();
+const recentPosts = [...allPosts]
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 3);
+  .slice(0, 5);
+
+const exploreLinks = [
+  {
+    href: "/blog/",
+    icon: "lucide:book-open",
+    label: "博客",
+    description: "技术实践、项目复盘与随笔。",
+  },
+  {
+    href: "/chores/making/",
+    icon: "lucide:hammer",
+    label: "造物录",
+    description: "项目、工具与工程决策。",
+  },
+  {
+    href: "/chores/garden/",
+    icon: "lucide:network",
+    label: "语义花园",
+    description: "从内容之间的距离重新阅读。",
+  },
+  {
+    href: "/chores/map/",
+    icon: "lucide:map-pin",
+    label: "旅蚁足迹",
+    description: "把去过的地方放回地图。",
+  },
+  {
+    href: "/about/",
+    icon: "lucide:user-round",
+    label: "居士自序",
+    description: "关于我，以及这座别苑。",
+  },
+  {
+    href: "/backyard/",
+    icon: "lucide:mail",
+    label: "会客间",
+    description: "留言、邮箱与社交入口。",
+  },
+];
+
+const formatDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 ---
 
 <BaseLayout
@@ -15,124 +56,147 @@ const recentPosts = (await getAllPosts())
   description="寒柳别苑，记录学习、制作与思考。"
   seoDescription="柳含知的个人网站，记录智能系统、软件工程、开发者工具、诗歌与写作。"
 >
-  <MainCard
-    title="寒柳别苑"
-    description="记录学习、制作与思考。"
-    textOverlay="COURTYARD"
-    textOverlayClass="whitespace-nowrap text-[clamp(2.5rem,7vw,10rem)]"
-    headerImageDark="/portfolio/bg-dark.webp"
-    headerImageLight="/portfolio/bg-light.webp"
-    infoIcon="lucide:home"
-  >
-    <div class="space-y-14">
-      <section class="py-8 text-center" aria-labelledby="courtyard-welcome">
-        <p class="mb-3 font-mono text-xs font-bold uppercase tracking-[0.28em] text-primary">
-          Welcome to Hanliu Biyuan
+  <div class="flex flex-col gap-5">
+    <!-- Floating Hero Card -->
+    <section
+      class="relative overflow-hidden rounded-2xl border border-base-content/10 bg-base-100/80 backdrop-blur-md"
+      aria-labelledby="courtyard-welcome"
+    >
+      <div
+        class="theme-image-dark absolute inset-0 bg-cover bg-center"
+        style="background-image: linear-gradient(90deg, rgba(16, 20, 18, 0.86) 0%, rgba(16, 20, 18, 0.62) 55%, rgba(16, 20, 18, 0.28) 100%), url('/portfolio/bg-dark.webp');"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="theme-image-light absolute inset-0 bg-cover bg-center"
+        style="background-image: linear-gradient(90deg, rgba(250, 247, 240, 0.92) 0%, rgba(250, 247, 240, 0.72) 56%, rgba(250, 247, 240, 0.28) 100%), url('/portfolio/bg-light.webp');"
+        aria-hidden="true"
+      ></div>
+
+      <div class="relative z-10 px-7 py-12 sm:px-10 sm:py-16">
+        <p class="font-mono text-xs tracking-[0.26em] text-primary uppercase">
+          HANLIU BIYUAN
         </p>
-        <h2 id="courtyard-welcome" class="mx-auto max-w-3xl text-2xl font-black leading-tight sm:text-4xl">
-          欢迎来到寒柳别苑
-        </h2>
-        <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-base-content/65 sm:text-lg">
+        <h1
+          id="courtyard-welcome"
+          class="mt-3 text-3xl font-bold tracking-wider text-base-content sm:text-4xl lg:text-[2.65rem]"
+        >
+          寒柳别苑
+        </h1>
+        <p class="mt-4 max-w-xl text-sm leading-7 text-base-content/75 sm:text-base">
           这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。
         </p>
-      </section>
 
-      <section aria-labelledby="recent-posts-title">
-        <div class="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Recently written</p>
-            <h2 id="recent-posts-title" class="mt-1 text-2xl font-bold">最近留下的文字</h2>
-          </div>
-          <a href="/blog/" class="btn btn-sm btn-ghost gap-2">
-            全部文章
+        <div class="mt-6 flex flex-wrap gap-2">
+          {["AI Agent", "科研笔记", "软件工程", "随笔与诗歌"].map((topic) => (
+            <span class="rounded-full border border-base-content/15 bg-base-100/55 px-3 py-1 text-xs text-base-content/80 backdrop-blur-sm">
+              {topic}
+            </span>
+          ))}
+        </div>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href="/blog/"
+            class="btn btn-sm h-10 rounded-full bg-base-content px-5 font-normal text-base-100 hover:bg-primary hover:text-primary-content border-none gap-2"
+          >
+            <span>阅读博客</span>
             <Icon name="lucide:arrow-right" class="h-4 w-4" />
           </a>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-3">
-          {recentPosts.map((post) => (
-            <a href={`/blog/${post.id}/`} class="group rounded-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              {post.data.image && (
-                <div class="mb-5 aspect-video overflow-hidden rounded-xl bg-base-200">
-                  <img src={postThumbUrl(post.id, post.data.image)} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                </div>
-              )}
-              <p class="font-mono text-xs text-base-content/40">
-                {post.data.pubDate.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })}
-              </p>
-              <h3 class="mt-3 line-clamp-2 text-lg font-bold group-hover:text-primary">{post.data.title}</h3>
-              <p class="mt-2 line-clamp-2 text-sm leading-6 text-base-content/60">{post.data.description}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="courtyard-links">
-        <div class="mb-6">
-          <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Explore</p>
-          <h2 id="courtyard-links" class="mt-1 text-2xl font-bold">从这里开始</h2>
-        </div>
-
-        <div class="grid grid-cols-5 gap-1 max-[340px]:-mx-2 sm:gap-2 lg:gap-3">
-          {[
-            {
-              href: "/blog/",
-              icon: "lucide:book-open",
-              label: "博客",
-              description: "技术实践、项目复盘与随笔。",
-            },
-            {
-              href: "/chores/making/",
-              icon: "lucide:hammer",
-              label: "造物录",
-              description: "项目、工具与工程决策。",
-            },
-            {
-              href: "/chores/garden/",
-              icon: "lucide:network",
-              label: "语义花园",
-              description: "从内容之间的距离重新阅读。",
-            },
-            {
-              href: "/chores/map/",
-              icon: "lucide:map-pin",
-              label: "旅蚁足迹",
-              description: "把去过的地方放回地图。",
-            },
-            {
-              href: "/about/",
-              icon: "lucide:user-round",
-              label: "居士自序",
-              description: "关于我，以及这座别苑。",
-            },
-          ].map((item) => (
-            <a
-              href={item.href}
-              class="group flex min-w-0 flex-col items-center rounded-xl border border-base-300 bg-base-200 py-3 text-center sm:items-start sm:rounded-2xl sm:p-3 sm:text-left lg:p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
-            >
-              <Icon name={item.icon} class="h-5 w-5 text-primary sm:h-6 sm:w-6 transition-transform duration-300 group-hover:scale-110" />
-              <h3 class="mt-2 text-balance text-xs font-bold sm:mt-4 sm:text-base">{item.label}</h3>
-              <p class="mt-2 hidden flex-1 text-balance text-sm leading-6 text-base-content/60 sm:block">{item.description}</p>
-              <span class="mt-4 hidden items-center gap-1 text-xs font-semibold text-primary sm:inline-flex">
-                进入
-                <Icon name="lucide:arrow-up-right" class="h-3.5 w-3.5" />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section class="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-8 text-center sm:px-8">
-        <p class="mx-auto max-w-2xl text-sm leading-7 text-base-content/65">
-          如果你想聊一个项目、一篇文章，或者某个还没有答案的问题，欢迎给我写信。
-        </p>
-        <div class="mt-5 flex flex-wrap justify-center gap-3">
-          <a href="mailto:liuhanzhi514@gmail.com" class="btn btn-sm btn-ghost gap-2">
-            写一封信
-            <Icon name="lucide:mail" class="h-4 w-4" />
+          <a
+            href="/chores/making/"
+            class="btn btn-sm h-10 rounded-full border border-base-content/25 bg-base-100/50 px-5 font-normal text-base-content backdrop-blur-sm hover:border-primary/50 hover:bg-base-100/80"
+          >
+            造物录
           </a>
         </div>
-      </section>
-    </div>
-  </MainCard>
+      </div>
+    </section>
+
+    <!-- Section: Recent Posts (Floating header bar + unified hairline list) -->
+    <section class="flex flex-col gap-3" aria-labelledby="recent-posts-title">
+      <div class="flex items-center justify-between gap-4 rounded-xl border border-base-content/10 bg-base-100/85 px-5 py-3 backdrop-blur-md">
+        <div class="flex items-center gap-2.5">
+          <span class="h-4 w-[3px] rounded-full bg-primary" aria-hidden="true"></span>
+          <h2 id="recent-posts-title" class="text-base font-bold tracking-wide text-base-content sm:text-lg">
+            最近留下的文字
+          </h2>
+        </div>
+        <a
+          href="/blog/"
+          class="inline-flex items-center gap-1 text-xs text-base-content/60 transition-colors hover:text-primary sm:text-sm"
+        >
+          <span>全部文章</span>
+          <Icon name="lucide:arrow-right" class="h-3.5 w-3.5" />
+        </a>
+      </div>
+
+      <div class="divide-y divide-base-content/10 overflow-hidden rounded-2xl border border-base-content/10 bg-base-100/85 backdrop-blur-md">
+        {recentPosts.map((post) => (
+          <a
+            href={`/blog/${post.id}/`}
+            class="group flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-base-content/[0.03] sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
+          >
+            <div class="min-w-0 flex-1">
+              <h3 class="truncate text-base font-bold text-base-content transition-colors group-hover:text-primary">
+                {post.data.title}
+              </h3>
+              <p class="mt-1 line-clamp-1 text-sm text-base-content/60">
+                {post.data.description}
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-3 font-mono text-xs text-base-content/45">
+              <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+              <Icon name="lucide:arrow-right" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Section: Explore Grid (Floating header bar + 3x2 translucent tiles) -->
+    <section class="flex flex-col gap-3" aria-labelledby="courtyard-links">
+      <div class="flex items-center justify-between gap-4 rounded-xl border border-base-content/10 bg-base-100/85 px-5 py-3 backdrop-blur-md">
+        <div class="flex items-center gap-2.5">
+          <span class="h-4 w-[3px] rounded-full bg-primary" aria-hidden="true"></span>
+          <h2 id="courtyard-links" class="text-base font-bold tracking-wide text-base-content sm:text-lg">
+            探索别苑
+          </h2>
+        </div>
+        <span class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Explore</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {exploreLinks.map((item) => (
+          <a
+            href={item.href}
+            class="group flex min-w-0 flex-col rounded-2xl border border-base-content/10 bg-base-100/85 p-5 backdrop-blur-md transition-colors hover:border-primary/40 hover:bg-base-100/95"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Icon name={item.icon} class="h-4 w-4" />
+              </div>
+              <Icon name="lucide:arrow-up-right" class="h-4 w-4 text-base-content/35 transition-colors group-hover:text-primary" />
+            </div>
+            <h3 class="mt-4 text-base font-bold text-base-content">{item.label}</h3>
+            <p class="mt-1.5 text-sm leading-6 text-base-content/60">{item.description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Compact floating contact strip -->
+    <section class="flex flex-col gap-3 rounded-2xl border border-base-content/10 bg-base-100/85 px-6 py-5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm leading-6 text-base-content/70">
+        如果你想聊一个项目、一篇文章，或者某个还没有答案的问题，欢迎给我写信。
+      </p>
+      <a
+        href="mailto:liuhanzhi514@gmail.com"
+        class="btn btn-sm h-9 shrink-0 rounded-full border border-base-content/20 bg-transparent px-4 font-normal text-base-content hover:border-primary hover:bg-primary hover:text-primary-content gap-2"
+      >
+        <span>写一封信</span>
+        <Icon name="lucide:mail" class="h-3.5 w-3.5" />
+      </a>
+    </section>
+  </div>
 </BaseLayout>

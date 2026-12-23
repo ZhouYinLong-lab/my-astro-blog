@@ -35,9 +35,9 @@ const links = [
 )}
 
 <footer class:list={{ gallery }} data-pagefind-ignore>
-  <div class="max-w-6xl mx-auto w-full px-4 pb-6">
-    <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4">
-      <div class="col-span-1 md:col-start-2 md:col-span-4 lg:col-start-2 lg:col-span-3 min-w-0">
+  <div class="max-w-[1360px] mx-auto w-full px-4 sm:px-6 pb-8">
+    <div class="grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] gap-5">
+      <div class="md:col-start-2 min-w-0">
         <div class:list={["gallery-card", { gallery }]}>
           {gallery && <PaintingBackground />}
           <div class="colophon">
@@ -81,9 +81,9 @@ const links = [
     content: "";
     position: absolute;
     inset: 0;
-    background: #faf6ef66;
+    background: #faf6ef48;
   }
-  :global(html[data-theme-type="dark"]) #painting-background::after { background: #09142255; }
+  :global(html[data-theme-type="dark"]) #painting-background::after { background: #0914223a; }
   @media (scripting: none) {
     #painting-background { background: center / cover url("/background/gallery/soft/nga74796.webp"); }
     :global(html[data-theme-type="dark"]) #painting-background { background-image: url("/background/gallery/soft/montmartre.webp"); }

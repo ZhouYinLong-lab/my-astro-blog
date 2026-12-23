@@ -3,10 +3,8 @@ import { Icon } from "astro-icon/components";
 import { SITE_MENU, SITE_TITLE } from "../config";
 import ThemeToggle from "./widgets/ThemeToggle.astro";
 
-// Get current path to determine active link
 const currentPath = Astro.url.pathname;
 
-// Type safely process SITE_MENU before rendering
 type SubMenuItem = {
   id: string;
   text: string;
@@ -24,163 +22,173 @@ type MenuItem = {
   subItems?: SubMenuItem[];
 };
 
-// Ensure the menu is properly typed
 const typedMenu = SITE_MENU as MenuItem[];
+const isActive = (href: string) =>
+  href === "/" ? currentPath === "/" : currentPath.startsWith(href);
 ---
 
-<nav
-  class="navbar fixed px-2 w-full transform transition-transform delay-300 duration-500 ease-in-out text-center z-50 bg-base-100 shadow-lg md:hidden"
+<header
   id="navbar"
   data-nosnippet
+  class="sticky top-0 z-50 w-full border-b border-base-content/10 bg-base-100/85 backdrop-blur-md transition-transform duration-300 md:hidden"
 >
-  <div class="navbar-start">
-    <label class="btn btn-circle btn-md bg-base-100 swap swap-rotate">
-      <span class="sr-only">Toggle menu</span>
-      <input type="checkbox" id="menu-toggle" />
-      <Icon name="lucide:menu" class="swap-off h-5 w-5" />
-      <Icon name="lucide:x" class="swap-on h-5 w-5" />
-    </label>
+  <div class="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6">
+    <!-- Left: Brand mark with signature vertical accent bar -->
+    <div class="flex items-center gap-2 shrink-0">
+      <label class="btn btn-circle btn-sm btn-ghost swap swap-rotate md:hidden" aria-label="切换菜单">
+        <span class="sr-only">Toggle menu</span>
+        <input type="checkbox" id="menu-toggle" />
+        <Icon name="lucide:menu" class="swap-off h-5 w-5" />
+        <Icon name="lucide:x" class="swap-on h-5 w-5" />
+      </label>
+
+      <a
+        href="/"
+        class="flex items-center gap-2.5 text-base font-bold tracking-[0.12em] text-base-content transition-colors hover:text-primary sm:text-lg"
+      >
+        <span class="h-4 w-[3px] rounded-full bg-primary" aria-hidden="true"></span>
+        <span>{SITE_TITLE}</span>
+      </a>
+    </div>
+
+    <!-- Center: Desktop horizontal navigation -->
+    <nav class="hidden md:flex items-center gap-1" aria-label="主导航">
+      {typedMenu.map((item) =>
+        item.subItems ? (
+          <div class="dropdown dropdown-hover">
+            <a
+              href={item.href}
+              target={item.target || "_self"}
+              class:list={[
+                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors",
+                isActive(item.href)
+                  ? "bg-primary/15 text-primary font-bold"
+                  : "text-base-content/75 hover:bg-base-content/5 hover:text-base-content",
+              ]}
+            >
+              <Icon name={item.svg} class="h-4 w-4 opacity-80" />
+              <span>{item.text}</span>
+              <Icon name="lucide:chevron-down" class="h-3.5 w-3.5 opacity-60" />
+            </a>
+            <ul
+              tabindex="0"
+              class="dropdown-content menu z-50 mt-1 w-44 rounded-xl border border-base-content/10 bg-base-100/95 p-1.5 backdrop-blur-md shadow-sm"
+            >
+              {item.subItems.map((subItem) => (
+                <li>
+                  <a
+                    href={subItem.href}
+                    target={subItem.target || "_self"}
+                    class:list={[
+                      "flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors",
+                      currentPath.startsWith(subItem.href)
+                        ? "bg-primary/15 text-primary font-medium"
+                        : "text-base-content/80 hover:bg-base-content/5 hover:text-base-content",
+                    ]}
+                  >
+                    <Icon name={subItem.svg} class="h-4 w-4 opacity-75" />
+                    <span>{subItem.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <a
+            href={item.href}
+            target={item.target || "_self"}
+            class:list={[
+              "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors",
+              isActive(item.href)
+                ? "bg-primary/12 text-primary font-bold"
+                : "text-base-content/75 hover:bg-base-content/5 hover:text-base-content",
+            ]}
+          >
+            <Icon name={item.svg} class="h-4 w-4 opacity-80" />
+            <span>{item.text}</span>
+          </a>
+        ),
+      )}
+    </nav>
+
+    <!-- Right: Utility actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <a
+        href="/blog/search"
+        aria-label="搜索文章"
+        title="搜索文章"
+        class="btn btn-circle btn-sm btn-ghost text-base-content/75 hover:bg-base-content/5 hover:text-primary"
+      >
+        <Icon name="lucide:search" class="h-4 w-4" />
+      </a>
+      <ThemeToggle className="navbar-theme !btn-sm !border-base-content/10 !bg-transparent hover:!bg-base-content/5" />
+    </div>
   </div>
 
-  <div class="navbar-center">
-    <a class="btn btn-ghost text-xl hover:scale-105 transition-transform duration-300" href="/">
-      {SITE_TITLE}
-    </a>
-  </div>
-
-  <div class="navbar-end">
-    <ThemeToggle className="navbar-theme" />
-  </div>
-
+  <!-- Mobile slide-down drawer -->
   <div
     id="header-menu"
-    class="absolute top-full left-0 w-full transform -translate-x-full transition-transform duration-300 ease-in-out bg-base-100 shadow-lg"
+    class="absolute top-full left-0 w-full -translate-x-full border-b border-base-content/10 bg-base-100/95 backdrop-blur-md transition-transform duration-300 ease-in-out md:hidden"
   >
-    <ul class="menu bg-transparent w-full p-2">
-      {
-        typedMenu.map((item) => (
-          <li class="w-full relative group">
-            {item.subItems ? (
-              <details open={currentPath.startsWith(item.href)}>
-                <summary class="flex items-center text-lg font-bold p-3 hover:bg-base-200 rounded-lg">
-                  <Icon name={item.svg} class="w-5 h-5 mr-2" />
-                  <span>{item.text}</span>
-                </summary>
-                <ul class="pl-4">
-                  {item.subItems.map((subItem) => (
-                    <li>
-                      <a
-                        class:list={[
-                          "flex items-center p-2 hover:bg-base-200 rounded-lg",
-                          currentPath === subItem.href && "bg-base-200",
-                        ]}
-                        href={subItem.href}
-                        target={subItem.target || "_self"}
-                      >
-                        <Icon name={subItem.svg} class="w-4 h-4 mr-2" />
-                        <span>{subItem.text}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : (
-              <a
-                class:list={[
-                  "flex items-center text-lg font-bold p-3 hover:bg-base-200 rounded-lg",
-                  currentPath === item.href && "bg-base-200",
-                ]}
-                href={item.href}
-                target={item.target || "_self"}
-              >
-                <Icon name={item.svg} class="w-5 h-5 mr-2" />
+    <ul class="menu w-full bg-transparent p-3">
+      {typedMenu.map((item) => (
+        <li class="w-full">
+          {item.subItems ? (
+            <details open={currentPath.startsWith(item.href)}>
+              <summary class="flex items-center gap-2 rounded-lg p-3 text-base font-bold hover:bg-base-200/70">
+                <Icon name={item.svg} class="h-4 w-4" />
                 <span>{item.text}</span>
-              </a>
-            )}
-          </li>
-        ))
-      }
+              </summary>
+              <ul class="pl-4">
+                {item.subItems.map((subItem) => (
+                  <li>
+                    <a
+                      class:list={[
+                        "flex items-center gap-2 rounded-lg p-2.5 text-sm hover:bg-base-200/70",
+                        currentPath.startsWith(subItem.href) && "bg-primary/10 text-primary font-medium",
+                      ]}
+                      href={subItem.href}
+                      target={subItem.target || "_self"}
+                    >
+                      <Icon name={subItem.svg} class="h-4 w-4" />
+                      <span>{subItem.text}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <a
+              class:list={[
+                "flex items-center gap-2 rounded-lg p-3 text-base font-bold hover:bg-base-200/70",
+                isActive(item.href) && "bg-primary/10 text-primary",
+              ]}
+              href={item.href}
+              target={item.target || "_self"}
+            >
+              <Icon name={item.svg} class="h-4 w-4" />
+              <span>{item.text}</span>
+            </a>
+          )}
+        </li>
+      ))}
     </ul>
   </div>
-</nav>
+</header>
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    let lastScrollY = window.scrollY;
-    const navbar = document.getElementById("navbar");
     const headerMenu = document.getElementById("header-menu");
     const menuToggle = document.getElementById("menu-toggle") as HTMLInputElement | null;
+    if (!headerMenu || !menuToggle) return;
 
-    if (!navbar || !headerMenu || !menuToggle) return;
+    const syncDrawer = () => {
+      headerMenu.classList.toggle("-translate-x-full", !menuToggle.checked);
+      headerMenu.classList.toggle("translate-x-0", menuToggle.checked);
+    };
 
-    // Toggle menu visibility
-    menuToggle.addEventListener("change", () => {
-      if (menuToggle.checked) {
-        headerMenu.classList.remove("-translate-x-full");
-        headerMenu.classList.add("translate-x-0");
-      } else {
-        headerMenu.classList.add("-translate-x-full");
-        headerMenu.classList.remove("translate-x-0");
-      }
-    });
-
-    function handleScroll() {
-      if (!navbar || !headerMenu || !menuToggle) return;
-
-      if (window.scrollY > lastScrollY && window.scrollY > 50) {
-        navbar.classList.add("-translate-y-full", "duration-500");
-        navbar.classList.remove("translate-y-0");
-
-        // Close menu when hiding navbar
-        if (menuToggle.checked) {
-          menuToggle.checked = false;
-          headerMenu.classList.add("-translate-x-full");
-          headerMenu.classList.remove("translate-x-0");
-        }
-      } else if (window.scrollY < lastScrollY) {
-        navbar.classList.remove("-translate-y-full");
-        navbar.classList.add("translate-y-0", "duration-300");
-      }
-
-      lastScrollY = window.scrollY;
-    }
-
-    // Throttle scroll event for better performance
-    let ticking = false;
-    window.addEventListener("scroll", () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          handleScroll();
-          ticking = false;
-        });
-        ticking = true;
-      }
-    });
-
-    // Close menu when clicking outside
-    document.addEventListener("click", (event) => {
-      if (!navbar || !headerMenu || !menuToggle) return;
-
-      const target = event.target as Node;
-      if (!navbar.contains(target) && headerMenu.classList.contains("translate-x-0")) {
-        menuToggle.checked = false;
-        headerMenu.classList.add("-translate-x-full");
-        headerMenu.classList.remove("translate-x-0");
-      }
-    });
-
-    // Close menu when clicking menu items
-    const menuItems = document.querySelectorAll("#header-menu a");
-    menuItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        if (!headerMenu || !menuToggle) return;
-
-        if (menuToggle.checked) {
-          menuToggle.checked = false;
-          headerMenu.classList.add("-translate-x-full");
-          headerMenu.classList.remove("translate-x-0");
-        }
-      });
-    });
+    menuToggle.checked = false;
+    syncDrawer();
+    menuToggle.addEventListener("change", syncDrawer);
   });
 </script>

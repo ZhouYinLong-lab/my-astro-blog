@@ -127,16 +127,16 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
         <slot name="fullscreen" />
       </div>
     ) : (
-      <div class={`max-w-6xl mx-auto w-full flex-grow animate-${animateType}`}>
-        <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4 p-4 h-full">
+      <div class={`max-w-[1360px] mx-auto w-full flex-grow animate-${animateType}`}>
+        <div class="grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] gap-5 px-4 py-5 sm:px-6 md:py-8 h-full">
           <main
-            class="col-span-1 min-w-0 md:col-span-4 lg:col-span-3 bg-transparent order-1 md:order-2 mt-16 md:mt-0 flex flex-col gap-4"
+            class="min-w-0 bg-transparent order-1 md:order-2 flex flex-col gap-5"
           >
-            <div class="flex-grow flex flex-col gap-4">
+            <div class="flex-grow flex flex-col gap-5">
               <slot />
             </div>
           </main>
-          <aside class="col-span-1 bg-transparent order-2 md:order-1 md:top-4">
+          <aside class="min-w-0 bg-transparent order-2 md:order-1">
             <Sidebar headings={headings} showTOC={showTOC} />
             <slot name="sidebar" />
           </aside>
