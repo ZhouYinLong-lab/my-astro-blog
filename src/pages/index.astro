@@ -1,138 +1,1214 @@
 ---
-import { Icon } from "astro-icon/components";
-import MainCard from "@/components/MainCard.astro";
+import { SITE_THEME, USER_NAME, USER_SITE } from "@config";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
 import { postThumbUrl } from "@/utils/thumbUrl";
+import { paintings } from "@/components/paintings";
 
-const recentPosts = (await getAllPosts())
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+const allPosts = await getAllPosts();
+const totalPosts = allPosts.length;
+const sortedPosts = [...allPosts].sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const recentPosts = sortedPosts.slice(0, 6);
+
+const featuredProjects = allPosts
+  .filter((post) => post.data.workSection === "case-study" && post.data.project)
+  .sort((a, b) => a.data.project!.order - b.data.project!.order)
   .slice(0, 3);
+
+const rooms = [
+  { href: "/chores/garden/", index: "I", title: "语义花园", note: "从文本距离重读每一篇旧文" },
+  { href: "/chores/map/", index: "II", title: "旅蚁足迹", note: "把去过的地方落回地图" },
+  { href: "/about/", index: "III", title: "居士自序", note: "关于我，以及这座别苑" },
+  { href: "/chores/heatmap/", index: "IV", title: "月度脉动", note: "写作时间与更新记录" },
+  { href: "/friend/", index: "V", title: "友链", note: "同行的个人站点与朋友" },
+  { href: "/backyard/", index: "VI", title: "会客间", note: "留言、邮箱与社交入口" },
+];
+
+const totalPaintings = paintings.light.length + paintings.dark.length;
+
+const formatDate = (date: Date) =>
+  `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
 ---
 
 <BaseLayout
   title="庭院"
   description="寒柳别苑，记录学习、制作与思考。"
   seoDescription="柳含知的个人网站，记录智能系统、软件工程、开发者工具、诗歌与写作。"
+  immersive={true}
+  hideNavigation={true}
 >
-  <MainCard
-    title="寒柳别苑"
-    description="记录学习、制作与思考。"
-    textOverlay="COURTYARD"
-    textOverlayClass="whitespace-nowrap text-[clamp(2.5rem,7vw,10rem)]"
-    headerImageDark="/portfolio/bg-dark.webp"
-    headerImageLight="/portfolio/bg-light.webp"
-    infoIcon="lucide:home"
-  >
-    <div class="space-y-14">
-      <section class="py-8 text-center" aria-labelledby="courtyard-welcome">
-        <p class="mb-3 font-mono text-xs font-bold uppercase tracking-[0.28em] text-primary">
-          Welcome to Hanliu Biyuan
-        </p>
-        <h2 id="courtyard-welcome" class="mx-auto max-w-3xl text-2xl font-black leading-tight sm:text-4xl">
-          欢迎来到寒柳别苑
-        </h2>
-        <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-base-content/65 sm:text-lg">
-          这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。
-        </p>
-      </section>
+  <div slot="fullscreen" class="catalogue-root">
+    <!-- Subtle paper grain overlay (zero network cost) -->
+    <div class="paper-grain" aria-hidden="true"></div>
 
-      <section aria-labelledby="recent-posts-title">
-        <div class="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Recently written</p>
-            <h2 id="recent-posts-title" class="mt-1 text-2xl font-bold">最近留下的文字</h2>
+    <!-- Top hairline editorial navigation -->
+    <header class="cat-header">
+      <div class="cat-shell cat-header-inner">
+        <a href="/" class="cat-brand" aria-label="寒柳别苑首页">
+          <span class="cat-seal-mini" aria-hidden="true">柳</span>
+          <span class="cat-brand-text">寒柳别苑</span>
+        </a>
+
+        <nav class="cat-nav" aria-label="主导航">
+          <a href="/blog/">博客</a>
+          <a href="/chores/making/">造物录</a>
+          <a href="/chores/garden/">花园</a>
+          <a href="/chores/map/">足迹</a>
+          <a href="/about/">自序</a>
+          <a href="/backyard/">会客间</a>
+          <a href="/blog/search/" aria-label="搜索">检索</a>
+          <button
+            type="button"
+            id="cat-theme-btn"
+            class="cat-theme-btn"
+            aria-label="切换昼夜模式"
+            title="切换昼夜（画作同步更换）"
+          >
+            <span class="label-to-dark">入夜</span>
+            <span class="label-to-light">启明</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="cat-shell">
+      <!-- Spread 01: Asymmetric Exhibition Hero -->
+      <section class="cat-hero" aria-labelledby="cat-title">
+        <div class="cat-hero-text">
+          <p class="cat-eyebrow">
+            <span>VOL. 2026</span>
+            <span class="cat-dot" aria-hidden="true">·</span>
+            <span>私人画册与随笔</span>
+          </p>
+
+          <div class="cat-title-row">
+            <h1 id="cat-title" class="cat-title">
+              寒柳<br />别苑
+            </h1>
+            <span class="cat-seal" aria-hidden="true">
+              <span>寒</span><span>柳</span>
+              <span>私</span><span>藏</span>
+            </span>
           </div>
-          <a href="/blog/" class="btn btn-sm btn-ghost gap-2">
-            全部文章
-            <Icon name="lucide:arrow-right" class="h-4 w-4" />
-          </a>
+
+          <p class="cat-lead">
+            写代码、做实验，也留下还没想清楚的念头。
+            <br />
+            白昼看光，入夜看月，此处藏画 {totalPaintings} 幅、录文 {totalPosts} 篇。
+          </p>
+
+          <div class="cat-hero-actions">
+            <a href="#cat-index" class="cat-link-primary">
+              <span>翻阅近作</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+            <a href="/blog/" class="cat-link-secondary">
+              <span>进入书库</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="/chores/making/" class="cat-link-secondary">
+              <span>造物录</span>
+            </a>
+          </div>
+
+          <div class="cat-hero-footnote">
+            <span class="cat-footnote-line" aria-hidden="true"></span>
+            <span id="cat-edition-note">昼卷 · 馆藏日景</span>
+          </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
-          {recentPosts.map((post) => (
-            <a href={`/blog/${post.id}/`} class="group rounded-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              {post.data.image && (
-                <div class="mb-5 aspect-video overflow-hidden rounded-xl bg-base-200">
-                  <img src={postThumbUrl(post.id, post.data.image)} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        <!-- Framed museum painting (unobstructed, real placard below) -->
+        <figure class="cat-frame-wrap" aria-label="今日馆藏画作">
+          <div class="cat-mat">
+            <div class="cat-painting-stage" id="cat-painting-stage">
+              <img id="cat-painting-img" alt="" decoding="async" />
+            </div>
+          </div>
+
+          <figcaption class="cat-placard">
+            <div class="cat-placard-meta">
+              <span id="cat-painting-label" class="cat-painting-name">载入画作中…</span>
+              <span id="cat-painting-year" class="cat-painting-year"></span>
+            </div>
+            <div class="cat-placard-controls">
+              <button type="button" id="cat-prev-work" title="上一幅" aria-label="上一幅">←</button>
+              <span id="cat-work-counter" class="cat-work-counter">-- / --</span>
+              <button type="button" id="cat-next-work" title="下一幅" aria-label="下一幅">→</button>
+              <button type="button" id="cat-open-work" class="cat-open-btn" title="全屏赏画">赏画</button>
+            </div>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Spread 02: Hairline Catalogue Index (Recent Posts) -->
+      <section id="cat-index" class="cat-section" aria-labelledby="cat-index-title">
+        <div class="cat-section-head">
+          <div class="cat-section-heading-group">
+            <span class="cat-sec-num">01</span>
+            <h2 id="cat-index-title">近作展目</h2>
+          </div>
+          <a href="/blog/" class="cat-head-link">全部 {totalPosts} 篇 →</a>
+        </div>
+
+        <ol class="cat-index-list">
+          {recentPosts.map((post, idx) => {
+            const category = post.data.categories?.[0] ?? "随笔";
+            const thumb = postThumbUrl(post.id, post.data.image);
+            return (
+              <li class="cat-index-row">
+                <a href={`/blog/${post.id}/`} class="cat-index-link">
+                  <span class="cat-row-num">{String(idx + 1).padStart(2, "0")}</span>
+                  <div class="cat-row-body">
+                    <div class="cat-row-title-line">
+                      <span class="cat-row-cat">【{category}】</span>
+                      <h3 class="cat-row-title">{post.data.title}</h3>
+                    </div>
+                    <p class="cat-row-desc">{post.data.description}</p>
+                  </div>
+                  {thumb && (
+                    <div class="cat-row-thumb" aria-hidden="true">
+                      <img src={thumb} alt="" loading="lazy" decoding="async" />
+                    </div>
+                  )}
+                  <div class="cat-row-meta">
+                    <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+                    <span class="cat-row-arrow" aria-hidden="true">→</span>
+                  </div>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <!-- Spread 03: Two-column Colophon Directory (Making + Rooms) -->
+      <section class="cat-section cat-two-col" aria-label="造物与别苑诸室">
+        <div>
+          <div class="cat-section-head">
+            <div class="cat-section-heading-group">
+              <span class="cat-sec-num">02</span>
+              <h2>造物选录</h2>
+            </div>
+            <a href="/chores/making/" class="cat-head-link">全部造物 →</a>
+          </div>
+
+          <div class="cat-simple-list">
+            {featuredProjects.length > 0 ? (
+              featuredProjects.map((project, i) => (
+                <a href={`/blog/${project.id}/`} class="cat-simple-item">
+                  <div class="cat-simple-head">
+                    <span class="cat-simple-title">{project.data.title}</span>
+                    <span class="cat-simple-year">{project.data.pubDate.getFullYear()}</span>
+                  </div>
+                  <p class="cat-simple-note">{project.data.description}</p>
+                  {project.data.project?.metric && (
+                    <span class="cat-simple-metric">
+                      {String(i + 1).padStart(2, "0")} · {project.data.project.metric} {project.data.project.metricLabel}
+                    </span>
+                  )}
+                </a>
+              ))
+            ) : (
+              <a href="/chores/making/" class="cat-simple-item">
+                <div class="cat-simple-head">
+                  <span class="cat-simple-title">进入造物录</span>
+                  <span class="cat-simple-year">→</span>
                 </div>
-              )}
-              <p class="font-mono text-xs text-base-content/40">
-                {post.data.pubDate.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })}
-              </p>
-              <h3 class="mt-3 line-clamp-2 text-lg font-bold group-hover:text-primary">{post.data.title}</h3>
-              <p class="mt-2 line-clamp-2 text-sm leading-6 text-base-content/60">{post.data.description}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="courtyard-links">
-        <div class="mb-6">
-          <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Explore</p>
-          <h2 id="courtyard-links" class="mt-1 text-2xl font-bold">从这里开始</h2>
+                <p class="cat-simple-note">浏览全部项目、开源工具与实验记录。</p>
+              </a>
+            )}
+          </div>
         </div>
 
-        <div class="grid grid-cols-5 gap-1 max-[340px]:-mx-2 sm:gap-2 lg:gap-3">
-          {[
-            {
-              href: "/blog/",
-              icon: "lucide:book-open",
-              label: "博客",
-              description: "技术实践、项目复盘与随笔。",
-            },
-            {
-              href: "/chores/making/",
-              icon: "lucide:hammer",
-              label: "造物录",
-              description: "项目、工具与工程决策。",
-            },
-            {
-              href: "/chores/garden/",
-              icon: "lucide:network",
-              label: "语义花园",
-              description: "从内容之间的距离重新阅读。",
-            },
-            {
-              href: "/chores/map/",
-              icon: "lucide:map-pin",
-              label: "旅蚁足迹",
-              description: "把去过的地方放回地图。",
-            },
-            {
-              href: "/about/",
-              icon: "lucide:user-round",
-              label: "居士自序",
-              description: "关于我，以及这座别苑。",
-            },
-          ].map((item) => (
-            <a
-              href={item.href}
-              class="group flex min-w-0 flex-col items-center rounded-xl border border-base-300 bg-base-200 py-3 text-center sm:items-start sm:rounded-2xl sm:p-3 sm:text-left lg:p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
-            >
-              <Icon name={item.icon} class="h-5 w-5 text-primary sm:h-6 sm:w-6 transition-transform duration-300 group-hover:scale-110" />
-              <h3 class="mt-2 text-balance text-xs font-bold sm:mt-4 sm:text-base">{item.label}</h3>
-              <p class="mt-2 hidden flex-1 text-balance text-sm leading-6 text-base-content/60 sm:block">{item.description}</p>
-              <span class="mt-4 hidden items-center gap-1 text-xs font-semibold text-primary sm:inline-flex">
-                进入
-                <Icon name="lucide:arrow-up-right" class="h-3.5 w-3.5" />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
+        <div>
+          <div class="cat-section-head">
+            <div class="cat-section-heading-group">
+              <span class="cat-sec-num">03</span>
+              <h2>别苑诸室</h2>
+            </div>
+            <a href="/chores/" class="cat-head-link">总览 →</a>
+          </div>
 
-      <section class="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-8 text-center sm:px-8">
-        <p class="mx-auto max-w-2xl text-sm leading-7 text-base-content/65">
-          如果你想聊一个项目、一篇文章，或者某个还没有答案的问题，欢迎给我写信。
-        </p>
-        <div class="mt-5 flex flex-wrap justify-center gap-3">
-          <a href="mailto:liuhanzhi514@gmail.com" class="btn btn-sm btn-ghost gap-2">
-            写一封信
-            <Icon name="lucide:mail" class="h-4 w-4" />
-          </a>
+          <div class="cat-rooms-list">
+            {rooms.map((room) => (
+              <a href={room.href} class="cat-room-item">
+                <span class="cat-room-roman">{room.index}</span>
+                <span class="cat-room-name">{room.title}</span>
+                <span class="cat-room-note">{room.note}</span>
+                <span class="cat-room-arrow" aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
-    </div>
-  </MainCard>
+    </main>
+
+    <!-- Book-style colophon footer -->
+    <footer class="cat-footer">
+      <div class="cat-shell cat-footer-inner">
+        <div class="cat-footer-left">
+          <span class="cat-seal-mini" aria-hidden="true">苑</span>
+          <span>© {new Date().getFullYear()} {USER_NAME} · 寒柳别苑</span>
+        </div>
+        <div class="cat-footer-right">
+          <a href="https://github.com/ZhouYinLong-lab/" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://space.bilibili.com/511060666" target="_blank" rel="noopener noreferrer">B站</a>
+          <a href="/rss.xml" target="_blank" rel="noopener noreferrer">RSS</a>
+          <a href="mailto:liuhanzhi514@gmail.com">写信</a>
+          <a href={USER_SITE} class="cat-muted-credit">CC BY-NC-SA 4.0</a>
+          <a href="#cat-title" class="cat-muted-credit" aria-label="返回顶部">↑ 顶</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Lightbox dialog for inspecting full-res museum painting -->
+    <dialog id="cat-lightbox" class="cat-lightbox" aria-label="赏画全图">
+      <button type="button" id="cat-lightbox-close" class="cat-lightbox-close" aria-label="关闭全画">✕</button>
+      <figure class="cat-lightbox-fig">
+        <img id="cat-lightbox-img" alt="" />
+        <figcaption id="cat-lightbox-cap"></figcaption>
+      </figure>
+    </dialog>
+  </div>
 </BaseLayout>
+
+<script define:vars={{ lightWorks: paintings.light, darkWorks: paintings.dark, SITE_THEME }}>
+  function initCatalogue() {
+    const root = document.querySelector(".catalogue-root");
+    if (!root) return;
+
+    const imgEl = document.getElementById("cat-painting-img");
+    const labelEl = document.getElementById("cat-painting-label");
+    const yearEl = document.getElementById("cat-painting-year");
+    const counterEl = document.getElementById("cat-work-counter");
+    const editionEl = document.getElementById("cat-edition-note");
+    const prevBtn = document.getElementById("cat-prev-work");
+    const nextBtn = document.getElementById("cat-next-work");
+    const openBtn = document.getElementById("cat-open-work");
+    const themeBtn = document.getElementById("cat-theme-btn");
+    const dialog = document.getElementById("cat-lightbox");
+    const dialogImg = document.getElementById("cat-lightbox-img");
+    const dialogCap = document.getElementById("cat-lightbox-cap");
+    const dialogClose = document.getElementById("cat-lightbox-close");
+
+    if (!imgEl || !labelEl || !yearEl || !counterEl || !editionEl) return;
+
+    const getMode = () =>
+      document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
+
+    const state = {
+      lightIdx: Math.floor(Math.random() * lightWorks.length),
+      darkIdx: Math.floor(Math.random() * darkWorks.length),
+    };
+
+    const renderWork = (animate = false) => {
+      const mode = getMode();
+      const pool = mode === "dark" ? darkWorks : lightWorks;
+      const idx = mode === "dark" ? state.darkIdx : state.lightIdx;
+      const work = pool[idx];
+      if (!work) return;
+
+      const src = `/background/gallery/${work.id}.webp`;
+      const applyMeta = () => {
+        labelEl.textContent = work.label;
+        yearEl.textContent = work.year;
+        counterEl.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(pool.length).padStart(2, "0")}`;
+        editionEl.textContent = mode === "dark" ? "夜卷 · 馆藏月景" : "昼卷 · 馆藏日景";
+        imgEl.alt = `${work.label}（${work.year}）`;
+        imgEl.style.objectPosition = `50% ${work.focus ?? 48}%`;
+      };
+
+      if (animate) {
+        imgEl.classList.add("is-fading");
+        const nextImg = new Image();
+        nextImg.src = src;
+        nextImg.onload = () => {
+          imgEl.src = src;
+          applyMeta();
+          requestAnimationFrame(() => imgEl.classList.remove("is-fading"));
+        };
+        nextImg.onerror = () => {
+          imgEl.classList.remove("is-fading");
+        };
+      } else {
+        imgEl.src = src;
+        applyMeta();
+      }
+    };
+
+    const step = (delta) => {
+      const mode = getMode();
+      const pool = mode === "dark" ? darkWorks : lightWorks;
+      if (mode === "dark") {
+        state.darkIdx = (state.darkIdx + delta + pool.length) % pool.length;
+      } else {
+        state.lightIdx = (state.lightIdx + delta + pool.length) % pool.length;
+      }
+      renderWork(true);
+    };
+
+    prevBtn && (prevBtn.onclick = () => step(-1));
+    nextBtn && (nextBtn.onclick = () => step(1));
+
+    openBtn && (openBtn.onclick = () => {
+      if (!dialog || !dialogImg || !dialogCap) return;
+      const mode = getMode();
+      const pool = mode === "dark" ? darkWorks : lightWorks;
+      const work = pool[mode === "dark" ? state.darkIdx : state.lightIdx];
+      if (!work) return;
+      dialogImg.src = `/background/gallery/${work.id}.webp`;
+      dialogImg.alt = work.label;
+      dialogCap.textContent = `${work.label}　·　${work.year}`;
+      dialog.showModal();
+    });
+
+    dialogClose && (dialogClose.onclick = () => dialog?.close());
+    dialog && (dialog.onclick = (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    themeBtn && (themeBtn.onclick = () => {
+      const isDark = getMode() === "dark";
+      const nextTheme = isDark ? SITE_THEME.light : SITE_THEME.dark;
+      const nextType = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      document.documentElement.setAttribute("data-theme-type", nextType);
+      try {
+        localStorage.setItem("theme", nextTheme);
+      } catch {}
+      renderWork(true);
+    });
+
+    renderWork(false);
+  }
+
+  document.addEventListener("astro:page-load", initCatalogue);
+  initCatalogue();
+</script>
+
+<style is:global>
+  .catalogue-root {
+    --paper: #f4efe6;
+    --paper-deep: #ebe3d5;
+    --ink: #1d1c19;
+    --ink-soft: #5f5a51;
+    --ink-faint: #8c867a;
+    --rule: rgba(29, 28, 25, 0.14);
+    --rule-strong: rgba(29, 28, 25, 0.34);
+    --vermilion: #9e3528;
+    --mat: #fbf8f2;
+
+    position: relative;
+    min-height: 100svh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-wenkai, "LXGW WenKai", "Songti SC", "PingFang SC", serif);
+    -webkit-text-stroke: 0 !important;
+    overflow-x: clip;
+  }
+
+  html[data-theme-type="dark"] .catalogue-root {
+    --paper: #131210;
+    --paper-deep: #1b1916;
+    --ink: #ebe4d6;
+    --ink-soft: #b8b0a1;
+    --ink-faint: #968f82;
+    --rule: rgba(235, 228, 214, 0.16);
+    --rule-strong: rgba(235, 228, 214, 0.36);
+    --vermilion: #d16554;
+    --mat: #1c1a17;
+  }
+
+  /* Keep the catalogue footer and right-aligned dates completely unobstructed */
+  html:has(.catalogue-root) #scroll-to-top {
+    display: none !important;
+  }
+
+  .catalogue-root * {
+    -webkit-text-stroke: 0 !important;
+  }
+
+  /* Zero-size SVG paper grain texture */
+  .paper-grain {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  html[data-theme-type="dark"] .paper-grain {
+    opacity: 0.055;
+  }
+
+  .cat-shell {
+    position: relative;
+    z-index: 1;
+    width: min(1240px, 100% - clamp(2rem, 6vw, 5rem));
+    margin-inline: auto;
+  }
+
+  /* Top hairline nav printed directly on paper */
+  .cat-header {
+    position: relative;
+    z-index: 10;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cat-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    min-height: 4.5rem;
+  }
+
+  .cat-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .cat-brand-text {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+  }
+
+  .cat-seal-mini {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 1px solid var(--vermilion);
+    background: var(--vermilion);
+    color: #fbf7f0;
+    font-size: 0.72rem;
+    line-height: 1;
+    border-radius: 2px;
+  }
+
+  .cat-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 1.35rem;
+    font-size: 0.88rem;
+    letter-spacing: 0.06em;
+  }
+
+  .cat-nav a,
+  .cat-theme-btn {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 180ms ease;
+    background: none;
+    border: none;
+    padding: 0.25rem 0;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+  }
+
+  .cat-nav a:hover,
+  .cat-theme-btn:hover {
+    color: var(--vermilion);
+  }
+
+  .cat-theme-btn {
+    padding-left: 0.85rem;
+    border-left: 1px solid var(--rule);
+    color: var(--ink);
+  }
+
+  html[data-theme-type="dark"] .label-to-dark,
+  html[data-theme-type="light"] .label-to-light {
+    display: none;
+  }
+
+  /* Spread 01: Asymmetric Exhibition Hero */
+  .cat-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    align-items: center;
+    gap: clamp(2.5rem, 5vw, 5rem);
+    min-height: calc(100svh - 4.5rem);
+    padding-block: clamp(2.5rem, 6vh, 4.5rem);
+  }
+
+  .cat-hero-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cat-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    color: var(--ink-faint);
+    margin: 0;
+  }
+
+  .cat-dot {
+    color: var(--vermilion);
+  }
+
+  .cat-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.15rem;
+    margin-top: 1.5rem;
+  }
+
+  .cat-title {
+    margin: 0;
+    font-size: clamp(3.3rem, 6vw, 5.4rem);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+  }
+
+  .cat-seal {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0.22rem;
+    margin-top: 0.55rem;
+    border: 1.5px solid var(--vermilion);
+    border-radius: 3px;
+    color: var(--vermilion);
+    font-size: 0.74rem;
+    line-height: 1;
+    place-items: center;
+    opacity: 0.9;
+    user-select: none;
+  }
+
+  .cat-lead {
+    margin: 2rem 0 0;
+    max-width: 28rem;
+    font-size: 1rem;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    letter-spacing: 0.03em;
+  }
+
+  .cat-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 2.4rem;
+  }
+
+  .cat-link-primary,
+  .cat-link-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    text-decoration: none;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    padding-bottom: 0.35rem;
+    transition: color 200ms ease, border-color 200ms ease;
+  }
+
+  .cat-link-primary {
+    color: var(--ink);
+    border-bottom: 1.5px solid var(--vermilion);
+    font-weight: 700;
+  }
+
+  .cat-link-primary:hover {
+    color: var(--vermilion);
+  }
+
+  .cat-link-secondary {
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .cat-link-secondary:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .cat-hero-footnote {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 3rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    color: var(--ink-faint);
+  }
+
+  .cat-footnote-line {
+    width: 2rem;
+    height: 1px;
+    background: var(--vermilion);
+  }
+
+  /* Framed museum painting + placard */
+  .cat-frame-wrap {
+    margin: 0;
+    width: 100%;
+  }
+
+  .cat-mat {
+    padding: clamp(0.65rem, 1.3vw, 1.1rem);
+    background: var(--mat);
+    border: 1px solid var(--rule-strong);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
+  }
+
+  html[data-theme-type="dark"] .cat-mat {
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+  }
+
+  .cat-painting-stage {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    overflow: hidden;
+    background: var(--paper-deep);
+  }
+
+  .cat-painting-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: none !important;
+    transition: opacity 420ms ease;
+  }
+
+  .cat-painting-stage img.is-fading {
+    opacity: 0;
+  }
+
+  .cat-placard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.95rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.84rem;
+    color: var(--ink-soft);
+  }
+
+  .cat-placard-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .cat-painting-name {
+    color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+
+  .cat-painting-year {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    color: var(--ink-faint);
+  }
+
+  .cat-placard-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.76rem;
+  }
+
+  .cat-placard-controls button {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    padding: 0.15rem 0.45rem;
+    transition: color 180ms ease, border-color 180ms ease;
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  .cat-placard-controls button:hover {
+    color: var(--vermilion);
+    border-color: var(--rule-strong);
+  }
+
+  .cat-open-btn {
+    margin-left: 0.25rem;
+    border-color: var(--rule) !important;
+    font-family: var(--font-wenkai, serif) !important;
+    letter-spacing: 0.1em;
+  }
+
+  .cat-work-counter {
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+    min-width: 3.4rem;
+    text-align: center;
+  }
+
+  /* Sections */
+  .cat-section {
+    padding-block: clamp(3.5rem, 7vw, 5.5rem);
+    border-top: 1px solid var(--rule);
+  }
+
+  .cat-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .cat-section-heading-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+  }
+
+  .cat-sec-num {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    color: var(--vermilion);
+    letter-spacing: 0.12em;
+  }
+
+  .cat-section-head h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+  }
+
+  .cat-head-link {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    transition: color 180ms ease;
+    white-space: nowrap;
+  }
+
+  .cat-head-link:hover {
+    color: var(--vermilion);
+  }
+
+  /* Spread 02: Catalogue index rows with hover painting preview */
+  .cat-index-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cat-index-row {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cat-index-link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.45rem 0.25rem;
+    text-decoration: none;
+    color: inherit;
+    transition: padding-left 220ms ease;
+  }
+
+  .cat-index-link:hover {
+    padding-left: 0.75rem;
+  }
+
+  .cat-row-num {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+    transition: color 180ms ease;
+  }
+
+  .cat-index-link:hover .cat-row-num {
+    color: var(--vermilion);
+  }
+
+  .cat-row-body {
+    min-width: 0;
+  }
+
+  .cat-row-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.5rem;
+  }
+
+  .cat-row-cat {
+    font-size: 0.78rem;
+    color: var(--vermilion);
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .cat-row-title {
+    margin: 0;
+    font-size: clamp(1.05rem, 1.5vw, 1.28rem);
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--ink);
+    transition: color 180ms ease;
+  }
+
+  .cat-index-link:hover .cat-row-title {
+    color: var(--vermilion);
+  }
+
+  .cat-row-desc {
+    margin: 0.45rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--ink-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .cat-row-thumb {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .cat-index-link {
+      grid-template-columns: 2.5rem minmax(0, 1fr) 7.5rem 7.5rem;
+    }
+
+    .cat-row-thumb {
+      display: block;
+      width: 7.5rem;
+      aspect-ratio: 16 / 10;
+      padding: 3px;
+      border: 1px solid var(--rule);
+      background: var(--mat);
+      opacity: 0;
+      transform: translateX(6px);
+      transition: opacity 240ms ease, transform 240ms ease;
+    }
+
+    .cat-row-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: none !important;
+    }
+
+    .cat-index-link:hover .cat-row-thumb {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .cat-row-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.76rem;
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+
+  .cat-row-arrow {
+    color: var(--ink-faint);
+    transition: transform 200ms ease, color 180ms ease;
+  }
+
+  .cat-index-link:hover .cat-row-arrow {
+    color: var(--vermilion);
+    transform: translateX(3px);
+  }
+
+  /* Spread 03: Two-column directory */
+  .cat-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .cat-simple-list,
+  .cat-rooms-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cat-simple-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 180ms ease;
+  }
+
+  .cat-simple-item:hover {
+    border-color: var(--vermilion);
+  }
+
+  .cat-simple-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .cat-simple-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+    transition: color 180ms ease;
+  }
+
+  .cat-simple-item:hover .cat-simple-title {
+    color: var(--vermilion);
+  }
+
+  .cat-simple-year {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    color: var(--ink-faint);
+  }
+
+  .cat-simple-note {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+
+  .cat-simple-metric {
+    margin-top: 0.25rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--vermilion);
+    letter-spacing: 0.06em;
+  }
+
+  .cat-room-item {
+    display: grid;
+    grid-template-columns: 2.1rem 5.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 1.05rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 180ms ease;
+  }
+
+  .cat-room-item:hover {
+    border-color: var(--vermilion);
+  }
+
+  .cat-room-roman {
+    font-family: Georgia, serif;
+    font-size: 0.82rem;
+    color: var(--vermilion);
+  }
+
+  .cat-room-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .cat-room-note {
+    font-size: 0.86rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cat-room-arrow {
+    color: var(--ink-faint);
+    transition: color 180ms ease, transform 180ms ease;
+  }
+
+  .cat-room-item:hover .cat-room-arrow {
+    color: var(--vermilion);
+    transform: translate(2px, -2px);
+  }
+
+  /* Colophon footer */
+  .cat-footer {
+    border-top: 1px solid var(--rule-strong);
+    margin-top: 1.5rem;
+  }
+
+  .cat-footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-block: 2rem 2.75rem;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+  }
+
+  .cat-footer-left,
+  .cat-footer-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.35rem;
+  }
+
+  .cat-footer a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 180ms ease;
+  }
+
+  .cat-footer a:hover {
+    color: var(--vermilion);
+  }
+
+  .cat-muted-credit {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--ink-faint) !important;
+  }
+
+  /* Full-res lightbox */
+  .cat-lightbox {
+    position: fixed;
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 3rem 1.5rem;
+    border: none;
+    background: rgba(14, 13, 11, 0.94);
+    color: #ebe4d6;
+  }
+
+  .cat-lightbox[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .cat-lightbox-close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.5rem;
+    background: none;
+    border: 1px solid rgba(235, 228, 214, 0.25);
+    color: #ebe4d6;
+    width: 2.25rem;
+    height: 2.25rem;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+
+  .cat-lightbox-close:hover {
+    border-color: var(--vermilion);
+    color: var(--vermilion);
+  }
+
+  .cat-lightbox-fig {
+    margin: 0;
+    text-align: center;
+  }
+
+  .cat-lightbox-fig img {
+    max-height: calc(100dvh - 10rem);
+    max-width: min(92vw, 1280px);
+    object-fit: contain;
+    margin: 0 auto 1rem;
+    background: none !important;
+  }
+
+  .cat-lightbox-fig figcaption {
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    color: rgba(235, 228, 214, 0.8);
+  }
+
+  /* Responsive */
+  @media (max-width: 60rem) {
+    .cat-hero {
+      grid-template-columns: 1fr;
+      min-height: auto;
+      gap: 2.5rem;
+      padding-block: 2.5rem 3rem;
+    }
+
+    .cat-two-col {
+      grid-template-columns: 1fr;
+      gap: 3rem;
+    }
+
+    .cat-index-link {
+      grid-template-columns: 2rem minmax(0, 1fr);
+      gap: 0.65rem 1rem;
+    }
+
+    .cat-row-meta {
+      grid-column: 2;
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .cat-header-inner {
+      flex-direction: column;
+      align-items: flex-start;
+      padding-block: 0.9rem;
+      gap: 0.75rem;
+    }
+
+    .cat-nav {
+      justify-content: flex-start;
+      gap: 0.35rem 1rem;
+    }
+
+    .cat-room-item {
+      grid-template-columns: 1.8rem 4.8rem minmax(0, 1fr) auto;
+    }
+  }
+</style>
