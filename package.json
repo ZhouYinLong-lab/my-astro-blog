@@ -99,7 +99,7 @@
     "daisyui": "^4.12.24",
     "pagefind": "^1.6.0",
     "sass-embedded": "^1.108.2",
-    "shiki": "^4.6.0",
+    "shiki": "^4.8.2",
     "typescript": "^5.9.3"
   }
 }
