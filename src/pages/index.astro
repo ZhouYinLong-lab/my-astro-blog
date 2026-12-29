@@ -1,138 +1,212 @@
 ---
 import { Icon } from "astro-icon/components";
-import MainCard from "@/components/MainCard.astro";
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import { getAllPosts } from "@/utils/blogUtils";
+import { SITE_TITLE } from "@config";
+import Shell from "@/layouts/Shell.astro";
+import { getAllPosts, getPostsWithStats, sortPostsByDate } from "@/utils/blogUtils";
 import { postThumbUrl } from "@/utils/thumbUrl";
 
-const recentPosts = (await getAllPosts())
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 3);
+const posts = sortPostsByDate(await getAllPosts()).filter(p => !p.data.draft);
+// Pick by slug so editing an article title doesn't reorder the shelf.
+const selections = [
+  "火苗越过手套-风从侧面吹来", "bayesian-mcmc", "dog-map",
+  "何为平凡", "gomoku-search", "七夕-重走上学路",
+  "兰波-我的流浪", "慢下来", "无尽夏",
+];
+const byId = new Map(posts.map(post => [post.id, post]));
+const shelf = await getPostsWithStats(selections.flatMap(id => byId.get(id) ?? []));
+const categories = [...new Set(posts.flatMap(p => p.data.categories ?? []))];
+const recent = posts.slice(0, 7);
+const date = (day: Date) => day.toISOString().slice(0,10);
 ---
-
-<BaseLayout
-  title="庭院"
-  description="寒柳别苑，记录学习、制作与思考。"
-  seoDescription="柳含知的个人网站，记录智能系统、软件工程、开发者工具、诗歌与写作。"
->
-  <MainCard
-    title="寒柳别苑"
-    description="记录学习、制作与思考。"
-    textOverlay="COURTYARD"
-    textOverlayClass="whitespace-nowrap text-[clamp(2.5rem,7vw,10rem)]"
-    headerImageDark="/portfolio/bg-dark.webp"
-    headerImageLight="/portfolio/bg-light.webp"
-    infoIcon="lucide:home"
-  >
-    <div class="space-y-14">
-      <section class="py-8 text-center" aria-labelledby="courtyard-welcome">
-        <p class="mb-3 font-mono text-xs font-bold uppercase tracking-[0.28em] text-primary">
-          Welcome to Hanliu Biyuan
-        </p>
-        <h2 id="courtyard-welcome" class="mx-auto max-w-3xl text-2xl font-black leading-tight sm:text-4xl">
-          欢迎来到寒柳别苑
-        </h2>
-        <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-base-content/65 sm:text-lg">
-          这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。
-        </p>
-      </section>
-
-      <section aria-labelledby="recent-posts-title">
-        <div class="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Recently written</p>
-            <h2 id="recent-posts-title" class="mt-1 text-2xl font-bold">最近留下的文字</h2>
-          </div>
-          <a href="/blog/" class="btn btn-sm btn-ghost gap-2">
-            全部文章
-            <Icon name="lucide:arrow-right" class="h-4 w-4" />
-          </a>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-3">
-          {recentPosts.map((post) => (
-            <a href={`/blog/${post.id}/`} class="group rounded-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              {post.data.image && (
-                <div class="mb-5 aspect-video overflow-hidden rounded-xl bg-base-200">
-                  <img src={postThumbUrl(post.id, post.data.image)} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                </div>
-              )}
-              <p class="font-mono text-xs text-base-content/40">
-                {post.data.pubDate.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })}
-              </p>
-              <h3 class="mt-3 line-clamp-2 text-lg font-bold group-hover:text-primary">{post.data.title}</h3>
-              <p class="mt-2 line-clamp-2 text-sm leading-6 text-base-content/60">{post.data.description}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="courtyard-links">
-        <div class="mb-6">
-          <p class="font-mono text-xs uppercase tracking-[0.2em] text-base-content/40">Explore</p>
-          <h2 id="courtyard-links" class="mt-1 text-2xl font-bold">从这里开始</h2>
-        </div>
-
-        <div class="grid grid-cols-5 gap-1 max-[340px]:-mx-2 sm:gap-2 lg:gap-3">
-          {[
-            {
-              href: "/blog/",
-              icon: "lucide:book-open",
-              label: "博客",
-              description: "技术实践、项目复盘与随笔。",
-            },
-            {
-              href: "/chores/making/",
-              icon: "lucide:hammer",
-              label: "造物录",
-              description: "项目、工具与工程决策。",
-            },
-            {
-              href: "/chores/garden/",
-              icon: "lucide:network",
-              label: "语义花园",
-              description: "从内容之间的距离重新阅读。",
-            },
-            {
-              href: "/chores/map/",
-              icon: "lucide:map-pin",
-              label: "旅蚁足迹",
-              description: "把去过的地方放回地图。",
-            },
-            {
-              href: "/about/",
-              icon: "lucide:user-round",
-              label: "居士自序",
-              description: "关于我，以及这座别苑。",
-            },
-          ].map((item) => (
-            <a
-              href={item.href}
-              class="group flex min-w-0 flex-col items-center rounded-xl border border-base-300 bg-base-200 py-3 text-center sm:items-start sm:rounded-2xl sm:p-3 sm:text-left lg:p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
-            >
-              <Icon name={item.icon} class="h-5 w-5 text-primary sm:h-6 sm:w-6 transition-transform duration-300 group-hover:scale-110" />
-              <h3 class="mt-2 text-balance text-xs font-bold sm:mt-4 sm:text-base">{item.label}</h3>
-              <p class="mt-2 hidden flex-1 text-balance text-sm leading-6 text-base-content/60 sm:block">{item.description}</p>
-              <span class="mt-4 hidden items-center gap-1 text-xs font-semibold text-primary sm:inline-flex">
-                进入
-                <Icon name="lucide:arrow-up-right" class="h-3.5 w-3.5" />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section class="rounded-2xl border border-primary/25 bg-primary/5 px-6 py-8 text-center sm:px-8">
-        <p class="mx-auto max-w-2xl text-sm leading-7 text-base-content/65">
-          如果你想聊一个项目、一篇文章，或者某个还没有答案的问题，欢迎给我写信。
-        </p>
-        <div class="mt-5 flex flex-wrap justify-center gap-3">
-          <a href="mailto:liuhanzhi514@gmail.com" class="btn btn-sm btn-ghost gap-2">
-            写一封信
-            <Icon name="lucide:mail" class="h-4 w-4" />
-          </a>
-        </div>
-      </section>
+<Shell title={SITE_TITLE} description="柳含知的个人博客。写代码，读诗，也记录在南京的寻常日子。">
+  <link slot="head" rel="preload" href="/fonts/hanliu.woff2" as="font" type="font/woff2" crossorigin />
+  <section class="scroll-painting" aria-labelledby="homepage-name">
+    <img class="willow" src="/willow.webp" alt="" width="2172" height="724" fetchpriority="high" />
+    <div class="ink-width introduction">
+      <h1 id="homepage-name">{SITE_TITLE}<span aria-hidden="true">含知</span></h1>
+      <p>写代码，读诗，也记下寻常日子。</p>
+      <div class="wander">
+        <a href="/blog/" class="random" data-choices={JSON.stringify(posts.map(p => p.id))}><Icon name="lucide:shuffle" />随便读读</a>
+        <a href="/world/">漫游别苑 <Icon name="lucide:arrow-up-right" /></a>
+      </div>
     </div>
-  </MainCard>
-</BaseLayout>
+  </section>
+  <div class="ink-width">
+    {shelf.length > 0 && (
+      <section class="picked" aria-labelledby="picked-title">
+        <div class="section-head">
+          <h2 id="picked-title"><Icon name="lucide:feather" />别苑选读</h2>
+          <div class="change" hidden>
+            <span aria-live="polite"></span>
+            <button type="button" aria-label="上一组选读"><Icon name="lucide:arrow-left" /></button>
+            <button type="button" aria-label="下一组选读"><Icon name="lucide:arrow-right" /></button>
+          </div>
+        </div>
+        <div class="shelf">
+          {shelf.map(({ id, data, remarkPluginFrontmatter }, i) => (
+            <a class="pick" href={`/blog/${id}/`}>
+              <div class="painting">
+                <img alt="" src={postThumbUrl(id, data.image) || "/willow.webp"} loading={i < 3 ? "eager" : "lazy"} width="640" height="352" />
+              </div>
+              <div class="pick-meta">
+                <strong>{data.categories?.[0]}</strong>
+                <time datetime={date(data.pubDate)}>{date(data.pubDate).replaceAll("-", ".")}</time>
+                {remarkPluginFrontmatter.readingTime && <span>{remarkPluginFrontmatter.readingTime} 分钟</span>}
+              </div>
+              <h3>{data.title}</h3>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+    <div class="columns">
+      <section aria-labelledby="recent-title">
+        <div class="section-head">
+          <h2 id="recent-title"><Icon name="lucide:notebook-pen" />最近更新</h2>
+          <a href="/blog/">全部文章 <Icon name="lucide:arrow-right" /></a>
+        </div>
+        {recent.map(({id, data}) => (
+          <a class="recent" href={`/blog/${id}/`}>
+            <time datetime={date(data.pubDate)}>{date(data.pubDate).slice(5).replace("-", ".")}</time>
+            <h3>{data.title}</h3>
+            <span>{data.categories?.[0]}</span>
+          </a>
+        ))}
+      </section>
+      <aside>
+        <div class="section-head"><h2><Icon name="lucide:bookmark" />分门别类</h2></div>
+        {categories.map(category => (
+          <a class="topic" href={`/blog/category/${category}/`}>
+            {category}<span>{posts.filter(p => p.data.categories?.includes(category)).length}</span>
+          </a>
+        ))}
+        <a class="topic archive-link" href="/blog/archives/">按时间归档 <Icon name="lucide:arrow-right" /></a>
+      </aside>
+    </div>
+  </div>
+</Shell>
+
+<script>
+  import { visits } from "@/components/world/trail";
+  const pick = document.querySelector<HTMLAnchorElement>(".random")!;
+  const ids: string[] = JSON.parse(pick.dataset.choices!);
+  function shuffle() {
+    const seen = new Set(visits());
+    const fresh = ids.filter(id => !seen.has(id));
+    const choices = fresh.length ? fresh : ids;
+    if (choices.length) pick.href = "/blog/" + choices[Math.floor(Math.random() * choices.length)] + "/";
+  }
+  shuffle();
+  window.addEventListener("pageshow", shuffle);
+
+  const controls = document.querySelector<HTMLElement>(".change");
+  if (controls) {
+    const cards = [...document.querySelectorAll<HTMLElement>(".pick")];
+    const compact = matchMedia("(max-width: 680px)");
+    let first = 0;
+    function show(direction = 0) {
+      const step = compact.matches ? 1 : 3;
+      const pages = Math.ceil(cards.length / step);
+      const page = (Math.floor(first / step) + direction + pages) % pages;
+      first = page * step;
+      cards.forEach((card, index) => { card.hidden = index < first || index >= first + step; });
+      controls!.hidden = pages < 2;
+      controls!.querySelector("span")!.textContent = String(page + 1).padStart(2,"0") + "  /  " + String(pages).padStart(2,"0");
+    }
+    controls.querySelectorAll("button").forEach((b,i) => b.onclick = () => show(i ? 1 : -1));
+    compact.addEventListener("change", () => show());
+    show();
+  }
+</script>
+
+<style>
+  .scroll-painting {
+    position:relative; isolation:isolate; overflow:hidden;
+    display:grid; align-items:center;
+    height:clamp(340px,29vw,510px);
+    background:linear-gradient(#f9f1e4,#f9f2e7 75%,var(--paper));
+  }
+  .willow {
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 51%; z-index:-1;
+    mask-image:linear-gradient(#000 77%,transparent);
+  }
+  :global([data-theme-type=dark]) .scroll-painting { background:var(--paper) }
+  :global([data-theme-type=dark]) .willow {
+    filter:grayscale(.45) brightness(.8) sepia(.18) hue-rotate(115deg); opacity:.72;
+    mask-image:linear-gradient(90deg,transparent, #0002 25%,#000 74%),linear-gradient(#000 75%,transparent);
+    mask-composite:intersect;
+  }
+  .introduction { padding-bottom:12px }
+  h1 { display:flex; align-items:center; margin-left:-.04em; font:400 clamp(68px,6.1vw,100px)/1.15 Hanliu,var(--serif); letter-spacing:.065em; color:#1d302a }
+  :global([data-theme-type=dark]) h1 { color:var(--ink) }
+  h1 span { writing-mode:vertical-rl; font-size:.185em; padding:.2em .13em; color:#fff6e4; letter-spacing:.08em; border:1.5px solid #ad3b29; box-shadow:inset 0 0 0 1px #ffefdb; background:#ad3b29; border-radius:3px; transform:rotate(3deg); margin: .4em 0 0 .32em }
+  .introduction p { margin:16px 0 0 .17em; font:500 clamp(17px,1.42vw,22px)/1.7 var(--serif); letter-spacing:.135em }
+  .wander,.wander a,.section-head,.section-head h2,.section-head a,.change,.pick-meta,.topic { display:flex; align-items:center }
+  .wander { margin-top:32px; gap:32px }
+  .wander a { font-size:15px; letter-spacing:.06em; gap:7px; padding:12px 0; color:var(--accent) }
+  .wander a:hover { text-decoration:underline; text-underline-offset:5px }
+  .wander .random { background:var(--accent); color:var(--paper); padding:12px 22px; border-radius:7px; gap:10px }
+  .wander .random:hover { background:color-mix(in srgb, var(--accent),var(--ink) 36%); text-decoration:none }
+  .wander svg,.section-head a svg { width:18px; height:18px }
+  .picked { padding-top:clamp(24px,2.7vw,54px) }
+  .section-head { justify-content:space-between; margin-bottom:22px }
+  .section-head h2 { font:600 26px/1.45 var(--serif); gap:11px; letter-spacing:.08em }
+  .section-head h2 svg { color:var(--accent); width:23px; height:23px; stroke-width:1.65 }
+  .section-head a { gap:8px; color:var(--accent); font-size:14px }
+  .change { gap:10px }
+  .change span { font:14px/1.5 Georgia,serif; margin-right:8px; color:var(--muted); white-space:pre; letter-spacing:.1em }
+  .change button { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--line); border-radius:50%; color:var(--accent) }
+  .change button:hover { background:var(--accent); color:var(--paper); border-color:var(--accent) }
+  .change svg { width:18px; height:18px }
+  .shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(18px,2.2vw,32px) }
+  .painting { overflow:hidden; aspect-ratio:1.86; border-radius:9px; background:var(--surface) }
+  .painting img { width:100%; height:100%; object-fit:cover; transition:transform .5s ease }
+  .pick:hover img { transform:scale(1.045) }
+  .pick-meta { gap:12px; font-size:13px; color:var(--muted); margin:17px 0 9px; font-variant-numeric:tabular-nums }
+  .pick-meta strong { color:var(--accent); font-weight:600; letter-spacing:.06em }
+  .pick-meta time { display:flex; align-items:center; gap:12px }
+  .pick-meta time::before,.pick-meta time::after { content:""; display:block; width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.65 }
+  .pick h3 { font:600 clamp(19px,1.52vw,23px)/1.55 var(--serif); text-wrap:balance }
+  .pick:hover h3,.recent:hover h3,.topic:hover,.section-head a:hover { color:var(--accent); text-decoration:underline; text-underline-offset:.24em; text-decoration-thickness:1px }
+  .columns { display:grid; grid-template-columns:minmax(0,1fr) 24%; gap:8%; margin-top:68px }
+  .columns .section-head { padding-bottom:15px; border-bottom:1px solid var(--ink); margin-bottom:0 }
+  .recent,.topic { display:flex; align-items:baseline; gap:20px; padding:18px 0; border-bottom:1px solid var(--line) }
+  .recent h3 { font:600 18px/1.65 var(--serif) }
+  .recent time,.recent span,.topic span { color:var(--muted); white-space:nowrap; font-size:14px; font-variant-numeric:tabular-nums }
+  .recent span,.topic span,.topic svg { margin-left:auto }
+  .topic { align-items:center }
+  .archive-link { font-size:14px; color:var(--accent); border:0 }
+  @media(max-width:960px) {
+    .columns { grid-template-columns:1fr; gap:48px }
+    .pick-meta,.pick-meta time { gap:7px; font-size:12px }
+    .willow { object-position:45% 50% }
+    .introduction { text-shadow:0 1px 10px var(--paper) }
+    .wander { text-shadow:none }
+  }
+  @media(max-width:680px) {
+    .scroll-painting { height:clamp(382px,88vw,480px); align-items:start; background:#faefdf }
+    .willow { height:auto; max-height:58%; width:163%; object-position:100% 50%; max-width:none; top:auto; left:auto; bottom:0; mask-image:linear-gradient(transparent,#000 26%,#000 83%,transparent) }
+    .scroll-painting::after { content:""; position:absolute; inset:80% 0 0; background:linear-gradient(transparent,var(--paper)); z-index:-1 }
+    :global([data-theme-type=dark]) .willow { mask-image:linear-gradient(transparent,#000 36%,#000 80%,transparent) }
+    h1 { font-size:clamp(48px,12.8vw,67px); justify-content:center }
+    h1 span { font-size:12px }
+    .introduction { text-align:center; padding-top:32px; text-shadow:none }
+    .introduction p { font-size:16px; letter-spacing:.06em; margin-top:8px }
+    .wander { margin-top:15px; gap:24px; justify-content:center }
+    .wander a { font-size:14px }
+    .wander .random { padding:9px 15px }
+    .section-head h2 { font-size:22px; gap:7px }
+    .section-head h2 svg { width:19px }
+    .section-head { margin-bottom:16px }
+    .shelf { grid-template-columns:1fr; gap:30px }
+    .pick-meta { margin:14px 0 6px; gap:12px; font-size:13px }
+    .pick-meta time { gap:12px }
+    .pick h3 { font-size:21px }
+    .columns { margin-top:38px }
+    .recent { gap:15px }
+    .recent h3 { font-size:17px }
+    .recent span { display:none }
+    .change { gap:7px }
+    .change span { margin:0 4px 0 0; font-size:12px }
+  }
+</style>
