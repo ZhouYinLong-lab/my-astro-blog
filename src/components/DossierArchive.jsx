@@ -5,13 +5,6 @@ import { useEffect, useState } from "react";
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.error(
-    "[DossierArchive] Missing Supabase environment variables. " +
-    "Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY in your .env file."
-  );
-}
-
 let supabase = null;
 if (supabaseUrl && supabaseAnonKey) {
   try {
@@ -31,6 +24,7 @@ export default function DossierArchive({
 }) {
   const [user, setUser] = useState(null);
   const [answersFeed, setAnswersFeed] = useState([]);
+  const [offline, setOffline] = useState(!supabase);
   const [loadingDb, setLoadingDb] = useState(true);
 
   const [formData, setFormData] = useState(Array(questions.length).fill(""));
@@ -41,19 +35,10 @@ export default function DossierArchive({
   const [selectedDossier, setSelectedDossier] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [adminClickCount, setAdminClickCount] = useState(0);
-  const [showAdminModal, setShowAdminModal] = useState(false);
-  const [adminPwd, setAdminPwd] = useState("");
-
   const whoAreYouIndex = questions.findIndex((q) => q.includes("你是"));
 
   // 1. Supabase 匿名鉴权
   useEffect(() => {
-    if (localStorage.getItem("dossier_god_mode") === "true") {
-      setIsAdmin(true);
-    }
-
     if (!supabase) return;
     
     const initAuth = async () => {
@@ -63,15 +48,15 @@ export default function DossierArchive({
         // 如果没有登录，则匿名登录
         const { data, error } = await supabase.auth.signInAnonymously();
         if (data?.user) setUser(data.user);
-        if (error) console.error("Auth error:", error.message);
+        if (error) setOffline(true);
       } else {
         setUser(session.user);
       }
     };
-    initAuth();
+    initAuth().catch(() => setOffline(true));
 
     // 监听状态变化
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null);
     });
 
@@ -177,8 +162,9 @@ export default function DossierArchive({
 
   const handleDeleteDossier = async (e, docId) => {
     e.stopPropagation();
+    if (!user || !supabase) return;
     try {
-      const { error } = await supabase.from("dossiers").delete().eq("id", docId);
+      const { error } = await supabase.from("dossiers").delete().eq("id", docId).eq("user_id", user.id);
       if (error) throw error;
       
       setDeleteConfirmId(null);
@@ -218,17 +204,6 @@ export default function DossierArchive({
     });
   };
 
-  const handleTitleClick = () => {
-    if (isAdmin) return;
-    const newCount = adminClickCount + 1;
-    if (newCount >= 5) {
-      setShowAdminModal(true);
-      setAdminClickCount(0);
-    } else {
-      setAdminClickCount(newCount);
-    }
-  };
-
   const totalPages = Math.max(1, Math.ceil(answersFeed.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
   const currentFeed = answersFeed.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
@@ -261,7 +236,7 @@ export default function DossierArchive({
               <p className="font-bold text-gray-500 mt-1">
                 刻录时间: {formatTime(selectedDossier.created_at)}
               </p>
-              {(user?.id === selectedDossier.user_id || isAdmin) && (
+              {(user?.id === selectedDossier.user_id) && (
                 <div className="mt-4">
                   {deleteConfirmId === selectedDossier.id ? (
                     <div className="flex gap-2">
@@ -270,7 +245,7 @@ export default function DossierArchive({
                     </div>
                   ) : (
                     <button type="button" onClick={() => setDeleteConfirmId(selectedDossier.id)} className="bg-[#ff3333] text-white font-bold px-3 py-1.5 border-2 border-black shadow-[2px_2px_0_0_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_0_#000] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all">
-                      [X] 销毁此卷宗 {isAdmin && user?.id !== selectedDossier.user_id && "(管理员强制)"}
+                      [X] 销毁此卷宗
                     </button>
                   )}
                 </div>
@@ -306,53 +281,15 @@ export default function DossierArchive({
 
   return (
     <div className="bg-[#fcfaf2] text-black font-mono p-4 md:p-8 border-4 border-black shadow-[8px_8px_0_0_#111] relative">
-      {showAdminModal && (
-        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-[#fcfaf2] border-4 border-black p-6 shadow-[8px_8px_0_0_#ffcc00] max-w-sm w-full">
-            <h3 className="text-xl font-black mb-4 uppercase text-black">System Override</h3>
-            <p className="text-sm font-bold mb-4">请输入站长访问密钥：</p>
-            <input
-              type="password"
-              value={adminPwd}
-              onChange={(e) => setAdminPwd(e.target.value)}
-              className="w-full border-2 border-black p-2 mb-4 text-black focus:outline-none focus:shadow-[4px_4px_0_0_#000]"
-              placeholder="Access Code..."
-            />
-            <div className="flex justify-end gap-4 items-center">
-              <button type="button" onClick={() => {setShowAdminModal(false); setAdminPwd("");}} className="font-bold text-gray-500 hover:text-black">取消</button>
-              <button
-                type="button"
-                onClick={() => {
-                  // SECURITY: Admin password from env var (not hardcoded in source)
-if (adminPwd === (import.meta.env.PUBLIC_ADMIN_PASSWORD || "")) {
-                    setIsAdmin(true);
-                    localStorage.setItem("dossier_god_mode", "true");
-                    setShowAdminModal(false);
-                    setAdminPwd("");
-                  } else {
-                    setAdminPwd("");
-                  }
-                }}
-                className="bg-black text-white font-bold px-4 py-2 border-2 border-black hover:translate-x-[2px] hover:translate-y-[2px] shadow-[4px_4px_0_0_#ffcc00] active:shadow-none transition-all"
-              >
-                解锁权限
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 border-b-4 border-black pb-4">
         <div>
           <h2 
-            onClick={handleTitleClick}
-            className="text-2xl md:text-4xl font-black tracking-widest mb-2 uppercase text-black select-none cursor-pointer"
-            title={isAdmin ? "God Mode Activated" : ""}
+            className="text-2xl md:text-4xl font-black tracking-widest mb-2 uppercase text-black"
           >
             『 {title} 』
           </h2>
           <p className="font-bold text-sm bg-black text-white inline-block px-3 py-1.5 shadow-[2px_2px_0_0_#ffcc00]">
-            {subtitle}
+            {offline ? "离线阅读 · 回答不会保存" : subtitle}
           </p>
         </div>
 
@@ -432,7 +369,9 @@ if (adminPwd === (import.meta.env.PUBLIC_ADMIN_PASSWORD || "")) {
               历史卷宗 〈 ARCHIVES 〉
             </legend>
 
-            {loadingDb ? (
+            {offline ? (
+              <p className="py-12 text-center">问卷暂时离线，可以阅读问题，暂时无法提交或查看回答。</p>
+            ) : loadingDb ? (
               <div className="py-20 text-center font-bold text-lg animate-pulse text-black">
                 系统正在同步异星节点数据...
               </div>
@@ -453,7 +392,7 @@ if (adminPwd === (import.meta.env.PUBLIC_ADMIN_PASSWORD || "")) {
                         role="button"
                         tabIndex={0}
                         onClick={() => setSelectedDossier(feed)}
-                        className={`w-full text-left border-4 border-black p-5 shadow-[4px_4px_0_0_#111] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#ffcc00] active:translate-y-1 active:shadow-[2px_2px_0_0_#ffcc00] transition-all flex flex-col justify-between min-h-[8rem] relative group overflow-hidden cursor-pointer ${isAdmin ? "bg-gray-100" : "bg-white"}`}
+                        className={`w-full text-left border-4 border-black p-5 shadow-[4px_4px_0_0_#111] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#ffcc00] active:translate-y-1 active:shadow-[2px_2px_0_0_#ffcc00] transition-all flex flex-col justify-between min-h-[8rem] relative group overflow-hidden cursor-pointer bg-white`}
                       >
                         <div className="flex flex-wrap justify-between items-start gap-2 relative z-20">
                           <div className="font-black text-lg md:text-xl tracking-wider text-black group-hover:opacity-0 transition-opacity duration-300">
@@ -464,7 +403,7 @@ if (adminPwd === (import.meta.env.PUBLIC_ADMIN_PASSWORD || "")) {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            {(user?.id === feed.user_id || isAdmin) && (
+                            {(user?.id === feed.user_id) && (
                               deleteConfirmId === feed.id ? (
                                 <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                                   <button type="button" onClick={(e) => handleDeleteDossier(e, feed.id)} className="bg-red-600 text-white text-xs font-bold px-2 py-1 border-2 border-black hover:bg-red-500 shadow-[2px_2px_0_0_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_#000] active:shadow-none transition-all">确认销毁</button>

@@ -28,12 +28,6 @@ const rooms = [
   title="别苑导航"
   description="一座可以走进去的寒柳别苑。"
   seoDescription="沿着曲径、石拱桥与临水书房，探索寒柳别苑的八处地点。"
-  bgImage=""
-  bgImageLight=""
-  isIndexed={false}
-  immersive={true}
-  hideNavigation={true}
-  animateType="none"
 >
   <main slot="fullscreen" class="world">
     <div class="garden">
@@ -72,7 +66,7 @@ const rooms = [
 </BaseLayout>
 
 <script>
-  document.addEventListener("astro:page-load", () => {
+  document.addEventListener("DOMContentLoaded", () => {
     const lamp = document.querySelector<HTMLElement>(".lantern[data-last]");
     if (!lamp) return;
     const latest = Date.parse(lamp.dataset.last!);

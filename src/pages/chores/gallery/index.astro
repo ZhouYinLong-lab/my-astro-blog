@@ -1,0 +1,71 @@
+---
+import Folio from "@/components/folio/Folio.astro";
+import { paintings } from "@/components/paintings";
+import { Icon } from "astro-icon/components";
+---
+<Folio title="别苑画廊" description="旧版博客的背景画，分成日景和夜景两册。">
+  <a href="#night" slot="actions">跳到夜景 ↓</a>
+  {Object.entries(paintings).map(([group, items]) => (
+    <section id={group === "light" ? "day" : "night"}>
+      <h2>{group === "light" ? "日景" : "夜景"} · {items.length}</h2>
+      <div class="wall">
+        {items.map(({id, label, year, focus}) => (
+          <a href={`/background/gallery/${id}.webp`}>
+            <img src={`/background/gallery/preview/${id}.webp`} alt="" loading="lazy" style={`object-position:50% ${focus}%`} width="540" height="370" />
+            <span>{label} · {year}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+  <dialog aria-label="大图欣赏">
+    <button aria-label="关闭" class="close-art"><Icon name="lucide:x" /></button>
+    <img alt="" />
+    <div class="caption">
+      <button aria-label="上一幅"><Icon name="lucide:arrow-left" /></button>
+      <a target="_blank" rel="noopener" aria-live="polite"></a>
+      <button aria-label="下一幅"><Icon name="lucide:arrow-right" /></button>
+    </div>
+  </dialog>
+</Folio>
+<script>
+  const dialog = document.querySelector("dialog")!;
+  const items = [...document.querySelectorAll<HTMLAnchorElement>(".wall a")];
+  const [close, prev, next] = dialog.querySelectorAll("button");
+  let current = 0;
+  function show(i: number) {
+    current = (i + items.length) % items.length;
+    const item = items[current];
+    const image = dialog.querySelector("img")!;
+    const link = dialog.querySelector("a")!;
+    image.alt = item.textContent!.trim();
+    image.src = link.href = item.href;
+    link.textContent = image.alt + " ↗";
+  }
+  items.forEach((item,i) => item.onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    show(i);
+    dialog.showModal();
+  });
+  close.onclick = () => dialog.close();
+  prev.onclick = () => show(current - 1);
+  next.onclick = () => show(current + 1);
+  dialog.onkeydown = e => {
+    if (e.key === "ArrowLeft") show(current - 1);
+    if (e.key === "ArrowRight") show(current + 1);
+  };
+</script>
+<style>
+  h2 { margin:42px 0 18px; font:600 24px var(--serif) }
+  .wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:28px }
+  .wall img { width:100%; height:auto; aspect-ratio:1.5; object-fit:cover; border-radius:6px; margin-bottom:10px }
+  span { font-size:14px; color:var(--muted) }
+  a:hover { color:var(--accent); text-decoration:underline }
+  dialog { position:fixed; margin:auto; padding:10px; width:fit-content; max-width:95vw; background:var(--paper); color:var(--ink); border-radius:6px }
+  dialog::backdrop { background:#0c1511df }
+  dialog img { max-width:88vw; max-height:73svh; margin:auto }
+  .caption { display:flex; justify-content:space-between; gap:8px; padding-top:8px; align-items:center; text-align:center }
+  button { flex-shrink:0; font-size:21px; border-radius:50%; background:var(--paper); width:44px; height:44px; display:grid; place-items:center }
+  .close-art { position:absolute; right:16px; top:16px }
+</style>

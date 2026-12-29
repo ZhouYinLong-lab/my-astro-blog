@@ -11,9 +11,6 @@ const articleUrl = "/blog/dog-map/";
   title="旅蚁足迹"
   description="一张记录去过的地方、走过的路线和现场照片的个人地图。"
   seoDescription="旅蚁足迹：浏览柳含知记录的地点、路线与现场照片。"
-  immersive={true}
-  hideNavigation={true}
-  animateType="fade-up"
 >
   <div slot="fullscreen" class="dog-map-page">
     <aside class="dog-map-rail" aria-label="旅蚁足迹导航">
@@ -448,6 +445,5 @@ const articleUrl = "/blog/dog-map/";
     window.setTimeout(revealMap, 2400);
   }
 
-  document.addEventListener("astro:page-load", setupDogMap);
   setupDogMap();
 </script>

@@ -1,7 +1,7 @@
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
-import playformCompress from "@playform/compress";
 import terser from "@rollup/plugin-terser";
 import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
@@ -39,8 +39,9 @@ export default defineConfig({
     mangle: true,
   }), sitemap(), tailwind({
     configFile: "./tailwind.config.mjs",
-  }), playformCompress(), react()],
+  }), react()],
   markdown: {
+    processor: unified({
     remarkPlugins: [remarkMath, remarkReadingTime],
     rehypePlugins: [
       rehypeKatex,
@@ -52,8 +53,9 @@ export default defineConfig({
         },
       ],
     ],
+    }),
   },
-  
+
   // Content Security Policy
   vite: {
     plugins: [

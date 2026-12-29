@@ -1,255 +1,32 @@
 ---
-import { ClientRouter } from "astro:transitions";
-import Footer from "@components/Footer.astro";
-import Header from "@components/Header.astro";
-import Navbar from "@components/Navbar.astro";
-import Sidebar from "@components/Sidebar.astro";
-import MobileTOC from "@components/widgets/MobileTOC.astro";
-import ScrollToTop from "@components/widgets/ScrollToTop.astro";
-import {
-  SITE_DESCRIPTION,
-  SITE_FAVICON,
-  SITE_LANGUAGE,
-  SITE_TAB,
-  SITE_THEME,
-} from "@config";
-import ElementCrossing from "astro-vtbot/components/ElementCrossing.astro";
-import PointerOnNavigation from "astro-vtbot/components/PointerOnNavigation.astro";
-import ReadingProgress from "@/components/widgets/ReadingProgress.astro"; // 👈 引入进度条组件
+import { SITE_THEME, SITE_TITLE } from "@config";
+import "lxgw-wenkai-webfont/lxgwwenkai-bold.css";
+import "@/styles/fonts.css";
 
-const {
-  title,
-  image,
-  bgImage = "/portfolio/bg-dark.webp",
-  bgImageLight = "/portfolio/bg-light.webp",
-  bgImageDark,
-  animateType = "fade-up",
-  description = SITE_DESCRIPTION,
-  seoDescription = description,
-  headings = [],
-  showTOC = false,
-  isIndexed = true,
-  showProgress = false, // 👈 新增：手动强制开启进度条的 prop
-  immersive = false,
-  hideNavigation = false,
-} = Astro.props;
-
-// 🧠 智能判断：当前是否为具体的“博客文章页”
-const pathname = Astro.url.pathname;
-const isAutoBlogPost =
-  pathname.startsWith("/blog/") &&
-  !pathname.includes("/category") &&
-  !pathname.includes("/tag") &&
-  !pathname.includes("/archives") &&
-  !pathname.includes("/search") &&
-  !/^\/blog\/?(?:\d+\/?)?$/.test(pathname); // 排除 /blog/ 或 /blog/2/ 这种列表分页
-
-const displayProgress = showProgress || isAutoBlogPost;
-const resolvedBgImageDark = bgImageDark ?? bgImage;
-const useGallery = !immersive && Astro.props.bgImage === undefined
-  && Astro.props.bgImageLight === undefined && Astro.props.bgImageDark === undefined;
+// The illustrated estate and the two full-screen maps own their navigation.
+const { title, description, seoDescription = description } = Astro.props;
 ---
-
 <!doctype html>
-<html lang={SITE_LANGUAGE} class="bg-base-300" data-theme={SITE_THEME.light} data-theme-type="light">
+<html lang="zh-CN" data-theme={SITE_THEME.light} data-theme-type="light">
   <head>
-    <!-- 必须作为 head 的第一个元素，确保字符编码正确 -->
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-
-    <!-- 百度搜索资源平台验证标签 -->
-    <meta name="baidu-site-verification" content="ca8c11081bdd2c1d3e76599f5a0c6ccd" />
-    
-    <ClientRouter />
-    <ElementCrossing />
-    <PointerOnNavigation />
-    <Header title={title} description={seoDescription} favicon={SITE_FAVICON} image={image} />
-    <title>{`${title} | ${SITE_TAB}`}</title>
-    
-    {!useGallery && resolvedBgImageDark && <link rel="preload" as="image" href={resolvedBgImageDark} fetchpriority="high" />}
-    {!useGallery && bgImageLight && <link rel="preload" as="image" href={bgImageLight} fetchpriority="high" />}
-
-    <script define:vars={{ SITE_THEME }} is:inline>
-      (function () {
-        const storedTheme = localStorage.getItem("theme");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        let theme;
-        if (storedTheme) {
-          theme = storedTheme;
-        } else {
-          theme = prefersDark ? SITE_THEME.dark : SITE_THEME.light;
-          localStorage.setItem("theme", theme);
-        }
-        document.documentElement.setAttribute("data-theme", theme);
-        const themeType = theme === SITE_THEME.dark ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme-type", themeType);
-        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-          if (!localStorage.getItem("theme")) {
-            const newTheme = e.matches ? SITE_THEME.dark : SITE_THEME.light;
-            document.documentElement.setAttribute("data-theme", newTheme);
-            const newThemeType = e.matches ? "dark" : "light";
-            document.documentElement.setAttribute("data-theme-type", newThemeType);
-            localStorage.setItem("theme", newTheme);
-          }
-        });
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={seoDescription} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/branch.svg" type="image/svg+xml" />
+    <title>{title} | {SITE_TITLE}</title>
+    <script is:inline define:vars={{ SITE_THEME }}>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem("theme"); } catch {}
+        const dark = saved ? saved === SITE_THEME.dark : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? SITE_THEME.dark : SITE_THEME.light;
+        document.documentElement.dataset.themeType = dark ? "dark" : "light";
       })();
     </script>
   </head>
-
-  <body class="flex flex-col min-h-screen relative" {...isIndexed ? { "data-pagefind-body": true } : {}}>
-    
-    {/* 👇 只有在文章页才会渲染这个进度条 */}
-    {displayProgress && <ReadingProgress />}
-
-    {!useGallery && (resolvedBgImageDark || bgImageLight) && (
-      <div class="fixed inset-0 z-[-10] pointer-events-none transform-gpu">
-        {resolvedBgImageDark && (
-          <div
-            class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000 site-background-dark"
-            style={`background-image: url('${resolvedBgImageDark}');`}
-          ></div>
-        )}
-        {bgImageLight && (
-          <div
-            class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000 site-background-light"
-            style={`background-image: url('${bgImageLight}');`}
-          ></div>
-        )}
-        <div class="absolute inset-0 bg-base-300/30 backdrop-blur-[4px]"></div>
-      </div>
-    )}
-
-    {!hideNavigation && <Navbar />}
-
-    {/* 这里动态绑定了动画类型 animate-cinematic 或是 animate-fade-up */}
-    {immersive ? (
-      <div class={`w-full flex-grow animate-${animateType}`}>
-        <slot name="fullscreen" />
-      </div>
-    ) : (
-      <div class={`max-w-6xl mx-auto w-full flex-grow animate-${animateType}`}>
-        <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4 p-4 h-full">
-          <main
-            class="col-span-1 min-w-0 md:col-span-4 lg:col-span-3 bg-transparent order-1 md:order-2 mt-16 md:mt-0 flex flex-col gap-4"
-          >
-            <div class="flex-grow flex flex-col gap-4">
-              <slot />
-            </div>
-          </main>
-          <aside class="col-span-1 bg-transparent order-2 md:order-1 md:top-4">
-            <Sidebar headings={headings} showTOC={showTOC} />
-            <slot name="sidebar" />
-          </aside>
-        </div>
-      </div>
-    )}
-
-    {!immersive && <Footer gallery={useGallery} />}
-    <MobileTOC headings={headings} showTOC={showTOC} />
-    <ScrollToTop />
-
-    <script define:vars={{ SITE_THEME }} is:inline>
-      document.addEventListener("astro:after-swap", () => {
-        const storedTheme = localStorage.getItem("theme");
-        if (storedTheme) {
-          document.documentElement.setAttribute("data-theme", storedTheme);
-          const themeType = storedTheme === SITE_THEME.dark ? "dark" : "light";
-          document.documentElement.setAttribute("data-theme-type", themeType);
-        }
-      });
-    </script>
-
-    <script is:inline>
-      document.addEventListener("astro:page-load", () => {
-        // 事件委托：只在 document.body 上绑定一次监听器，消灭 TBT 阻塞
-        document.body.addEventListener("click", async (e) => {
-          const button = e.target.closest(".btn-copy");
-          if (!button) return; 
-
-          const codeBlock = button.closest(".blog-code");
-          if (!codeBlock) return;
-          const codeNode = codeBlock.querySelector("code");
-          if (!codeNode) return;
-
-          const code = codeNode.textContent;
-          const copyIcon = button.querySelector(".blog-code-toolbar-copy-icon");
-          const successIcon = button.querySelector(".blog-code-toolbar-copy-success");
-          
-          try {
-            await navigator.clipboard.writeText(code);
-            if(copyIcon) copyIcon.classList.add("hidden");
-            if(successIcon) successIcon.classList.remove("hidden");
-            button.classList.add("copy-success");
-            
-            setTimeout(() => {
-              if(copyIcon) copyIcon.classList.remove("hidden");
-              if(successIcon) successIcon.classList.add("hidden");
-              button.classList.remove("copy-success");
-            }, 2000);
-          } catch (err) {
-            console.error("Failed to copy:", err);
-          }
-        });
-      });
-    </script>
-
-    {/* 把 loading 兜底和两套入场动画用 style is:global 包裹起来 */}
-    <style is:global>
-      /* ================= 全局图片 Loading 兜底魔法 (智能避让版) ================= */
-      img:not(.core-avatar) {
-        background: url('/img/loading.gif') no-repeat center center;
-        background-size: 40px 40px; 
-        background-color: rgba(128, 128, 128, 0.05); 
-      }
-
-      .theme-image-light,
-      .site-background-light {
-        display: none;
-      }
-
-      html[data-theme-type="light"] .theme-image-dark,
-      html[data-theme-type="light"] .site-background-dark {
-        display: none;
-      }
-
-      html[data-theme-type="light"] .theme-image-light,
-      html[data-theme-type="light"] .site-background-light {
-        display: block;
-      }
-      
-      .btn-copy {
-        position: relative;
-        overflow: hidden;
-      }
-      .copy-success {
-        animation: pulse 0.5s ease-in-out;
-      }
-      .blog-code-toolbar-copy-success svg {
-        color: #10b981;
-      }
-      @keyframes pulse {
-        0% { transform: scale(1); }
-        50% { transform: scale(1.1); }
-        100% { transform: scale(1); }
-      }
-
-      /* ================= 首页：电影级对焦开场 ================= */
-      .animate-cinematic {
-        animation: cinematic-intro 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-      }
-      @keyframes cinematic-intro {
-        0% { opacity: 0; filter: blur(12px); transform: scale(0.96); }
-        100% { opacity: 1; filter: blur(0); transform: scale(1); }
-      }
-
-      /* ================= 文章页：水墨般向上浮现 ================= */
-      .animate-fade-up {
-        animation: fade-up 0.8s ease-out forwards;
-      }
-      @keyframes fade-up {
-        0% { opacity: 0; transform: translateY(20px); }
-        100% { opacity: 1; transform: translateY(0); }
-      }
-    </style>
-  </body>
+  <body><slot name="fullscreen" /></body>
 </html>
+<style is:global>
+  body { font-family:"WenKai Core","LXGW WenKai",system-ui,sans-serif }
+</style>

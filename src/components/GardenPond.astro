@@ -74,7 +74,7 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     pond.removeAttribute("aria-labelledby");
   }
 
-  document.addEventListener("astro:page-load", () => {
+  document.addEventListener("DOMContentLoaded", () => {
     const pond = document.querySelector<HTMLAnchorElement>(".pond[data-scenes]");
     if (!pond) return;
     const scenes: Entry[] = JSON.parse(pond.dataset.scenes!);

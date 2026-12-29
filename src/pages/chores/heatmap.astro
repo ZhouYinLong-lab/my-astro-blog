@@ -1,217 +1,86 @@
 ---
-import { type CollectionEntry, getCollection } from "astro:content";
-import { Icon } from "astro-icon/components";
-import MainCard from "@/components/MainCard.astro";
-import BaseLayout from "@/layouts/BaseLayout.astro";
-
-// 1. 获取所有文章
-const allPosts = await getCollection(
-  "blog",
-  ({ data }: CollectionEntry<"blog">) => {
-    return import.meta.env.PROD ? !data.draft : true;
-  },
+import Folio from "@/components/folio/Folio.astro";
+import { getAllPosts, getPostsByYearAndMonth, sortPostsByDate } from "@/utils/blogUtils";
+const posts = sortPostsByDate(await getAllPosts());
+const months = [...getPostsByYearAndMonth(posts)].flatMap(([year, months]) =>
+  [...months].map(([month, entries]) => {
+    const length = new Date(Date.UTC(+year, +month, 0)).getUTCDate();
+    const weekday = new Date(Date.UTC(+year, +month - 1, 1)).getUTCDay();
+    return { year, month, length, weekday, entries };
+  })
 );
-
-// 2. 将数据重新组装：按日期归类，并提取标题和跳转链接
-// 结构：{ '2026-03-05': [{ title: '...', url: '/blog/slug' }] }
-const postsByDate: Record<string, Array<{ title: string; url: string }>> = {};
-
-allPosts.forEach((post: CollectionEntry<"blog">) => {
-  const date = new Date(post.data.pubDate);
-  // 补齐两位数，确保格式为 YYYY-MM-DD
-  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-  if (!postsByDate[dateStr]) {
-    postsByDate[dateStr] = [];
-  }
-
-  postsByDate[dateStr].push({
-    title: post.data.title || "无题归档",
-    url: `/blog/${post.id}`, // Astro 默认的博客详情页路由
-  });
-});
 ---
-
-<BaseLayout title="步履不停 - 月度脉动">
-  <MainCard title="步履不停" description="在数字时间的切片中，检索每一次思想的火花。">
-    
-    <div class="card bg-base-100/40 backdrop-blur-xl border border-base-200/60 shadow-xl p-6 md:p-10 mt-6 relative overflow-hidden">
-      <div class="absolute -top-20 -right-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="flex items-center justify-between mb-8">
-        <h3 class="text-xl font-bold flex items-center gap-3">
-          <Icon name="lucide:calendar-days" class="w-6 h-6 text-primary" />
-          <span class="tracking-widest">月度脉动</span>
-        </h3>
-        
-        <div class="flex items-center gap-4 bg-base-200/50 p-1.5 rounded-xl border border-base-300">
-          <button id="prev-month" class="btn btn-sm btn-circle btn-ghost text-base-content/70 hover:text-primary">
-            <Icon name="lucide:chevron-left" class="w-5 h-5" />
-          </button>
-          <span id="current-month-display" class="font-mono font-bold w-24 text-center text-base-content tracking-wider">
-            </span>
-          <button id="next-month" class="btn btn-sm btn-circle btn-ghost text-base-content/70 hover:text-primary">
-            <Icon name="lucide:chevron-right" class="w-5 h-5" />
-          </button>
+<Folio title="写作日历" description="颜色越深，当日发表的文章越多。选择日期查看文章。">
+  <a slot="actions" href="/blog/archives/">按年份浏览 ↗</a>
+  <nav aria-label="选择月份">
+    {months.map(({year, month}, i) => <a href={`#m-${year}-${month}`} aria-current={i === 0 ? "true" : undefined}>{year}.{month}</a>)}
+  </nav>
+  {months.map(({year, month, length, weekday, entries}) => (
+    <section id={`m-${year}-${month}`}>
+      <div>
+        <h2>{year} 年 {month} 月 · {entries.length} 篇</h2>
+        <div class="month">
+          {["日","一","二","三","四","五","六"].map(label => <span>{label}</span>)}
+          {Array.from({length}, (_, i) => {
+            const day = i + 1;
+            const count = entries.filter(p => p.data.pubDate.getUTCDate() === day).length;
+            return <button disabled={!count} aria-label={`${day}日 ${count}篇`} aria-pressed="false"
+              style={i === 0 ? `grid-column:${weekday + 1}` : ""}
+              data-level={Math.min(3,count)} data-day={day}>{day}</button>;
+          })}
         </div>
       </div>
-
-      <div class="w-full max-w-2xl mx-auto">
-        <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-mono text-base-content/50">
-          <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
-        </div>
-        <div id="calendar-grid" class="grid grid-cols-7 gap-2 sm:gap-3">
-          </div>
-      </div>
-
-      <div id="post-details-panel" class="mt-8 hidden opacity-0 transition-all duration-500 ease-in-out transform translate-y-4">
-        <div class="border-t border-base-300/50 pt-6">
-          <h4 class="text-sm font-mono text-primary mb-4 flex items-center gap-2">
-            <Icon name="lucide:terminal-square" class="w-4 h-4" />
-            <span id="detail-date-title">LOG_DATE: --</span>
-          </h4>
-          <ul id="detail-links-list" class="space-y-2 flex flex-col items-start">
-            </ul>
-        </div>
-      </div>
-
-    </div>
-  </MainCard>
-</BaseLayout>
-
-{/* 👇 将后端组装好的数据传递给前端 JS */}
-<script is:inline define:vars={{ ObjectPostsByDate: postsByDate }}>
-  document.addEventListener('astro:page-load', () => {
-    // === 核心数据与 DOM 节点 ===
-    const postsData = ObjectPostsByDate || {};
-    let currentDisplayDate = new Date(); // 当前正在浏览的月份
-
-    const gridEl = document.getElementById("calendar-grid");
-    const monthDisplayEl = document.getElementById("current-month-display");
-    const prevBtn = document.getElementById("prev-month");
-    const nextBtn = document.getElementById("next-month");
-    
-    const panelEl = document.getElementById("post-details-panel");
-    const detailTitleEl = document.getElementById("detail-date-title");
-    const detailListEl = document.getElementById("detail-links-list");
-
-    if (!gridEl) return;
-
-    // === 活跃度等级计算 ===
-    function getLevel(count) {
-      if (count === 0) return 0;
-      if (count === 1) return 1;
-      if (count === 2) return 2;
-      return 3;
-    }
-
-    // === 渲染日历核心逻辑 ===
-    function renderCalendar() {
-      gridEl.innerHTML = ""; // 清空旧数据
-      
-      const year = currentDisplayDate.getFullYear();
-      const month = currentDisplayDate.getMonth();
-      
-      // 更新标题 (例如：2026-03)
-      monthDisplayEl.textContent = `${year}-${String(month + 1).padStart(2, "0")}`;
-
-      // 计算这个月有多少天，以及第一天是周几
-      const firstDayOfMonth = new Date(year, month, 1).getDay(); // 0(周日) - 6(周六)
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-      // 1. 填充月初的空白占位符
-      for (let i = 0; i < firstDayOfMonth; i++) {
-        const emptyCell = document.createElement("div");
-        emptyCell.className = "aspect-square rounded-xl bg-transparent";
-        gridEl.appendChild(emptyCell);
-      }
-
-      // 2. 渲染这个月的所有天数
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const dayPosts = postsData[dateStr] || [];
-        const count = dayPosts.length;
-        const level = getLevel(count);
-
-        const cell = document.createElement("button");
-        // 基础样式：圆角矩形，保持和之前热力图类似的玻璃质感
-        cell.className = "aspect-square rounded-lg sm:rounded-xl transition-all duration-300 flex items-center justify-center font-mono text-xs sm:text-sm font-bold relative overflow-hidden group border border-base-200/50 hover:scale-110 hover:z-10";
-        
-        // 文字：如果有文章，文字显眼；如果没有，文字半透明
-        cell.innerHTML = `<span class="z-10 ${count > 0 ? 'text-primary-content' : 'text-base-content/40 group-hover:text-base-content/80'}">${day}</span>`;
-
-        // 根据活跃度铺设底色
-        if (level === 0) {
-          cell.classList.add("bg-base-200/40", "hover:bg-base-300/60");
-        } else if (level === 1) {
-          cell.classList.add("bg-primary/40", "hover:bg-primary/60", "hover:shadow-lg", "hover:shadow-primary/20", "text-white");
-        } else if (level === 2) {
-          cell.classList.add("bg-primary/70", "hover:bg-primary/80", "hover:shadow-lg", "hover:shadow-primary/40", "text-white");
-        } else {
-          cell.classList.add("bg-primary", "hover:bg-primary", "hover:shadow-xl", "hover:shadow-primary/50", "text-white");
-        }
-
-        // 如果当天有文章，加一个小红点/白点作为绝对指示
-        if (count > 0) {
-           const dot = document.createElement("div");
-           dot.className = "absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse";
-           cell.appendChild(dot);
-        }
-
-        // 绑定点击事件：展示文章列表
-        cell.addEventListener("click", () => {
-          showPostsDetails(dateStr, dayPosts);
-        });
-
-        gridEl.appendChild(cell);
-      }
-    }
-
-    // === 展示文章详情逻辑 ===
-    function showPostsDetails(dateStr, posts) {
-      // 重置动画状态
-      panelEl.classList.remove("hidden");
-      // 强制触发重绘
-      void panelEl.offsetWidth; 
-      panelEl.classList.remove("opacity-0", "translate-y-4");
-      panelEl.classList.add("opacity-100", "translate-y-0");
-
-      detailTitleEl.textContent = `LOG_DATE: ${dateStr}`;
-      detailListEl.innerHTML = "";
-
-      if (posts.length === 0) {
-        detailListEl.innerHTML = `<li class="text-sm text-base-content/50 italic py-2">这天似乎很平静，没有留下任何数据。</li>`;
-        return;
-      }
-
-      posts.forEach(post => {
-        const li = document.createElement("li");
-        li.className = "w-full";
-        // 渲染带有悬浮动效的跳转链接
-        li.innerHTML = `
-          <a href="${post.url}" class="group flex items-center justify-between p-3 rounded-lg bg-base-200/50 hover:bg-primary/10 border border-transparent hover:border-primary/30 transition-all cursor-pointer">
-            <span class="text-base-content group-hover:text-primary font-medium transition-colors">${post.title}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-base-content/30 group-hover:text-primary/70 transition-colors transform group-hover:translate-x-1"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <div aria-live="polite">
+        {entries.map(({id, data}) =>
+          <a class="entry" data-day={data.pubDate.getUTCDate()} href={`/blog/${id}/`}>
+            <time>{data.pubDate.getUTCDate()} 日</time>{data.title}
           </a>
-        `;
-        detailListEl.appendChild(li);
-      });
-    }
-
-    // === 绑定按钮交互 ===
-    prevBtn.addEventListener("click", () => {
-      currentDisplayDate.setMonth(currentDisplayDate.getMonth() - 1);
-      panelEl.classList.add("hidden", "opacity-0", "translate-y-4"); // 切换月份时隐藏详情
-      renderCalendar();
+        )}
+      </div>
+    </section>
+  ))}
+</Folio>
+<script>
+  const tabs = document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="选择月份"] a');
+  const panels = [...document.querySelectorAll<HTMLElement>('section[id^="m-"]')];
+  function selectMonth() {
+    const active = panels.find(p => "#" + p.id === location.hash) ?? panels[0];
+    panels.forEach((panel, i) => {
+      panel.hidden = panel !== active;
+      tabs[i].setAttribute("aria-current", String(panel === active));
     });
-
-    nextBtn.addEventListener("click", () => {
-      currentDisplayDate.setMonth(currentDisplayDate.getMonth() + 1);
-      panelEl.classList.add("hidden", "opacity-0", "translate-y-4");
-      renderCalendar();
-    });
-
-    // 初始化首次渲染
-    renderCalendar();
+  }
+  tabs.forEach(tab => tab.onclick = e => {
+    e.preventDefault();
+    history.pushState(null, "", tab.hash);
+    selectMonth();
+  });
+  window.addEventListener("popstate", selectMonth);
+  selectMonth();
+  panels.forEach(panel => {
+    const buttons = panel.querySelectorAll("button");
+    for (const button of buttons) button.onclick = () => {
+      const all = button.getAttribute("aria-pressed") === "true";
+      for (const b of buttons) b.setAttribute("aria-pressed", String(!all && b === button));
+      for (const link of panel.querySelectorAll("a")) link.hidden = !all && link.dataset.day !== button.dataset.day;
+    };
   });
 </script>
+<style>
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:25px 0 }
+  nav a { font-size:14px; padding:7px 10px; border-radius:5px }
+  nav a[aria-current=true],nav a:hover { color:var(--paper); background:var(--accent) }
+  section { display:grid; grid-template-columns: minmax(0,440px) 1fr; gap:7%; padding-top:24px }
+  h2 { font:600 22px var(--serif); margin-bottom:24px }
+  .month { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; text-align:center }
+  span { color:var(--muted); font-size:14px }
+  button { aspect-ratio:1; background:var(--surface); color:var(--muted); border-radius:5px }
+  button:enabled { color:var(--ink); background:color-mix(in srgb,var(--accent) 20%,var(--paper)); font-weight:700 }
+  button[data-level="2"] { background:color-mix(in srgb,var(--accent) 42%,var(--paper)) }
+  button[data-level="3"] { background:var(--accent); color:var(--paper) }
+  button:enabled:hover,button[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:1px }
+  .entry { display:flex; align-items:baseline; gap:1em; border-bottom:1px solid var(--line); padding:18px 0; line-height:1.75 }
+  time { min-width:3em; font-size:14px; color:var(--muted) }
+  a:hover { color:var(--accent) }
+  @media(max-width:800px) { section { grid-template-columns:1fr; gap:24px } }
+</style>

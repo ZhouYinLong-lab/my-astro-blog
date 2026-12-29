@@ -1,56 +1,196 @@
 ---
-import ProductCard from "@/components/ProductCard.astro";
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import { getAllPosts } from "@/utils/blogUtils";
+import { Icon } from "astro-icon/components";
+import Folio from "@/components/folio/Folio.astro";
+import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
 import { postThumbUrl } from "@/utils/thumbUrl";
 
-const allPosts = await getAllPosts();
-
-const featuredProjects = allPosts
-  .filter((post) => post.data.workSection === "case-study" && post.data.project)
-  .sort((a, b) => a.data.project!.order - b.data.project!.order);
-
-const experimentPosts = allPosts
-  .filter((post) => post.data.workSection === "experiment")
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-
-const products = [
-  ...featuredProjects.map((post) => ({ post, kind: "产品" as const })),
-  ...experimentPosts.map((post) => ({ post, kind: "实验" as const })),
+const posts = await getAllPosts();
+const cases = posts
+  .filter(({ data }) => data.workSection === "case-study")
+  .sort((a, b) => (a.data.project?.order ?? Infinity) - (b.data.project?.order ?? Infinity));
+const experiments = sortPostsByDate(posts.filter(({ data }) => data.workSection === "experiment"));
+const works = [...cases, ...experiments];
+const filters = [
+  { id: "all", label: "全部", count: works.length },
+  { id: "case-study", label: "项目", count: cases.length },
+  { id: "experiment", label: "实验", count: experiments.length },
 ];
 ---
 
-<BaseLayout
-  title="造物录"
-  description="项目与实验。"
->
-  <section class="rounded-2xl border border-base-300 bg-base-100/85 p-4 shadow-lg sm:p-6" aria-labelledby="making-title">
-    <div class="mb-6 flex items-end justify-between gap-4 border-b border-base-300 pb-5">
-      <h1 id="making-title" class="text-3xl font-black tracking-tight sm:text-4xl">造物录</h1>
-      <span class="font-mono text-xs uppercase tracking-[0.18em] text-base-content/45">{products.length} projects</span>
-    </div>
+<Folio title="造物录" description="从校园互助平台到迷宫寻路，记下我做过的项目和实验。">
+  <div slot="actions" class="filters" data-work-filters role="group" aria-label="按作品类型筛选" hidden>
+    {filters.filter(({ count }) => count).map(({ id, label, count }) => (
+      <button type="button" data-filter={id} aria-pressed={id === "all" ? "true" : "false"}>
+        {label} <span>{count}</span>
+      </button>
+    ))}
+  </div>
 
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-      {products.map(({ post, kind }, index) => {
-        const project = post.data.project;
-        const projectUrl = project?.demo ?? project?.source ?? post.data.link;
-        const projectLabel = project?.demo ? "在线体验" : project?.source ? "查看源码" : "打开项目";
+  {works.map(({ id, data }, index) => {
+    const { project, title, pubDate } = data;
+    const cover = postThumbUrl(id, data.image);
+    const source = project?.source ?? (data.link?.startsWith("https://github.com/") ? data.link : undefined);
+    const demo = project?.demo ?? (data.link !== source ? data.link : undefined);
+    const record = `/blog/${id}/`;
+    const destination = demo ?? source ?? record;
+    const date = pubDate.toISOString().slice(0, 10);
+    const links = [
+      { href: demo, label: "在线体验" },
+      { href: source, label: "查看源码" },
+      { href: record, label: "项目记录" },
+    ].filter(({ href }) => href);
 
-        return (
-          <ProductCard
-            title={post.data.title}
-            description={post.data.description}
-            image={postThumbUrl(post.id, post.data.image)}
-            tags={post.data.tags}
-            kind={kind}
-            date={post.data.pubDate}
-            articleUrl={`/blog/${post.id}/`}
-            projectUrl={projectUrl}
-            projectLabel={projectLabel}
-            priority={index === 0}
-          />
-        );
-      })}
-    </div>
-  </section>
-</BaseLayout>
+    return (
+      <article data-kind={data.workSection}>
+        <a
+          class="cover"
+          href={destination}
+          aria-label={`${links[0].label} · ${title}`}
+          target={destination.startsWith("http") ? "_blank" : undefined}
+          rel="noopener noreferrer"
+        >
+          {cover ? (
+            <img src={cover} alt="" width="640" height="360" loading={index === 0 ? "eager" : "lazy"} />
+          ) : (
+            <Icon name="lucide:box" width="44" height="44" aria-hidden="true" />
+          )}
+        </a>
+
+        <div>
+          <div class="meta">
+            <span>{data.workSection === "case-study" ? "项目" : "实验"}</span>
+            <time datetime={date}>{date.replaceAll("-", ".")}</time>
+            {data.tags && data.tags.length > 0 && <span>{data.tags.slice(0, 3).join(" · ")}</span>}
+          </div>
+          <h2><a href={record}>{title}</a></h2>
+          <p>{data.description}</p>
+          {project && (
+            <details>
+              <summary>设计与取舍</summary>
+              <dl>
+                <dt>分工</dt><dd>{project.role}</dd>
+                <dt>难点</dt><dd>{project.challenge}</dd>
+                <dt>选择</dt><dd>{project.decision}</dd>
+                <dt>结果</dt><dd>{project.outcome}</dd>
+              </dl>
+            </details>
+          )}
+          <div class="links">
+            {links.map(({ href, label }) => {
+              const external = href?.startsWith("http");
+              return (
+                <a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
+                  {label}
+                  <Icon name={external ? "lucide:arrow-up-right" : "lucide:arrow-right"} width="15" height="15" aria-hidden="true" />
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </article>
+    );
+  })}
+</Folio>
+
+<script>
+  const controls = document.querySelector<HTMLElement>("[data-work-filters]")!;
+  const buttons = controls.querySelectorAll("button");
+  const works = document.querySelectorAll<HTMLElement>("article[data-kind]");
+  controls.hidden = buttons.length < 3;
+
+  for (const button of buttons) {
+    button.onclick = () => {
+      const filter = button.dataset.filter;
+      for (const choice of buttons) choice.setAttribute("aria-pressed", String(choice === button));
+      for (const work of works) work.hidden = filter !== "all" && work.dataset.kind !== filter;
+    };
+  }
+  if (location.hash === "#experiments") {
+    controls.querySelector<HTMLButtonElement>('[data-filter="experiment"]')?.click();
+  }
+</script>
+
+<style>
+  .filters:not([hidden]), .links, .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px clamp(18px, 2vw, 30px);
+  }
+
+  button, .links a, summary {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font: 500 .92rem/1.5 var(--sans);
+    color: var(--accent);
+  }
+
+  button { min-height: 44px; color: var(--muted); }
+  button span { font-variant-numeric: tabular-nums; margin-left: .2em; font-size: .85rem; }
+  button:hover, button[aria-pressed="true"] { color: var(--accent); }
+  button[aria-pressed="true"] { box-shadow: inset 0 -2px; font-weight: 600; }
+
+  article:not([hidden]) {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(28px, 4vw, 58px);
+    padding-block: clamp(32px, 4vw, 48px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cover {
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    color: var(--muted);
+    aspect-ratio: 16 / 9;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+  .meta { color: var(--muted); font-size: .82rem; column-gap: 16px; }
+  .meta span:first-child { color: var(--accent); font-weight: 600; }
+  time { font-variant-numeric: tabular-nums; }
+
+  h2 {
+    margin: 12px 0;
+    text-wrap: pretty;
+    font: 600 clamp(1.3rem, 2.1vw, 1.7rem)/1.45 var(--serif);
+  }
+
+  h2 a { color: inherit; text-decoration: none; }
+  h2 a:hover { color: var(--accent); }
+  p, dl { margin: 0; color: var(--muted); font-size: .97rem; line-height: 1.85; }
+
+  details { margin-top: 8px; }
+  summary { padding-block: 9px; width: fit-content; }
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .5em 1em;
+    padding-block: 6px 12px;
+    font-size: .92rem;
+  }
+  dt { color: var(--ink); }
+  dd { margin: 0; }
+
+  .links { margin-top: 10px; }
+  details + .links { margin-top: 0; }
+  .links a { display: inline-flex; align-items: center; gap: .4em; min-height: 44px; }
+  .links a:hover, summary:hover { text-decoration: underline; text-underline-offset: .3em; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    img { transition: transform .35s ease; }
+    .cover:is(:hover, :focus-visible) img { transform: scale(1.035); }
+  }
+
+  @media (max-width: 720px) {
+    article:not([hidden]) { grid-template-columns: 1fr; gap: 22px; padding-block: 24px; }
+    .links { column-gap: 16px; }
+    .links a { font-size: .87rem; }
+  }
+</style>

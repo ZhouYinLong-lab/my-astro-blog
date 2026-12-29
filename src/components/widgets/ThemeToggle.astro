@@ -43,7 +43,7 @@ const { className = "" } = Astro.props as ThemeToggleProps;
   };
 
   // Apply correct icons on page load and navigation
-  document.addEventListener("astro:page-load", () => {
+  document.addEventListener("DOMContentLoaded", () => {
     // Use the unique ID to get this specific toggle button
     const themeToggle = document.getElementById(uniqueId);
     if (!themeToggle) return;
@@ -68,7 +68,7 @@ const { className = "" } = Astro.props as ThemeToggleProps;
       const themeType = newTheme === SITE_THEME.dark ? "dark" : "light";
       document.documentElement.setAttribute("data-theme-type", themeType);
 
-      localStorage.setItem("theme", newTheme);
+      try { localStorage.setItem("theme", newTheme); } catch {}
 
       // Update icons for all theme toggles on the page
       const allToggles = document.querySelectorAll("[data-theme-toggle]");

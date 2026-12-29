@@ -1,60 +1,168 @@
 ---
 import { Icon } from "astro-icon/components";
-import CardGroup from "@/components/cards/CardGroup.astro";
-import MainCard from "@/components/MainCard.astro";
-import FriendCard from "@/components/mdx/FriendCard.astro";
-import BaseLayout from "@/layouts/BaseLayout.astro";
+import Folio from "@/components/folio/Folio.astro";
+import { SITE_TITLE, USER_SITE } from "@/config";
+
+const neighbors = [
+  {
+    name: "玄渊共和国",
+    description: "脱离庸俗信息的数字主权特区，我的虚拟国家门户",
+    avatar: "/img/xuanyuan.webp",
+    url: "/republic/",
+  },
+  {
+    name: "江畔絮语",
+    description: "一位南大文学院学生写作与思考的存档地",
+    avatar: "/img/waterlily.webp",
+    url: "https://water1i1y.org/",
+  },
+  {
+    name: "邢瑶的Stardew Vally",
+    description: "研究 · 知识 · 生活",
+    avatar: "/img/xxxayspace.webp",
+    url: "https://xxxayspace.me/",
+  },
+  {
+    name: "山外手记",
+    description: "李云飞的山",
+    avatar: "/img/yunfeili7.webp",
+    url: "https://yunfeili7.github.io/",
+  },
+];
 ---
 
-<BaseLayout title="FRIENDS">
-  <CardGroup cols="1">
-    <MainCard
-      title="友链"
-      description="与有趣的灵魂相遇"
-      textOverlay="FRIENDS"
-      headerImageDark="/portfolio/hero-friend-dark.webp"
-      headerImageLight="/portfolio/hero-friend-light.webp"
-      infoIcon="lucide:link"
-    >
-      <div class="space-y-10">
-        <section>
-          <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-            <Icon name="lucide:users" class="w-6 h-6 text-primary" />
-            <span>左邻右舍</span>
-          </h2>
+<Folio title="友链" description="别苑的左邻右舍。沿着这些链接，去他们家坐坐。">
+  <a slot="actions" href="/backyard/" class="visit">
+    <Icon name="lucide:mail" width="17" height="17" aria-hidden="true" />
+    去会客间留言
+  </a>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+  <ul aria-label="左邻右舍">
+    {neighbors.map(({ name, description, avatar, url }) => {
+      const external = url.startsWith("https://");
+      return (
+        <li>
+          <a href={url} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
+            <img src={avatar} alt="" width="76" height="76" />
+            <div>
+              <h2>{name}</h2>
+              <p>{description}</p>
+              <small>{external ? new URL(url).hostname : url}</small>
+            </div>
+            <Icon name={external ? "lucide:arrow-up-right" : "lucide:arrow-right"} width="20" height="20" aria-hidden="true" />
+          </a>
+        </li>
+      );
+    })}
+  </ul>
 
-            <FriendCard
-              name="玄渊共和国"
-              description="脱离庸俗信息的数字主权特区，我的虚拟国家门户"
-              avatar="/img/xuanyuan.webp"
-              url="/republic/"
-            />
+  <div class="site-link">
+    本站链接
+    <span>{SITE_TITLE} · <a href={USER_SITE}>{USER_SITE}</a></span>
+    <button type="button" hidden aria-live="polite">
+      <Icon name="lucide:copy" width="15" height="15" aria-hidden="true" />
+      <span>复制链接</span>
+    </button>
+  </div>
+</Folio>
 
-            <FriendCard
-              name="江畔絮语"
-              description="一位南大文学院学生写作与思考的存档地"
-              avatar="/img/waterlily.webp"
-              url="https://water1i1y.org/"
-            />
+<script>
+  const button = document.querySelector<HTMLButtonElement>(".site-link button")!;
+  const label = button.querySelector("span")!;
+  const link = document.querySelector<HTMLAnchorElement>(".site-link a")!;
+  if (navigator.clipboard) {
+    button.hidden = false;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link.href);
+        label.textContent = "已复制";
+      } catch {
+        label.textContent = "请手动复制";
+      }
+      window.setTimeout(() => { label.textContent = "复制链接"; }, 2500);
+    };
+  }
+</script>
 
-            <FriendCard
-              name="邢瑶的Stardew Vally"
-              description="研究 · 知识 · 生活"
-              avatar="/img/xxxayspace.webp"
-              url="https://xxxayspace.me/"
-            />
+<style>
+  .visit, button:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
+    min-height: 44px;
+    font: 500 .92rem/1.5 var(--sans);
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    padding: 0;
+    border: none;
+  }
 
-            <FriendCard
-              name="山外手记"
-              description="李云飞的山"
-              avatar="/img/yunfeili7.webp"
-              url="https://yunfeili7.github.io/"
-            />
-          </div>
-        </section>
-      </div>
-    </MainCard>
-  </CardGroup>
-</BaseLayout>
+  ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(40px, 6vw, 80px);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  li {
+    display: grid;
+    border-bottom: 1px solid var(--line);
+  }
+
+  li a {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: clamp(14px, 2vw, 26px);
+    padding-block: clamp(28px, 4vw, 52px);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img {
+    width: clamp(58px, 7vw, 76px);
+    aspect-ratio: 1;
+    height: auto;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+
+  h2 {
+    font: 600 clamp(1.15rem, 2vw, 1.45rem)/1.4 var(--serif);
+    margin: 0;
+  }
+
+  li p, small, .site-link {
+    font-size: .92rem;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+
+  li p { margin: 8px 0; }
+  small { font: .78rem/1.5 ui-monospace, monospace; }
+  li a :global(svg) { color: var(--accent); }
+  li a:is(:hover, :focus-visible) h2 { color: var(--accent); }
+
+  .site-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+    margin-top: 32px;
+  }
+
+  .site-link a { color: var(--ink); }
+
+  .visit:hover, button:hover, .site-link a:hover {
+    text-decoration: underline;
+    text-underline-offset: .3em;
+  }
+
+  @media (max-width: 780px) {
+    ul { grid-template-columns: 1fr; }
+    li a { padding-block: 24px; }
+  }
+</style>

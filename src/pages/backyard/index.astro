@@ -1,119 +1,27 @@
 ---
 import { Icon } from "astro-icon/components";
-// 🌟 核心接入：引入 Frosti 主题内置的评论组件
-// 注意：如果你的组件路径报错，请尝试换成 "@/components/widgets/Comment.astro"
 import Giscus from "@/components/comments/Giscus.astro";
-import MainCard from "@/components/MainCard.astro";
-import BaseLayout from "@/layouts/BaseLayout.astro";
+import Folio from "@/components/folio/Folio.astro";
+const contacts = [
+  ["mail","写邮件","mailto:Liuhanzhi23@outlook.com"],
+  ["send","QQ 邮箱","https://mail.qq.com/cgi-bin/qm_share?t=qm_mailme&email=98XCxs-Px8bCz7eEmpaem9mZnYLZkpOC2ZSZ"],
+  ["github","GitHub","https://github.com/ZhouYinLong-lab"],
+  ["tv","哔哩哔哩","https://space.bilibili.com/511060666"],
+  ["message-circle","QQ 好友","/qq.webp"],
+  ["qr-code","微信公众号「柳下语」","/wechat.webp"],
+];
 ---
-
-<BaseLayout title="会客间 - 寒柳别苑">
-  <MainCard
-    title="别苑会客间"
-    description="公共留言墙与来客交流。"
-    textOverlay="PARLOR"
-    headerImageDark="/portfolio/parlor-dark.webp"
-    headerImageLight="/portfolio/parlor-light.webp"
-    infoIcon="lucide:coffee"
-  >
-    
-    <div class="flex flex-col gap-12 mt-6">
-      
-      <section class="relative">
-        <div class="flex items-center gap-3 mb-6">
-          <Icon name="lucide:message-square-dashed" class="w-7 h-7 text-primary" />
-          <h2 class="text-2xl font-bold tracking-wider">公共涂鸦墙</h2>
-        </div>
-        
-        <p class="text-base-content/70 mb-6 pl-10 border-l-2 border-primary/30">
-          欢迎来到会客间。不论是技术探讨、灵感碰撞，还是单纯的路过，都欢迎在这里留下你的足迹。
-          （QQ邮箱登录可直接调用QQ头像）
-        </p>
-
-        
-        <Giscus />
-
-      </section>
-
-      <div class="divider before:bg-base-300/50 after:bg-base-300/50 text-base-content/30"><Icon name="lucide:radio" /></div>
-
-      <section>
-        <div class="flex items-center gap-3 mb-6">
-          <Icon name="lucide:satellite-dish" class="w-7 h-7 text-primary" />
-          <h2 class="text-2xl font-bold tracking-wider">来客入口</h2>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          
-          <a href="mailto:Liuhanzhi23@outlook.com" target="_blank" rel="noopener noreferrer" class="card bg-base-100 border border-base-300 hover:border-primary hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-5 flex flex-row items-center gap-4 group cursor-pointer">
-            <div class="p-3 bg-base-200 rounded-lg group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-              <Icon name="lucide:mail" class="w-6 h-6" />
-            </div>
-            <div>
-              <div class="font-bold text-sm">Outlook 专线</div>
-              <div class="text-xs text-base-content/60 font-mono mt-0.5">Liuhanzhi23@outlook.com</div>
-            </div>
-          </a>
-
-          <a href="https://mail.qq.com/cgi-bin/qm_share?t=qm_mailme&email=98XCxs-Px8bCz7eEmpaem9mZnYLZkpOC2ZSZ" target="_blank" rel="noopener noreferrer" class="card bg-base-100 border border-base-300 hover:border-[#12B7F5] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-5 flex flex-row items-center gap-4 group cursor-pointer" aria-label="通过QQ邮箱联系我">
-            <div class="p-3 bg-base-200 rounded-lg group-hover:bg-[#12B7F5]/10 transition-colors">
-              <img src="https://rescdn.qqmail.com/zh_CN/htmledition/images/function/qm_open/ico_mailme_01.png" alt="QQ邮箱联系我" class="h-6 w-auto" loading="lazy" />
-            </div>
-            <div>
-              <div class="font-bold text-sm">QQ邮箱联系</div>
-              <div class="text-xs text-base-content/60 font-mono mt-0.5">点击给我发邮件</div>
-            </div>
-          </a>
-
-          <a href="https://space.bilibili.com/511060666" target="_blank" rel="noopener noreferrer" class="card bg-base-100 border border-base-300 hover:border-[#fb7299] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-5 flex flex-row items-center gap-4 group cursor-pointer">
-            <div class="p-3 bg-base-200 rounded-lg group-hover:bg-[#fb7299]/10 group-hover:text-[#fb7299] transition-colors">
-              <Icon name="ri:bilibili-line" class="w-6 h-6" />
-            </div>
-            <div>
-              <div class="font-bold text-sm">Bilibili 影像站</div>
-              <div class="text-xs text-base-content/60 font-mono mt-0.5">UID: 511060666</div>
-            </div>
-          </a>
-
-          <a href="https://github.com/ZhouYinLong-lab/" target="_blank" rel="noopener noreferrer" class="card bg-base-100 border border-base-300 hover:border-base-content hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-5 flex flex-row items-center gap-4 group cursor-pointer">
-            <div class="p-3 bg-base-200 rounded-lg group-hover:bg-base-content/10 group-hover:text-base-content transition-colors">
-              <Icon name="ri:github-line" class="w-6 h-6" />
-            </div>
-            <div>
-              <div class="font-bold text-sm">GitHub 军火库</div>
-              <div class="text-xs text-base-content/60 font-mono mt-0.5">ZhouYinLong-lab</div>
-            </div>
-          </a>
-
-          <a href="/qq.webp" target="_blank" rel="noopener noreferrer" class="card bg-base-100 border border-base-300 hover:border-[#12B7F5] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-5 flex flex-row items-center gap-4 group cursor-pointer">
-            <div class="p-3 bg-base-200 rounded-lg group-hover:bg-[#12B7F5]/10 group-hover:text-[#12B7F5] transition-colors">
-              <Icon name="ri:qq-line" class="w-6 h-6" />
-            </div>
-            <div>
-              <div class="font-bold text-sm">QQ 好友</div>
-              <div class="text-xs text-base-content/60 font-mono mt-0.5">扫码加QQ好友</div>
-            </div>
-          </a>
-
-          <a href="/wechat.webp" target="_blank" rel="noopener noreferrer" class="card bg-base-100 border border-base-300 hover:border-[#07C160] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 p-5 flex flex-row items-center gap-4 group cursor-pointer">
-            <div class="p-3 bg-base-200 rounded-lg group-hover:bg-[#07C160]/10 group-hover:text-[#07C160] transition-colors">
-              <Icon name="ri:wechat-line" class="w-6 h-6" />
-            </div>
-            <div>
-              <div class="font-bold text-sm">微信公众号</div>
-              <div class="text-xs text-base-content/60 font-mono mt-0.5">订阅我的微信公众号“柳下语”</div>
-            </div>
-          </a>
-
-        </div>
-      </section>
-
-    </div>
-  </MainCard>
-</BaseLayout>
+<Folio title="会客间" description="欢迎留言。想私下聊聊，也可以写封信给我。">
+  <nav aria-label="联系柳含知">
+    {contacts.map(([icon, name, href]) => <a href={href}><Icon name={`lucide:${icon}`} />{name}</a>)}
+  </nav>
+  <Giscus />
+</Folio>
 <script>
-  document.addEventListener("astro:page-load", () => {
-    if (location.pathname.replace(/\/$/, "") !== "/backyard") return;
-    try { localStorage.setItem("garden.parlor", String(Date.now())); } catch {}
-  });
+  try { localStorage.setItem("garden.parlor", String(Date.now())); } catch {}
 </script>
+<style>
+  nav { display:flex; flex-wrap:wrap; gap:15px 32px; padding:30px 0; border-bottom:1px solid var(--line) }
+  nav a { display:flex; align-items:center; gap:9px; color:var(--accent); padding-block:6px }
+  nav a:hover { text-decoration:underline; text-underline-offset:5px }
+</style>

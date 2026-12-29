@@ -7,11 +7,6 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 <BaseLayout
   title="语义花园"
   description="把寒柳别苑留下的文章、项目和学习记录投影到一张可探索的语义地图。"
-  bgImageDark="/portfolio/semantic-garden-dark.webp"
-  bgImageLight="/portfolio/semantic-garden-light.webp"
-  immersive={true}
-  hideNavigation={true}
-  animateType="fade-up"
 >
   <div slot="fullscreen" class="semantic-garden-page">
     <aside class="garden-rail" aria-label="语义花园导航">
@@ -32,9 +27,9 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
       <nav class="rail-actions" aria-label="花园工具">
         <a
           class="rail-button rail-project"
-          href="/blog/latent-garden/"
-          aria-label="阅读项目记录"
-          data-tooltip="项目记录"
+          href="/garden/"
+          aria-label="切换花园视图"
+          data-tooltip="切换视图"
         >
           <Icon name="lucide:book-open" class="h-[18px] w-[18px]" />
         </a>
@@ -48,7 +43,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
             <h2 id="garden-about-title">文章之间，也有距离</h2>
             <p>地图按照内容语义排列文章与项目。位置越近，内容通常越相似；颜色对应分类，标签用于继续筛选。</p>
             <div class="about-links">
-              <a href="/blog/latent-garden/">阅读项目记录</a>
+              <a href="/garden/">切换花园视图</a>
               <a href="https://github.com/ZhouYinLong-lab/Latent-Garden" target="_blank" rel="noopener noreferrer">查看源码</a>
             </div>
           </section>
@@ -618,6 +613,5 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
     }
   };
 
-  document.addEventListener("astro:page-load", setupSemanticGarden);
   setupSemanticGarden();
 </script>
