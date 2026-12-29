@@ -134,6 +134,8 @@ const rooms = [
   }
   .paper :global(img) { width:100%; height:100% }
   @media (scripting: none) {
+    .room-index { display:grid; grid-template-columns:repeat(4,1fr); text-align:center; gap:.5rem }
+    .room-index a { padding-block:.6rem }
     .paper { background-image: url("/world/seasons/spring-day.webp"); }
     :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }
   }

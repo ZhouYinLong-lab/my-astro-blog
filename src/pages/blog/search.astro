@@ -22,7 +22,9 @@ const catalog = posts.map(({ id, data, body }) => ({
     <input name="q" type="search" placeholder="输入标题、标签或正文关键词" aria-label="搜索文章" autocomplete="off" />
     <button type="submit">搜索</button>
   </form>
-  <noscript>搜索需要启用 JavaScript，也可以直接浏览<a href="/blog/archives/">文章归档</a>。</noscript>
+  <noscript>
+    <p class="search-fallback">搜索需要启用 JavaScript。也可按<a href="/blog/archives/">时间</a>、<a href="/blog/categories/">分类</a>或<a href="/blog/tags/">标签</a>浏览文章。</p>
+  </noscript>
   <div class="lib-hints">
     <span>常用标签</span>
     {hints.map(([tag]) => <a href={`?q=${encodeURIComponent(tag)}`}>{tag}</a>)}
@@ -31,6 +33,11 @@ const catalog = posts.map(({ id, data, body }) => ({
   <div id="search-results"></div>
   <script is:inline type="application/json" id="article-catalog" set:html={JSON.stringify(catalog).replaceAll("<", "\\u003c")}></script>
 </Library>
+
+<style>
+  .search-fallback { margin-block:2rem; line-height:1.9 }
+  .search-fallback a { color:var(--accent); text-decoration:underline; text-underline-offset:4px }
+</style>
 
 <script>
   import { initSearch } from "@/components/library/search";

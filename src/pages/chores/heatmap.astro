@@ -13,7 +13,7 @@ const months = [...getPostsByYearAndMonth(posts)].flatMap(([year, months]) =>
 <Folio title="写作日历" description="颜色越深，当日发表的文章越多。选择日期查看文章。">
   <a slot="actions" href="/blog/archives/">按年份浏览 ↗</a>
   <nav aria-label="选择月份">
-    {months.map(({year, month}, i) => <a href={`#m-${year}-${month}`} aria-current={i === 0 ? "true" : undefined}>{year}.{month}</a>)}
+    {months.map(({year, month}) => <a href={`#m-${year}-${month}`}>{year}.{month}</a>)}
   </nav>
   {months.map(({year, month, length, weekday, entries}) => (
     <section id={`m-${year}-${month}`}>
@@ -82,5 +82,10 @@ const months = [...getPostsByYearAndMonth(posts)].flatMap(([year, months]) =>
   .entry { display:flex; align-items:baseline; gap:1em; border-bottom:1px solid var(--line); padding:18px 0; line-height:1.75 }
   time { min-width:3em; font-size:14px; color:var(--muted) }
   a:hover { color:var(--accent) }
+  @media (scripting:none) {
+    .month { display:none }
+    section { display:block }
+    section:target h2 { text-decoration:underline; text-underline-offset:.3em }
+  }
   @media(max-width:800px) { section { grid-template-columns:minmax(0,1fr); gap:24px } }
 </style>

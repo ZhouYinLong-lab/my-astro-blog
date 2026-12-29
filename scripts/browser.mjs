@@ -214,6 +214,11 @@ async function inspect(browser, colorScheme, width, height) {
     await open("/blog/bayesian-mcmc/");
     await page.locator(".expressive-code .ln").first().waitFor();
     await audit();
+    if (width === 390) await page.locator(".reader-index summary").press("Enter");
+    await page.locator("[data-section]").nth(2).press("Enter");
+    await page.waitForFunction(() => document.querySelector(":target") === document.activeElement);
+    assert(await page.evaluate(() => document.activeElement.getBoundingClientRect().top >=
+      document.querySelector(".mast").getBoundingClientRect().bottom), label());
   }
   await page.close();
   console.log(`通过 ${colorScheme} ${width}×${height}`);
@@ -228,8 +233,18 @@ try {
     await Promise.all(["dark","light"].map(theme => inspect(browser, theme, w, h)));
   }
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await plain.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await plain.goto(origin);
   assert.equal(await plain.locator(".pick:visible").count(), 9);
+  assert.equal(await plain.locator("#site-menu a:visible").count(), 6);
+  assert.equal(await plain.locator("button:visible").count(), 0);
+  await plain.goto(origin + "/blog/search/");
+  assert(await plain.locator("noscript a[href='/blog/archives/']").isVisible());
+  assert.equal(await plain.locator("form:visible").count(), 0);
+  await plain.goto(origin + "/blog/tags/");
+  assert.equal(await plain.locator("#filter-tags:visible").count(), 0);
+  await plain.goto(origin + "/world/");
+  assert.equal(await plain.locator(".room-index a:visible").count(), 8);
   await plain.close();
   assert.deepEqual(errors, []);
 } finally {

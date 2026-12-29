@@ -83,7 +83,12 @@ if (index) {
 
 const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-section]"))
   .map(a => ({ a, heading: document.getElementById(a.dataset.section!) }))
-  .filter(item => item.heading);
+  .filter((item): item is { a: HTMLAnchorElement; heading: HTMLElement } => item.heading !== null);
+// A fragment jump should move keyboard and screen-reader focus to its
+// heading without adding every heading to the normal tab sequence.
+for (const { heading } of links) {
+  if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+}
 let previous: HTMLAnchorElement | undefined;
 
 function update() {
@@ -93,7 +98,7 @@ function update() {
 
   let active: HTMLAnchorElement | undefined;
   for (const { a, heading } of links) {
-    if (heading!.getBoundingClientRect().top > 155) break;
+    if (heading.getBoundingClientRect().top > 155) break;
     active = a;
   }
   if (previous === active) return;

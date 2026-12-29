@@ -29,6 +29,7 @@ const date = (day: Date) => day.toISOString().slice(0,10);
       <p>写代码，读诗，也记下寻常日子。</p>
       <div class="wander">
         <a href="/blog/" class="random" data-choices={JSON.stringify(posts.map(p => p.id))}><Icon name="lucide:shuffle" />随便读读</a>
+        <noscript><a href="/blog/">浏览文章</a></noscript>
         <a href="/world/">漫游别苑 <Icon name="lucide:arrow-up-right" /></a>
       </div>
     </div>
@@ -149,6 +150,7 @@ const date = (day: Date) => day.toISOString().slice(0,10);
   .wander a { font-size:15px; letter-spacing:.06em; gap:7px; padding:12px 0; color:var(--accent) }
   .wander a:hover { text-decoration:underline; text-underline-offset:5px }
   .wander .random { background:var(--accent); color:var(--paper); padding:12px 22px; border-radius:7px; gap:10px }
+  @media (scripting:none) { .wander .random { display:none } }
   .wander .random:hover { background:color-mix(in srgb, var(--accent),var(--ink) 36%); text-decoration:none }
   .wander svg,.section-head a svg { width:18px; height:18px }
   .picked { padding-top:clamp(24px,2.7vw,54px) }
