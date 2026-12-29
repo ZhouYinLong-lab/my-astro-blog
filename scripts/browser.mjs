@@ -42,6 +42,23 @@ async function inspect(browser, colorScheme, width, height) {
     });
     if (issues.length) errors.push([label(), issues]);
   }
+  await open("/");
+  const groupSize = width <= 680 ? 1 : 3;
+  const visible = page.locator(".pick:visible");
+  assert.equal(await visible.count(), groupSize, label());
+  await page.evaluate(() => Promise.all([...document.querySelectorAll(".pick:not([hidden]) img, .willow")]
+    .map(image => image.decode())));
+  const images = await page.evaluate(() => performance.getEntriesByType("resource")
+    .map(entry => new URL(entry.name).pathname));
+  assert.equal(images.filter(path => path.includes("/willow")).length, 1, label());
+  assert.equal(images.filter(path => path.startsWith("/img/thumbs/")).length, groupSize, label());
+  const first = await visible.first().getAttribute("href");
+  await page.getByRole("button", { name: "下一组选读" }).press("Enter");
+  assert.notEqual(await visible.first().getAttribute("href"), first, label());
+  await visible.first().locator("img").evaluate(img => img.decode());
+  await page.getByRole("button", { name: "上一组选读" }).press("Space");
+  assert.equal(await visible.first().getAttribute("href"), first, label());
+
   for (const kind of ["map", "garden"]) {
     await open(`/chores/${kind}/`);
     const summary = page.locator("aside summary");
@@ -82,6 +99,10 @@ try {
   for (const [w, h] of [[320,568], [390,844], [768,1024], [1440,960], [932,430]]) {
     await Promise.all(["dark","light"].map(theme => inspect(browser, theme, w, h)));
   }
+  const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await plain.goto(origin);
+  assert.equal(await plain.locator(".pick:visible").count(), 9);
+  await plain.close();
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

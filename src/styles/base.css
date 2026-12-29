@@ -1,0 +1,19 @@
+/* The article renderer loads the full MDX utility sheet. Other pages only need
+   element defaults. Component rules take precedence regardless of bundle order. */
+@layer defaults {
+  *, ::before, ::after { box-sizing:border-box; border:0 solid currentColor }
+  html { line-height:1.5; tab-size:4; -webkit-tap-highlight-color:transparent }
+  body, blockquote, dl, dd, fieldset, figure, h1, h2, h3, h4, h5, h6, hr, ol, ul, p, pre { margin:0 }
+  h1, h2, h3, h4, h5, h6 { font-size:inherit; font-weight:inherit }
+  ol, ul { padding:0; list-style:none }
+  a { color:inherit; text-decoration:inherit }
+  button, input, select, textarea { font:inherit; letter-spacing:inherit; color:inherit; padding:0; margin:0 }
+  button { background:transparent }
+  summary { cursor:pointer }
+  img, svg, video, canvas, iframe { display:block; vertical-align:middle }
+  img, video { max-width:100%; height:auto }
+  table { border-collapse:collapse; text-indent:0 }
+  hr { height:0; border-top-width:1px }
+  small { font-size:80% }
+  :disabled { cursor:default }
+}

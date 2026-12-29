@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import { SITE_TITLE } from "@config";
 import Shell from "@/layouts/Shell.astro";
 import { getAllPosts, getPostsWithStats, sortPostsByDate } from "@/utils/blogUtils";
+import { srcset, sizes } from "@/utils/willow";
 import { postThumbUrl } from "@/utils/thumbUrl";
 
 const posts = sortPostsByDate(await getAllPosts()).filter(p => !p.data.draft);
@@ -19,9 +20,10 @@ const recent = posts.slice(0, 7);
 const date = (day: Date) => day.toISOString().slice(0,10);
 ---
 <Shell title={SITE_TITLE} description="柳含知的个人博客。写代码，读诗，也记录在南京的寻常日子。">
+  <link slot="head" rel="preload" as="image" imagesrcset={srcset} imagesizes={sizes} fetchpriority="high" />
   <link slot="head" rel="preload" href="/fonts/hanliu.woff2" as="font" type="font/woff2" crossorigin />
   <section class="scroll-painting" aria-labelledby="homepage-name">
-    <img class="willow" src="/willow.webp" alt="" width="2172" height="724" fetchpriority="high" />
+    <img class="willow" src="/willow.webp" srcset={srcset} sizes={sizes} alt="" width="2172" height="724" fetchpriority="high" />
     <div class="ink-width introduction">
       <h1 id="homepage-name">{SITE_TITLE}<span aria-hidden="true">含知</span></h1>
       <p>写代码，读诗，也记下寻常日子。</p>
@@ -46,7 +48,7 @@ const date = (day: Date) => day.toISOString().slice(0,10);
           {shelf.map(({ id, data, remarkPluginFrontmatter }, i) => (
             <a class="pick" href={`/blog/${id}/`}>
               <div class="painting">
-                <img alt="" src={postThumbUrl(id, data.image) || "/willow.webp"} loading={i < 3 ? "eager" : "lazy"} width="640" height="352" />
+                <img alt="" src={postThumbUrl(id, data.image) || "/willow.webp"} loading={i === 0 ? "eager" : "lazy"} decoding="async" width="640" height="352" />
               </div>
               <div class="pick-meta">
                 <strong>{data.categories?.[0]}</strong>
@@ -116,6 +118,7 @@ const date = (day: Date) => day.toISOString().slice(0,10);
     controls.querySelectorAll("button").forEach((b,i) => b.onclick = () => show(i ? 1 : -1));
     compact.addEventListener("change", () => show());
     show();
+    document.querySelector(".shelf")?.setAttribute("data-ready", "");
   }
 </script>
 
@@ -159,6 +162,13 @@ const date = (day: Date) => day.toISOString().slice(0,10);
   .change button:hover { background:var(--accent); color:var(--paper); border-color:var(--accent) }
   .change svg { width:18px; height:18px }
   .shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(18px,2.2vw,32px) }
+  /* Match the first group before the module runs. With scripting off all links remain visible. */
+  @media (scripting:enabled) {
+    .shelf:not([data-ready]) .pick:nth-child(n+4) { display:none }
+  }
+  @media (scripting:enabled) and (max-width:680px) {
+    .shelf:not([data-ready]) .pick:nth-child(n+2) { display:none }
+  }
   .painting { overflow:hidden; aspect-ratio:1.86; border-radius:9px; background:var(--surface) }
   .painting img { width:100%; height:100%; object-fit:cover; transition:transform .5s ease }
   .pick:hover img { transform:scale(1.045) }
