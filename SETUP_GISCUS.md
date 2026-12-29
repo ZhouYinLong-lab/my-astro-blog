@@ -1,43 +1,13 @@
-# Giscus 评论系统配置（一次性, 2 分钟）
+# Giscus 评论
 
-## 为什么换掉 Twikoo？
+文章与会客间共用 `src/components/comments/Giscus.astro`。点击「查看评论」才加载 Giscus。访客可以直接阅读公开讨论，发言需要登录 GitHub。
 
-旧 Twikoo 后端 `my-twikoo-server-8x6l.vercel.app` 已不可用。
-Giscus 基于 GitHub Discussions, 无需服务器, 永久免费。
+当前使用仓库 `ZhouYinLong-lab/my-astro-blog`、分类 `Announcements` 和 `pathname` 映射。保留文章 URL 可以沿用原来的讨论。
 
----
+## 更换仓库或讨论分类
 
-## 配置步骤
-
-### 1. 安装 Giscus App
-打开 https://github.com/apps/giscus → 点击 **Install** → 选择 `ZhouYinLong-lab/my-astro-blog`
-
-### 2. 初始化 Discussions
-打开 https://github.com/ZhouYinLong-lab/my-astro-blog/discussions
-如果是第一次访问, GitHub 会自动创建默认分类
-
-### 3. 获取配置 ID
-打开 https://giscus.app/zh-CN ：
-- 填入 `ZhouYinLong-lab/my-astro-blog`
-- 选择页面映射：`pathname`
-- 选择分类：`Announcements`（或新建一个 `Comments` 分类）
-- 复制生成的 `<script>` 中的：
-  - `data-category-id`（类似 `DIC_kwDORWFHIw...`）
-
-### 4. 更新组件
-编辑 `src/components/comments/Giscus.astro` 第 33 行：
-```js
-script.setAttribute('data-category-id', '你复制的值');
-```
-
-### 5. 提交并部署
-```bash
-git add -A && git commit -m "chore: 配置 Giscus 评论系统" && git push
-```
-
----
-
-## 页面浏览量
-
-目前使用 localStorage 本地计数（每设备/tab 独立），部署后可在浏览器里看到"X 次阅读"。
-如需服务端计数，可接入 GoatCounter(免费) 或 Supabase(已有依赖)。
+1. 在目标仓库启用 Discussions，并为该仓库安装 [Giscus App](https://github.com/apps/giscus)。
+2. 用 [Giscus 配置页](https://giscus.app/zh-CN) 选择仓库、pathname 映射及讨论分类。
+3. 更新评论组件中的 `repo`、`repoId`、`category`、`categoryId` 和讨论区备用链接。
+4. 若会客间对应的 Discussion 发生变化，在 `.github/workflows/deploy.yml` 中同步更新编号、仓库和标题判断。当前编号是 46，标题是 `/backyard/`。
+5. 在预览页打开评论，核对文章与会客间显示各自的讨论，再切换深浅主题。
