@@ -64,7 +64,9 @@
   font-variant-numeric: tabular-nums;
 }
 .reader-byline > span:first-child { color: var(--ink); font-weight: 600; }
-.reader-tools:not([hidden]) { display: flex; position: relative; margin-left: auto; }
+.reader-tools { display: flex; position: relative; margin-left: auto; }
+.reader-tools[inert] { visibility: hidden; }
+@media (scripting: none) { .reader-tools { display: none; } }
 .reader-tools button {
   display: grid;
   place-items: center;

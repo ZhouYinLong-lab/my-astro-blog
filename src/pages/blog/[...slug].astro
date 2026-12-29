@@ -46,6 +46,15 @@ const hasIndex = chapters.length > 1;
 const Cover = link ? "a" : "div";
 ---
 <Shell title={title} description={description} image={post.data.draft ? undefined : ogImage} article={pubDate} author={author}>
+  <script slot="head" is:inline>
+    // Apply the saved font size before the article is painted.
+    try {
+      const value = Number(localStorage.getItem("reader.size"));
+      if (Number.isInteger(value) && value && Math.abs(value) <= 2) {
+        document.documentElement.style.setProperty("--adjust", value * 0.125 + "rem");
+      }
+    } catch {}
+  </script>
   <div class="reader-progress" aria-hidden="true"></div>
   <div class:list={["reader", { "reader-indexed": hasIndex }]} id="reader-start" data-pagefind-body>
     <header class="reader-head">
@@ -62,7 +71,7 @@ const Cover = link ? "a" : "div";
         <span>{author || USER_NAME}</span>
         <time datetime={date}>{date.replaceAll("-", ".")}</time>
         {stats.readingTime && <span>约 {stats.readingTime} 分钟</span>}
-        <div class="reader-tools" hidden>
+        <div class="reader-tools" inert>
           <button type="button" data-size="-1" title="缩小字号" aria-label="A− 缩小字号">A−</button>
           <button type="button" data-size="1" title="放大字号" aria-label="A+ 放大字号">A+</button>
           <button type="button" id="reader-copy" title="复制文章链接" aria-label="复制文章链接">
@@ -74,7 +83,7 @@ const Cover = link ? "a" : "div";
     </header>
     {hasIndex && (
       <aside class="reader-index" data-pagefind-ignore>
-        <details open>
+        <details>
           <summary><Icon name="lucide:list" />文章目录<Icon name="lucide:chevron-down" /></summary>
           <nav aria-label="文章目录">
             {chapters.map(({ slug, text, depth }) => (

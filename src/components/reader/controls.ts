@@ -44,7 +44,7 @@ function applySize() {
 }
 
 applySize();
-tools.hidden = false;
+tools.inert = false;
 for (const button of sizes) {
   button.addEventListener("click", () => {
     size += Number(button.dataset.size);

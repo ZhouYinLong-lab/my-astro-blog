@@ -211,9 +211,31 @@ async function inspect(browser, colorScheme, width, height) {
     await page.locator("#garden-trail [data-fetch]").press("Enter");
     assert(await page.locator("#garden-trail [data-pick]").evaluate(el => el === document.activeElement), label());
     await page.keyboard.press("Escape");
+    assert(await page.locator("garden-air canvas").isHidden(), label());
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator("garden-air canvas").waitFor();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator("garden-air canvas").waitFor({ state: "hidden" });
+
+    // Let the server-rendered article paint before hydration. An initially
+    // expanded mobile outline would otherwise collapse under the reader.
+    await page.addInitScript(() => {
+      window.initialShifts = 0;
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          if (!entry.hadRecentInput) window.initialShifts += entry.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.route("**/*.js", async route => {
+      await new Promise(resolve => setTimeout(resolve, 440));
+      await route.fallback();
+    });
     await open("/blog/bayesian-mcmc/");
     await page.locator(".expressive-code .ln").first().waitFor();
     await audit();
+    const shift = await page.evaluate(() => window.initialShifts);
+    assert(shift < 0.05, label() + " initial layout shift " + shift);
     if (width === 390) await page.locator(".reader-index summary").press("Enter");
     await page.locator("[data-section]").nth(2).press("Enter");
     await page.waitForFunction(() => document.querySelector(":target") === document.activeElement);
