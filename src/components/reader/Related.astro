@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+
+const { post } = Astro.props;
+const tags = new Set(post.data.tags?.map(tag => tag.toLowerCase()));
+const categories = new Set(post.data.categories);
+const related = sortPostsByDate(await getAllPosts())
+  .filter(other => other.id !== post.id)
+  .map(other => {
+    const shared = other.data.tags?.filter(tag => tags.has(tag.toLowerCase())) ?? [];
+    const category = other.data.categories?.find(name => categories.has(name));
+    return {
+      post: other,
+      label: shared[0] || category,
+      score: shared.length * 2 + Number(Boolean(category)),
+    };
+  })
+  .filter(({ score }) => score > 0)
+  .sort((a, b) => b.score - a.score)
+  .slice(0, 3);
+---
+{related.length > 0 && (
+  <section class="reader-more" aria-labelledby="reader-more-title">
+    <div>
+      <h2 id="reader-more-title">延伸阅读</h2>
+      <a href="/chores/garden/">语义花园 ↗</a>
+    </div>
+    {related.map(({ post: other, label }) => (
+      <a href={`/blog/${other.id}/`}>
+        <span>{other.data.title}</span>
+        <small>{label}</small>
+      </a>
+    ))}
+  </section>
+)}

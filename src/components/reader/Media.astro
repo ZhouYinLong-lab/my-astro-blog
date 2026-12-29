@@ -1,0 +1,11 @@
+---
+// Some early posts embedded local videos with Markdown image syntax.
+const { src, alt, ...rest } = Astro.props;
+---
+{typeof src === "string" && /\.(?:mp4|webm)(?:[?#]|$)/i.test(src) ? (
+  <video controls playsinline preload="metadata" src={src} aria-label={alt || "视频"}>
+    <a href={src}>{alt || "下载视频"}</a>
+  </video>
+) : (
+  <img src={src} alt={alt ?? ""} loading="lazy" decoding="async" {...rest} />
+)}

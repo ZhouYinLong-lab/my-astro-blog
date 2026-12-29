@@ -1,149 +1,120 @@
 ---
-import { type CollectionEntry, getCollection, render } from "astro:content";
-import License from "@components/widgets/License.astro";
-import PostFilter from "@components/widgets/PostFilter.astro";
-import PostInfo from "@components/widgets/PostInfo.astro";
-import { DATE_FORMAT } from "@config";
-import BaseLayout from "@layouts/BaseLayout.astro";
-import dayjs from "@utils/dayjs";
+import { type CollectionEntry, render } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { USER_NAME } from "@config";
+import Shell from "@/layouts/Shell.astro";
 import Giscus from "@/components/comments/Giscus.astro";
-import MainCard from "@/components/MainCard.astro";
-import SemanticNeighbors from "@/components/SemanticNeighbors.astro";
-import PageViews from "@/components/widgets/PageViews.astro";
+import Media from "@/components/reader/Media.astro";
+import Related from "@/components/reader/Related.astro";
+import { getAllPosts } from "@/utils/blogUtils";
+import { postThumbUrl } from "@/utils/thumbUrl";
+import "katex/dist/katex.min.css";
+import "@/styles/reader.css";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
-
-  const filteredPosts = import.meta.env.PROD
-    ? posts.filter((post: CollectionEntry<"blog">) => !post.data.draft)
-    : posts;
-
-  return filteredPosts.map((blog: CollectionEntry<"blog">) => ({
-    params: { slug: blog.id },
-    props: { blog },
+  return (await getAllPosts()).map(post => ({
+    params: { slug: post.id },
+    props: { post },
   }));
 }
 
 interface Props {
-  blog: CollectionEntry<"blog">;
+  post: CollectionEntry<"blog">;
 }
 
-const { blog } = Astro.props;
-const { Content, remarkPluginFrontmatter, headings } = await render(blog);
-const displayDate = blog.data.pubDate
-  ? dayjs(blog.data.pubDate).format(DATE_FORMAT)
-  : "";
-const image = new URL(`/og/${blog.id}.png`, Astro.site).toString();
-const url = new URL(`/blog/${blog.id}`, Astro.url.origin);
-const allPosts = await getCollection("blog");
-const visiblePosts = import.meta.env.PROD
-  ? allPosts.filter((post) => !post.data.draft)
-  : allPosts;
-const currentTags = new Set(
-  (blog.data.tags || []).map((tag) => tag.toLowerCase()),
-);
-const currentCategories = new Set(
-  (blog.data.categories || []).map((category) => category.toLowerCase()),
-);
-const isLiteraryPost = (blog.data.categories || []).some((category) =>
-  ["读作品", "过日子", "看人间"].includes(category),
-);
-const titleTerms = new Set(
-  blog.data.title.toLowerCase().match(/[a-z0-9]+|[\u4e00-\u9fff]{2,}/g) || [],
-);
-const relatedPosts = visiblePosts
-  .filter((post) => post.id !== blog.id)
-  .map((post) => {
-    const sharedTags = (post.data.tags || []).filter((tag) =>
-      currentTags.has(tag.toLowerCase()),
-    );
-    const sharedCategories = (post.data.categories || []).filter((category) =>
-      currentCategories.has(category.toLowerCase()),
-    );
-    const postTerms = new Set(
-      post.data.title.toLowerCase().match(/[a-z0-9]+|[\u4e00-\u9fff]{2,}/g) ||
-        [],
-    );
-    const sharedTerms = [...titleTerms].filter((term) => postTerms.has(term));
-    const score =
-      sharedTags.length * 6 + sharedCategories.length * 3 + sharedTerms.length;
-    return {
-      slug: post.id,
-      title: post.data.title,
-      description: post.data.description,
-      tags: post.data.tags || [],
-      score,
-      reason: sharedTags.length
-        ? `共同标签 · ${sharedTags.slice(0, 2).join("、")}`
-        : sharedCategories.length
-          ? `同一分类 · ${sharedCategories[0]}`
-          : "主题邻近 · 继续探索",
-    };
-  })
-  .sort((left, right) => right.score - left.score)
-  .slice(0, 4);
+const { post } = Astro.props;
+const { title, description, pubDate, author, categories, tags, link, image, canonicalURL } = post.data;
+const { Content, headings, remarkPluginFrontmatter: stats } = await render(post);
+const date = pubDate.toISOString().slice(0, 10);
+const ogImage = new URL(`/og/${post.id}.png`, Astro.site).href;
+const thumbnail = postThumbUrl(post.id, image);
+const literary = categories?.some(name => ["读作品", "过日子", "看人间"].includes(name));
+const repeatedTitle = headings[0]?.depth === 1 && headings[0].text.trim() === title.trim();
+const chapters = headings.filter(({ depth }, index) => depth <= 3 && !(index === 0 && repeatedTitle));
+const firstLevel = Math.min(...chapters.map(({ depth }) => depth));
+const hasIndex = chapters.length > 1;
+const Cover = link ? "a" : "div";
 ---
-
-<BaseLayout
-  title={blog.data.title}
-  description={blog.data.description}
-  image={image}
-  headings={headings}
-  showTOC={true}
->
-  <MainCard title={blog.data.title} description={blog.data.description} image={blog.data.image} infoIcon="lucide:info" link={blog.data.link}>
-    <PostInfo
-      pubDate={displayDate}
-      badge={blog.data.badge}
-      word={remarkPluginFrontmatter.totalCharCount}
-      time={remarkPluginFrontmatter.readingTime}
-    />
-
-    <div class="mb-6">
-      <PostFilter categories={blog.data.categories} tags={blog.data.tags} />
-    </div>
-
-    <div class="mt-8">
-      <div
-        id="content"
-        data-reading-id={blog.data.draft ? undefined : blog.id}
-        data-writing-tone={isLiteraryPost ? "literary" : "technical"}
-        class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto"
-      >
-        <Content />
-        <License
-          url={url}
-          title={blog.data.title}
-          image={blog.data.image}
-          pubDate={blog.data.pubDate}
-          badge={blog.data.badge}
-          categories={blog.data.categories}
-          tags={blog.data.tags}
-          word={remarkPluginFrontmatter.totalCharCount}
-          time={remarkPluginFrontmatter.readingTime}
-        />
+<Shell title={title} description={description} image={ogImage} article={pubDate} author={author}>
+  <div class="reader-progress" aria-hidden="true"></div>
+  <div class:list={["reader", { "reader-indexed": hasIndex }]} id="reader-start" data-pagefind-body>
+    <header class="reader-head">
+      <div class="reader-path" data-pagefind-ignore>
+        <a href="/blog/"><Icon name="lucide:arrow-left" />全部文章</a>
+        {categories?.map(name => (
+          <a href={`/blog/category/${name}/`}>{name}</a>
+        ))}
+        {post.data.draft && <span>草稿</span>}
       </div>
+      <h1 data-pagefind-meta="title">{title}</h1>
+      <p>{description}</p>
+      <div class="reader-byline" data-pagefind-ignore>
+        <span>{author || USER_NAME}</span>
+        <time datetime={date}>{date.replaceAll("-", ".")}</time>
+        {stats.readingTime && <span>约 {stats.readingTime} 分钟</span>}
+        <div class="reader-tools" hidden>
+          <button type="button" data-size="-1" title="缩小字号" aria-label="缩小字号">A−</button>
+          <button type="button" data-size="1" title="放大字号" aria-label="放大字号">A+</button>
+          <button type="button" id="reader-copy" title="复制文章链接" aria-label="复制文章链接">
+            <Icon name="lucide:link" />
+          </button>
+          <span role="status"></span>
+        </div>
+      </div>
+    </header>
+    {hasIndex && (
+      <aside class="reader-index" data-pagefind-ignore>
+        <details open>
+          <summary><Icon name="lucide:list" />文章目录<Icon name="lucide:chevron-down" /></summary>
+          <nav aria-label="文章目录">
+            {chapters.map(({ slug, text, depth }) => (
+              <a href={`#${slug}`} data-section={slug} style={`--depth:${depth - firstLevel}`}>{text}</a>
+            ))}
+          </nav>
+        </details>
+        <a href="#reader-start"><Icon name="lucide:arrow-up" />回到开头</a>
+      </aside>
+    )}
+    <article>
+      {image && (
+        <Cover class="reader-cover" href={link} target={link && "_blank"} rel={link && "noopener noreferrer"}>
+          <img
+            src={image}
+            srcset={thumbnail && image !== thumbnail ? `${thumbnail} 640w, ${image} 1280w` : undefined}
+            sizes="(max-width: 760px) 90vw, 750px"
+            alt=""
+            fetchpriority="high"
+          />
+          {link && <span>打开项目 <Icon name="lucide:arrow-up-right" /></span>}
+        </Cover>
+      )}
+      {!image && link && <a href={link} class="reader-project" target="_blank" rel="noopener noreferrer">打开项目 ↗</a>}
+      <div
+        class:list={["reader-body", { "reader-repeated": repeatedTitle }]}
+        id="reader-body"
+        data-reading-id={post.data.draft ? undefined : post.id}
+        data-writing-tone={literary ? "literary" : "technical"}
+      >
+        <Content components={{ img: Media }} />
+      </div>
+      <footer class="reader-credit">
+        <div>{tags?.map(tag => <a href={`/blog/tag/${tag}/`}>#{tag}</a>)}</div>
+        <div data-pagefind-ignore>
+          <span>© {author || USER_NAME}</span>
+          {canonicalURL ? <a href={canonicalURL}>原文出处 ↗</a> : (
+            <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">CC BY-NC-SA 4.0</a>
+          )}
+          <a href="#reader-start">回到开头 ↑</a>
+        </div>
+      </footer>
+    </article>
+    <div class="reader-after" data-pagefind-ignore>
+      <Related post={post} />
+      <Giscus />
     </div>
-
-    <SemanticNeighbors posts={relatedPosts} />
-
-    <PageViews />
-    <Giscus />
-    
-  </MainCard>
-</BaseLayout>
-
+  </div>
+</Shell>
 
 <script>
-  import { remember } from "@components/world/trail";
-  let katexLoaded = false;
-  document.addEventListener("astro:page-load", () => {
-    const id = document.querySelector<HTMLElement>("#content[data-reading-id]")?.dataset.readingId;
-    if (id) remember(id);
-    if (!katexLoaded && document.querySelector(".katex")) {
-      void import("katex/dist/katex.min.css").then(() => {
-        katexLoaded = true;
-      }).catch(() => {});
-    }
-  });
+  import "@/components/reader/controls";
 </script>

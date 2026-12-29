@@ -1,77 +1,42 @@
 ---
-import BaseCard from "@components/BaseCard.astro";
-import { t } from "@config";
-import BaseLayout from "@layouts/BaseLayout.astro";
-import {
-  getAllPosts,
-  getTagColorClass,
-  getTagFontSize,
-  getTagsWithCount,
-} from "@utils/blogUtils";
+import Library from "@/components/library/Library.astro";
+import { getAllPosts, getTagsWithCount } from "@/utils/blogUtils";
 import { Icon } from "astro-icon/components";
 
-// 获取所有博客文章
-const allPosts = await getAllPosts();
-
-// 提取所有标签并统计其出现次数
-const tagMap = getTagsWithCount(allPosts);
-
-// 转换为数组并按计数排序（降序）
-const tagEntries = Array.from(tagMap.entries());
-tagEntries.sort((a, b) => b[1] - a[1]);
-
-// 找到最大和最小计数,用于缩放
-const maxCount = Math.max(...tagMap.values());
-const minCount = Math.min(...tagMap.values());
-
-// 计算总标签数
-const totalTags = tagMap.size;
+const tags = [...getTagsWithCount(await getAllPosts())]
+  .sort(([a, n], [b, m]) => m - n || a.localeCompare(b, "zh-CN"));
 ---
 
-<BaseLayout title={t("label.tagPage")}>
-  <BaseCard title={t("label.tagPage")}>
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-      <div class="flex items-center gap-2">
-        <Icon name="lucide:tag" class="w-6 h-6 text-secondary" />
-        <h1 id="h1" class="text-2xl md:text-3xl font-bold">{t("label.tagPage")}</h1>
-        <div class="badge badge-secondary">{totalTags} {t("label.totalTags")}</div>
-      </div>
-      <a href="/blog" class="btn btn-outline btn-sm gap-2">
-        <Icon name="lucide:book-open" class="w-4 h-4" />
-        <span>{t("label.backToBlog")}</span>
-      </a>
-    </div>
-    <div class="divider my-2"></div>
-    <p class="text-sm opacity-75">{t("label.tagsPageDescription")}</p>
-  </BaseCard>
-  <BaseCard title={t("label.tagPage")}>
-    <div class="tags-container">
-      {
-        tagEntries.length > 0 ? (
-          <div class="tags-cloud">
-            {tagEntries.map(([tag, count], index) => (
-              <a
-                href={`/blog/tag/${tag}`}
-                class={`tags-item ${getTagColorClass(count, maxCount)}`}
-                style={`font-size: ${getTagFontSize(count, maxCount, minCount)}rem;`}
-                data-count={count}
-                data-index={index}
-              >
-                <span class="tags-content">
-                  <Icon name="lucide:tag" />
-                  <span class="tags-text">{tag}</span>
-                  <span class="tags-count">{count}</span>
-                </span>
-              </a>
-            ))}
-          </div>
-        ) : (
-          <div class="empty-state">
-            <Icon name="ri:emotion-sad-line" class="empty-icon" />
-            <p class="empty-text">{t("label.noTag")}</p>
-          </div>
-        )
-      }
-    </div>
-  </BaseCard>
-</BaseLayout>
+<Library section="tags" title="标签" count={`${tags.length} 个`}>
+  <div class="lib-tools">
+    <label class="lib-filter">
+      <Icon name="lucide:search" aria-hidden="true" />
+      <input id="filter-tags" type="search" aria-label="筛选标签" placeholder="筛选标签" />
+    </label>
+    <span role="status" id="tag-count"></span>
+  </div>
+  <ul class="lib-tag-list">
+    {tags.map(([tag, count]) => (
+      <li data-tag={tag.toLowerCase()}>
+        <a href={`/blog/tag/${tag}/`}>{tag} <small>{count}</small></a>
+      </li>
+    ))}
+  </ul>
+</Library>
+
+<script>
+  const field = document.querySelector<HTMLInputElement>("#filter-tags")!;
+  const count = document.querySelector("#tag-count")!;
+  const tags = document.querySelectorAll<HTMLElement>(".lib-tag-list li");
+  function filterTags() {
+    const term = field.value.trim().toLowerCase();
+    let total = 0;
+    for (const tag of tags) {
+      tag.hidden = !tag.dataset.tag?.includes(term);
+      if (!tag.hidden) total++;
+    }
+    count.textContent = !term ? "" : total ? `${total} 个标签` : "未找到标签";
+  }
+  field.addEventListener("input", filterTags);
+  filterTags();
+</script>

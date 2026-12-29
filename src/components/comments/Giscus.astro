@@ -1,89 +1,53 @@
----
-// Giscus 评论组件 — GitHub Discussions 驱动, 零服务器维护
-// 配置: ZhouYinLong-lab/my-astro-blog · Announcements · pathname 映射
----
-
-<div id="giscus-wrapper" class="mt-10">
-  <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
-    <span>评论</span>
-    <span class="text-sm font-normal text-base-content/40">(需 GitHub 账号登录)</span>
-  </h2>
-
-  <div id="giscus-comments" class="rounded-2xl overflow-hidden border border-base-300">
-    <div class="text-center py-12 text-base-content/50 text-sm">
-      <div class="inline-block w-5 h-5 border-2 border-base-300 border-t-primary rounded-full animate-spin mb-2"></div>
-      <p>正在加载评论...</p>
-    </div>
+<section class="responses" aria-labelledby="response-heading">
+  <h2 id="response-heading">评论</h2>
+  <p>通过 GitHub 参与讨论，留言将公开显示。</p>
+  <div class="giscus" id="giscus-comments">
+    <button type="button">查看评论</button>
+    <a href="https://github.com/ZhouYinLong-lab/my-astro-blog/discussions">前往 GitHub 讨论区 ↗</a>
   </div>
-</div>
-
-<script is:inline>
-  function getBlogTheme() {
-    const htmlTheme = document.documentElement.getAttribute('data-theme');
-    return htmlTheme === 'forest' ? 'dark' : 'light';
+</section>
+<script>
+  const host = document.querySelector<HTMLElement>("#giscus-comments")!;
+  const button = host.querySelector("button")!;
+  function theme() {
+    return document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
   }
-
-  function loadGiscus() {
-    const container = document.getElementById('giscus-comments');
-    if (!container || container.dataset.loaded) return;
-    container.dataset.loaded = 'true';
-    container.innerHTML = '';
-
-    const script = document.createElement('script');
-    script.src = 'https://giscus.app/client.js';
-    script.setAttribute('data-repo', 'ZhouYinLong-lab/my-astro-blog');
-    script.setAttribute('data-repo-id', 'R_kgDORWFHIw');
-    script.setAttribute('data-category', 'Announcements');
-    script.setAttribute('data-category-id', 'DIC_kwDORWFHI84DBxpT');
-    script.setAttribute('data-mapping', 'pathname');
-    script.setAttribute('data-strict', '0');
-    script.setAttribute('data-reactions-enabled', '1');
-    script.setAttribute('data-emit-metadata', '0');
-    script.setAttribute('data-input-position', 'top');
-    script.setAttribute('data-theme', getBlogTheme());
-    script.setAttribute('data-lang', 'zh-CN');
-    script.setAttribute('data-loading', 'lazy');
-    script.setAttribute('crossorigin', 'anonymous');
-    script.async = true;
-    container.appendChild(script);
+  function load() {
+    button.disabled = true;
+    button.textContent = "正在加载…";
+    const client = document.createElement("script");
+    client.src = "https://giscus.app/client.js";
+    client.crossOrigin = "anonymous";
+    client.async = true;
+    Object.assign(client.dataset, {
+      repo: "ZhouYinLong-lab/my-astro-blog", repoId: "R_kgDORWFHIw",
+      category: "Announcements", categoryId: "DIC_kwDORWFHI84DBxpT",
+      mapping: "pathname", strict: "0", reactionsEnabled: "1", emitMetadata: "0",
+      inputPosition: "top", theme: theme(), lang: "zh-CN",
+    });
+    client.onerror = () => {
+      button.disabled = false;
+      button.textContent = "加载失败，点击重试";
+      client.remove();
+    };
+    client.onload = () => {
+      button.hidden = true;
+      new MutationObserver(() => {
+        host.querySelector("iframe")?.contentWindow?.postMessage(
+          { giscus: { setConfig: { theme: theme() } } }, "https://giscus.app"
+        );
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-type"] });
+    };
+    host.append(client);
   }
-
-  function updateGiscusTheme(theme) {
-    const iframe = document.querySelector('iframe.giscus-frame');
-    if (!iframe) return;
-    iframe.contentWindow?.postMessage(
-      { giscus: { setConfig: { theme } } },
-      'https://giscus.app'
-    );
-  }
-
-  // Astro 页面切换
-  document.addEventListener('astro:page-load', loadGiscus);
-
-  // 监听博客主题切换
-  const observer = new MutationObserver(() => {
-    const newTheme = getBlogTheme();
-    updateGiscusTheme(newTheme);
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-  // 首次加载
-  document.addEventListener('DOMContentLoaded', loadGiscus);
-  loadGiscus();
+  button.onclick = load;
 </script>
-
-<style is:global>
-  /* 让 Giscus 融入博客风格 */
-  #giscus-comments {
-    background: var(--fallback-b1, oklch(var(--b1)));
-  }
-
-  iframe.giscus-frame {
-    background: transparent !important;
-  }
-
-  /* 评论框内输入区域适配 */
-  .giscus + .giscus-frame {
-    border: none !important;
-  }
+<style>
+  .responses { margin-top:48px }
+  h2 { font:600 24px var(--serif) }
+  p { margin:12px 0 18px; color:var(--muted); font-size:14px }
+  button { background:var(--accent); color:var(--paper); padding:11px 18px; border-radius:6px; margin:0 24px 16px 0 }
+  a { font-size:14px; color:var(--accent) }
+  a:hover { text-decoration:underline }
+  :global(iframe.giscus-frame) { width:100%; border:0; margin-top:20px }
 </style>

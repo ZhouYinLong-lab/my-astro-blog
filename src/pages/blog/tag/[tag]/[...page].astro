@@ -1,56 +1,19 @@
 ---
-import BaseCard from "@components/BaseCard.astro";
-import CardGroup from "@components/cards/CardGroup.astro";
-import PostCard from "@components/PostCard.astro";
-import Pagination from "@components/widgets/Pagination.astro";
-import { t } from "@config";
-import type { Page, Post } from "@interfaces/data";
-import BaseLayout from "@layouts/BaseLayout.astro";
-import { getTagPaginationPaths } from "@utils/paginationUtils";
-import { Icon } from "astro-icon/components";
-import { postThumbUrl } from "@/utils/thumbUrl";
+import type { GetStaticPaths } from "astro";
+import type { Page } from "@interfaces/data";
+import Entries from "@/components/library/Entries.astro";
+import { getTagPaginationPaths } from "@/utils/paginationUtils";
 
-export async function getStaticPaths({ paginate }: { paginate: any }) {
-  return getTagPaginationPaths({ paginate });
-}
+export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
+  const paths = await getTagPaginationPaths({ paginate });
+  // A tag can contain slashes (CI/CD). Keep its original label before routing.
+  return paths.map(({ params, props }: { params: { tag: string; page?: string }; props: { page: Page } }) => ({
+    params,
+    props: { ...props, tag: params.tag },
+  }));
+};
 
-const { page } = Astro.props as { page: Page };
-const params = Astro.params as { tag: string; page: string };
+const { page, tag } = Astro.props as { page: Page; tag: string };
 ---
 
-<BaseLayout title={`${t("label.tagPage")} - ${params.tag}`}>
-  <BaseCard title={t("label.tagPage")}>
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-      <div class="flex items-center gap-2">
-        <Icon name="lucide:tag" class="w-6 h-6 text-secondary" />
-        <h1 id="h1" class="text-2xl md:text-3xl font-bold">{params.tag}</h1>
-        <div class="badge badge-secondary">{page.total} {page.total === 1 ? t("label.post") : t("label.posts")}</div>
-      </div>
-      <a href="/blog/tags" class="btn btn-outline btn-sm gap-2">
-        <Icon name="lucide:tag" class="w-4 h-4" />
-        <span>{t("label.allTags")}</span>
-      </a>
-    </div>
-    <div class="divider my-2"></div>
-    <p class="text-sm opacity-75">{t("label.tagDescription")}</p>
-  </BaseCard>
-  <CardGroup cols="1" gap="6">
-    {
-      page.data.map((blog: Post) => (
-        <PostCard
-          title={blog.data.title}
-          image={postThumbUrl(blog.id, blog.data.image)}
-          description={blog.data.description}
-          url={"/blog/" + blog.id}
-          pubDate={blog.data.pubDate}
-          badge={blog.data.badge}
-          categories={blog.data.categories}
-          tags={blog.data.tags}
-          word={blog.remarkPluginFrontmatter.totalCharCount}
-          time={blog.remarkPluginFrontmatter.readingTime}
-        />
-      ))
-    }
-  </CardGroup>
-  <Pagination page={page} />
-</BaseLayout>
+<Entries page={page} tag={tag} />

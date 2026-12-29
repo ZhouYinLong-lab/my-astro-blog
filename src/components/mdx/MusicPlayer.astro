@@ -142,13 +142,13 @@ const {
     }
   }
 
-  // 适配 Astro 的页面切换机制
-  document.addEventListener('astro:page-load', () => {
+  function attachPlayers() {
     document.querySelectorAll('.music-player-card').forEach(card => {
       if (!(card as HTMLElement).dataset.init) {
         new Player(card as HTMLElement);
         (card as HTMLElement).dataset.init = 'true';
       }
     });
-  });
+  }
+  attachPlayers();
 </script>

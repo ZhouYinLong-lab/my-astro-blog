@@ -1,0 +1,100 @@
+---
+import type { Page } from "@interfaces/data";
+import { Icon } from "astro-icon/components";
+import { getAllPosts, getCategoriesWithPosts } from "@/utils/blogUtils";
+import { postThumbUrl } from "@/utils/thumbUrl";
+import Library from "./Library.astro";
+
+interface Props {
+  page: Page;
+  category?: string;
+  tag?: string;
+}
+
+const { page, category, tag } = Astro.props;
+const { currentPage, lastPage, url } = page;
+const section = category ? "categories" : tag ? "tags" : "blog";
+const title = category ?? (tag ? `# ${tag}` : "文章");
+const categories = tag ? [] : [...getCategoriesWithPosts(await getAllPosts()).keys()];
+const start = Math.max(1, Math.min(currentPage - 2, lastPage - 4));
+const numbers = Array.from({ length: Math.min(5, lastPage) }, (_, i) => start + i);
+const base = (url.first ?? url.current).replace(/\/?$/, "/");
+---
+
+<Library section={section} title={title} count={`${page.total} 篇`} page={currentPage}>
+  <div class="lib-tools">
+    {tag ? (
+      <a class="lib-back" href="/blog/tags/"><Icon name="lucide:arrow-left" /> 所有标签</a>
+    ) : (
+      <nav class="lib-categories" aria-label="按分类筛选">
+        <a href="/blog/" aria-current={!category ? "true" : undefined}>全部</a>
+        {categories.map((name) => (
+          <a href={`/blog/category/${name}/`} aria-current={name === category ? "true" : undefined}>{name}</a>
+        ))}
+      </nav>
+    )}
+    <button type="button" aria-pressed="false" class="lib-toggle" hidden>
+      <Icon name="lucide:list" aria-hidden="true" />
+      精简
+    </button>
+  </div>
+  <div class="lib-entries">
+    {page.data.map(({ data, id, remarkPluginFrontmatter: stats }, index) => {
+      const thumb = postThumbUrl(id, data.image);
+      const date = data.pubDate.toISOString().slice(0, 10);
+      return (
+        <article class="lib-entry">
+          <div class="lib-copy">
+            <div class="lib-meta">
+              {data.badge === "Pin" && <span>置顶</span>}
+              {data.categories?.map((name) => <a href={`/blog/category/${name}/`}>{name}</a>)}
+              <time datetime={date}>{date.replaceAll("-", ".")}</time>
+              {stats.readingTime && <span>{stats.readingTime} 分钟</span>}
+            </div>
+            <h2><a href={`/blog/${id}/`}>{data.title}</a></h2>
+            <p>{data.description}</p>
+            {data.tags?.length > 0 && (
+              <div class="lib-keywords">
+                {data.tags.map((name) => <a href={`/blog/tag/${name}/`}>#{name}</a>)}
+              </div>
+            )}
+          </div>
+          {thumb && (
+            <img class="lib-thumb" src={thumb} width="440" height="288" loading={index < 2 ? "eager" : "lazy"} decoding="async" alt="" />
+          )}
+        </article>
+      );
+    })}
+  </div>
+  {lastPage > 1 && (
+    <nav aria-label="分页" class="lib-pages">
+      {url.prev ? <a rel="prev" aria-label="上一页" href={url.prev}><Icon name="lucide:arrow-left" /></a> : <span />}
+      {numbers.map(n => (
+        <a aria-current={n === currentPage ? "page" : undefined} href={n === 1 ? base : `${base}${n}/`}>{n}</a>
+      ))}
+      {url.next ? <a rel="next" aria-label="下一页" href={url.next}><Icon name="lucide:arrow-right" /></a> : <span />}
+    </nav>
+  )}
+</Library>
+
+<script>
+  function initList() {
+    const toggle = document.querySelector<HTMLButtonElement>(".lib-toggle");
+    const entries = document.querySelector(".lib-entries");
+    if (!toggle || !entries) return;
+    const key = "library-compact";
+    function setMode(compact: boolean) {
+      entries?.classList.toggle("is-compact", compact);
+      toggle?.setAttribute("aria-pressed", String(compact));
+    }
+    try { setMode(localStorage.getItem(key) === "1"); } catch {}
+    toggle.hidden = false;
+    toggle.onclick = () => {
+      const compact = toggle.getAttribute("aria-pressed") !== "true";
+      setMode(compact);
+      try { localStorage.setItem(key, compact ? "1" : "0"); } catch {}
+    };
+  }
+  initList();
+
+</script>

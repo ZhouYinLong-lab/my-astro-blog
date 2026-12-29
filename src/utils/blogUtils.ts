@@ -106,8 +106,8 @@ export function getPostsByYearAndMonth(
 
   posts.forEach((post: CollectionEntry<"blog">) => {
     const date = new Date(post.data.pubDate);
-    const year = date.getFullYear().toString();
-    const month = (date.getMonth() + 1).toString().padStart(2, "0");
+    const year = date.getUTCFullYear().toString();
+    const month = (date.getUTCMonth() + 1).toString().padStart(2, "0");
 
     if (!postsByDate.has(year)) {
       postsByDate.set(year, new Map<string, CollectionEntry<"blog">[]>());

@@ -1,0 +1,43 @@
+---
+import Shell from "@/layouts/Shell.astro";
+import { Icon } from "astro-icon/components";
+import "@/styles/library.css";
+
+const sections = [
+  ["blog", "文章", "/blog/"],
+  ["archives", "归档", "/blog/archives/"],
+  ["categories", "分类", "/blog/categories/"],
+  ["tags", "标签", "/blog/tags/"],
+  ["search", "搜索", "/blog/search/"],
+] as const;
+
+interface Props {
+  section: (typeof sections)[number][0];
+  title: string;
+  count?: string;
+  page?: number;
+}
+
+const { section, title, count, page = 1 } = Astro.props;
+const heading = page > 1 ? `${title} · 第 ${page} 页` : title;
+---
+
+<Shell title={heading} description={`寒柳别苑 · ${heading}。柳含知的技术笔记、项目记录、诗歌与随笔。`} indexed={section !== "search"}>
+  <div class="library">
+    <header class="lib-head">
+      <div class="lib-heading">
+        <h1>{title}</h1>
+        {count && <span>{count}</span>}
+      </div>
+      <nav aria-label="文章浏览" class="lib-nav">
+        {sections.map(([key, label, url]) => (
+          <a href={url} aria-current={key === section ? "page" : undefined}>
+            {key === "search" && <Icon name="lucide:search" aria-hidden="true" />}
+            {label}
+          </a>
+        ))}
+      </nav>
+    </header>
+    <slot />
+  </div>
+</Shell>
