@@ -30,6 +30,13 @@ jobs:
       - name: Build and verify static pages
         run: pnpm build && pnpm verify
 
+      - name: Test keyboard navigation and accessibility on local pages
+        run: |
+          pnpm exec playwright-core install --with-deps --only-shell chromium
+          sudo apt-get install -y fonts-noto-cjk
+          pnpm test:browser
+          pnpm test:articles
+
   security-audit:
     runs-on: ubuntu-latest
     steps:

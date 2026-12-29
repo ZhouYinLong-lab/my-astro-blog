@@ -45,6 +45,7 @@
     "biome:check": "biome check ./src",
     "biome:format": "biome format ./src",
     "format": "biome format --write ./src",
+    "test:articles": "node scripts/browser.mjs --articles",
     "test:browser": "node scripts/browser.mjs",
     "verify": "node scripts/verify-site.mjs"
   },

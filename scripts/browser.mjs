@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { preview } from "astro";
 import axe from "axe-core";
 import { chromium } from "playwright-core";
@@ -12,7 +13,7 @@ async function inspect(browser, colorScheme, width, height) {
     baseURL: origin, colorScheme, viewport: { width, height },
     reducedMotion: "reduce", locale: "zh-CN", serviceWorkers: "block",
   });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(12000);
   const label = () => `${page.url()} ${colorScheme} ${width}×${height}`;
   page.on("pageerror", error => errors.push([label(), error.message]));
   page.on("response", res => {
@@ -50,7 +51,27 @@ async function inspect(browser, colorScheme, width, height) {
     });
     if (issues.length) errors.push([label(), issues]);
   }
+  if (process.argv.includes("--articles")) {
+    const posts = readdirSync("dist/og").filter(file => file.endsWith(".png"));
+    assert(posts.length > 0);
+    for (const file of posts) {
+      await open("/blog/" + file.slice(0, -4) + "/");
+      assert((await page.locator(".reader-body").innerText()).trim(), label());
+      await audit();
+    }
+    await page.close();
+    console.log(`${posts.length} 篇，${colorScheme} ${width}×${height}`);
+    return;
+  }
+
   await open("/");
+  if (width === 390 || width === 1440) await audit();
+  if (width === 320 || width === 1440) {
+    await page.keyboard.press("Tab");
+    assert(await page.locator(".skip-content").evaluate(el => el.matches(":focus-visible")), label());
+    await page.keyboard.press("Enter");
+    assert(await page.locator("#main-content").evaluate(el => el === document.activeElement), label());
+  }
   const groupSize = width <= 680 ? 1 : 3;
   const visible = page.locator(".pick:visible");
   assert.equal(await visible.count(), groupSize, label());
@@ -67,16 +88,42 @@ async function inspect(browser, colorScheme, width, height) {
   await page.getByRole("button", { name: "上一组选读" }).press("Space");
   assert.equal(await visible.first().getAttribute("href"), first, label());
 
-  if (width === 320 || width === 1440) {
-    await page.keyboard.press("Tab");
-    await page.locator(".skip-content").press("Enter");
-    assert(await page.locator("#main-content").evaluate(el => el === document.activeElement), label());
-    if (width === 320) {
-      await page.locator("#switch-menu").press("Enter");
-      assert(await page.locator("#site-menu a").first().evaluate(el => el === document.activeElement), label());
-      await page.keyboard.press("Escape");
-      assert(await page.locator("#switch-menu").evaluate(el => el === document.activeElement), label());
-    }
+  if (width === 320) {
+    await page.locator("#switch-menu").press("Enter");
+    assert(await page.locator("#site-menu a").first().evaluate(el => el === document.activeElement), label());
+    await page.keyboard.press("Escape");
+    assert(await page.locator("#switch-menu").evaluate(el => el === document.activeElement), label());
+  }
+  if (width === 390 || width === 1440) {
+    const scheme = page.locator("#switch-scheme");
+    await scheme.press("Space");
+    await page.keyboard.press("/");
+    await page.waitForURL("**/blog/search/");
+    assert.equal(await scheme.getAttribute("aria-pressed"), String(colorScheme === "light"), label());
+    await scheme.press("Space");
+    const search = page.getByRole("searchbox");
+    await search.fill("兰波");
+    await search.fill("抛硬币");
+    await page.locator('.lib-result[href="/blog/bayesian-mcmc/"]').waitFor();
+    assert(!(await page.locator("#search-status").innerText()).includes("暂不可用"), label());
+    await audit();
+    await search.fill("CI");
+    await search.press("/");
+    assert.equal(await search.inputValue(), "CI/");
+    await open("/blog/");
+    await page.locator(".lib-toggle").press("Space");
+    await page.locator("a[rel=next]").press("Enter");
+    await page.waitForURL(/\/blog\/2\/?$/);
+    assert.equal(await page.locator(".lib-toggle").getAttribute("aria-pressed"), "true", label());
+    await open("/chores/heatmap/");
+    const day = page.locator(".month button:enabled:visible").first();
+    await day.press("Enter");
+    assert.equal(await day.getAttribute("aria-pressed"), "true", label());
+    assert(await page.locator(".entry:visible").count());
+    await page.locator('nav[aria-label="选择月份"] a').last().press("Enter");
+    await page.goBack();
+    await page.locator('.month button[aria-pressed=true]:visible').waitFor();
+    await audit();
   }
   if (width === 390 || width === 1440) {
     await open("/chores/gallery/");
@@ -141,7 +188,9 @@ async function inspect(browser, colorScheme, width, height) {
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-  for (const [w, h] of [[320,568], [390,844], [768,1024], [1440,960], [932,430]]) {
+  const viewports = process.argv.includes("--articles") ? [[360,800]]
+    : [[320,568], [390,844], [768,1024], [1440,960], [932,430]];
+  for (const [w, h] of viewports) {
     await Promise.all(["dark","light"].map(theme => inspect(browser, theme, w, h)));
   }
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
