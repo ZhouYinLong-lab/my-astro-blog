@@ -8,6 +8,7 @@ import Giscus from "@/components/comments/Giscus.astro";
 import Media from "@/components/reader/Media.astro";
 import Related from "@/components/reader/Related.astro";
 import { getAllPosts } from "@/utils/blogUtils";
+import { imageSize } from "@/utils/imageSize";
 import { postThumbUrl } from "@/utils/thumbUrl";
 import "katex/dist/katex.min.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
@@ -30,6 +31,13 @@ const { Content, headings, remarkPluginFrontmatter: stats } = await render(post)
 const date = pubDate.toISOString().slice(0, 10);
 const ogImage = new URL(`/og/${post.id}.png`, Astro.site).href;
 const thumbnail = postThumbUrl(post.id, image);
+const cover = await imageSize(image);
+// Match the width descriptors to Sharp's actual output, including portrait
+// thumbnails and covers that are smaller than the maximum export width.
+const small = cover && Math.round(cover.width * Math.min(1, 640 / Math.max(cover.width, cover.height)));
+const large = cover && Math.min(cover.width, 1470);
+const candidates = small && large && small < large
+  ? `${thumbnail} ${small}w, /img/reading/${post.id}.webp ${large}w` : undefined;
 const literary = categories?.some(name => ["读作品", "过日子", "看人间"].includes(name));
 const repeatedTitle = headings[0]?.text.trim() === title.trim();
 const chapters = headings.filter(({ depth }, index) => depth <= 3 && !(index === 0 && repeatedTitle));
@@ -82,7 +90,8 @@ const Cover = link ? "a" : "div";
         <Cover class="reader-cover" href={link} target={link && "_blank"} rel={link && "noopener noreferrer"}>
           <img
             src={image}
-            srcset={thumbnail && image !== thumbnail ? `${thumbnail} 640w, ${image} 1280w` : undefined}
+            srcset={candidates}
+            {...cover}
             sizes="(max-width: 760px) 90vw, 750px"
             alt=""
             fetchpriority="high"

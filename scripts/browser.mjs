@@ -78,6 +78,21 @@ async function inspect(browser, colorScheme, width, height) {
       assert(await page.locator("#switch-menu").evaluate(el => el === document.activeElement), label());
     }
   }
+  if (width === 390 || width === 1440) {
+    await open("/chores/gallery/");
+    const firstArt = page.locator(".wall a").first();
+    assert(await firstArt.locator("img").evaluate(img => img.currentSrc.includes("/preview/small/")), label());
+    await firstArt.press("Enter");
+    const modal = page.getByRole("dialog");
+    await modal.waitFor();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await modal.locator("img").evaluate(img => img.src), await page.locator(".wall a").nth(1).evaluate(a => a.href));
+    await page.keyboard.press("Escape");
+    assert(await firstArt.evaluate(link => link === document.activeElement), label());
+    await open("/blog/2025-大雪/");
+    assert.equal(await page.locator("video[controls][width][height][preload=none]").count(), 5);
+    assert.equal(mediaRequests, 0);
+  }
   if (width === 390) {
     await open("/blog/2025-年度回顾/");
     const track = page.locator(".music-player-card").first();

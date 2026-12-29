@@ -9,9 +9,14 @@ import { Icon } from "astro-icon/components";
     <section id={group === "light" ? "day" : "night"}>
       <h2>{group === "light" ? "日景" : "夜景"} · {items.length}</h2>
       <div class="wall">
-        {items.map(({id, label, year, focus}) => (
+        {items.map(({id, label, year, focus}, i) => (
           <a href={`/background/gallery/${id}.webp`}>
-            <img src={`/background/gallery/preview/${id}.webp`} alt="" loading="lazy" style={`object-position:50% ${focus}%`} width="540" height="370" />
+            <img
+              src={`/background/gallery/preview/${id}.webp`}
+              srcset={`/background/gallery/preview/small/${id}.webp 480w, /background/gallery/preview/${id}.webp 960w`}
+              sizes="(max-width: 653px) 90vw, (max-width: 995px) calc(45vw - 14px), (max-width: 1222px) calc(30vw - 19px), 348px"
+              alt="" loading={group === "light" && i === 0 ? "eager" : "lazy"} decoding="async"
+              style={`object-position:50% ${focus}%`} width="480" height="320" />
             <span>{label} · {year}</span>
           </a>
         ))}

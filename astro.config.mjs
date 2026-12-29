@@ -14,6 +14,7 @@ import { CODE_THEME, USER_SITE } from "./src/config.ts";
 
 import updateConfig from "./src/integration/updateConfig.ts";
 
+import { remarkMdxImages } from "./src/plugins/remark-mdx-images";
 import { remarkOutline } from "./src/plugins/remark-outline";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time";
 
@@ -33,7 +34,7 @@ export default defineConfig({
   }), mdx(), icon(), sitemap(), react()],
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMath, remarkOutline, remarkReadingTime],
+      remarkPlugins: [remarkMath, remarkMdxImages, remarkOutline, remarkReadingTime],
       rehypePlugins: [
         rehypeKatex,
         [

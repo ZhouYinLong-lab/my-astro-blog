@@ -1,4 +1,6 @@
 ---
+import { imageSize } from "@/utils/imageSize";
+
 // Some early posts embedded local videos with Markdown image syntax.
 const { src, alt, ...rest } = Astro.props;
 // Three consecutive photos share the same generic label in the source.
@@ -7,12 +9,22 @@ const descriptions: Record<string, string> = {
   "/img/2025snow/4.webp": "雪覆假山和凉亭，两只黑天鹅游过池塘",
   "/img/2025snow/11.webp": "两只黑天鹅在冰面旁相对弯颈",
 };
+// Reserve the recorded frame before playback, without preloading five clips.
+const frames: Record<string, [number, number]> = {
+  "/img/2025snow/view1.mp4": [720, 1280],
+  "/img/2025snow/view2.mp4": [1280, 720],
+  "/img/2025snow/run.mp4": [720, 1280],
+  "/img/2025snow/1V2.mp4": [1280, 720],
+  "/img/2025snow/black.mp4": [1920, 1080],
+};
+const frame = frames[src];
+const dimensions = rest.width || rest.height ? undefined : await imageSize(src);
 const description = alt === "雪景" ? descriptions[src] ?? alt : alt;
 ---
 {typeof src === "string" && /\.(?:mp4|webm)(?:[?#]|$)/i.test(src) ? (
-  <video controls playsinline preload="metadata" src={src} aria-label={alt || "视频"}>
+  <video controls playsinline width={frame?.[0]} height={frame?.[1]} preload="none" src={src} aria-label={alt || "视频"}>
     <a href={src}>{alt || "下载视频"}</a>
   </video>
 ) : (
-  <img src={src} alt={description ?? ""} loading="lazy" decoding="async" {...rest} />
+  <img {...dimensions} src={src} alt={description ?? ""} loading="lazy" decoding="async" {...rest} />
 )}

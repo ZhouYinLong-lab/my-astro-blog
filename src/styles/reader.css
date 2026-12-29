@@ -199,7 +199,7 @@
 }
 /* Older embedded galleries set the caption colour inline. */
 .reader-body img + p[style*="#888"] { color: var(--muted) !important; }
-.reader-body video { max-height: 80vh; }
+.reader-body video { max-height: 80vh; object-fit: contain; }
 .reader-body hr:not(.not-prose *) { margin-block: 2.5em; border-color: var(--line); }
 .reader-body :not(pre) > code:not(.expressive-code *) {
   padding: .08em .3em;
