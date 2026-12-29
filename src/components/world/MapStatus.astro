@@ -1,0 +1,17 @@
+<div class="map-status" hidden>
+  <p role="status"></p>
+  <button type="button" data-reload>重新加载</button>
+  <button type="button" data-dismiss>收起</button>
+</div>
+<style>
+  .map-status {
+    position:absolute; z-index:6; bottom:max(1rem,env(safe-area-inset-bottom)); inset-inline:0;
+    display:flex; align-items:center; gap:.4rem; flex-wrap:wrap;
+    margin:auto; width:fit-content; max-width:calc(100% - 2rem);
+    padding:.6rem .9rem; font:500 .9rem/1.6 system-ui,sans-serif;
+    color:var(--rail-text); background:var(--rail-solid,var(--rail-bg-solid));
+    border:1px solid var(--rail-line); border-radius:.6rem; box-shadow:0 6px 25px #0003;
+  }
+  button { min-height:44px; padding-inline:.4rem; text-decoration:underline; text-underline-offset:.25rem }
+  button:focus-visible { outline:2px solid currentColor; outline-offset:1px }
+</style>

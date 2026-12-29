@@ -167,6 +167,19 @@ async function inspect(browser, colorScheme, width, height) {
     if (width === 390 || width === 1440) await audit();
     await page.keyboard.press("Escape");
     assert(await summary.evaluate(el => document.activeElement === el && !el.parentElement.open), label());
+    if (width === 390) {
+      const status = page.locator(".map-status");
+      await page.context().setOffline(true);
+      await status.waitFor();
+      assert.match(await status.innerText(), /离线/);
+      await page.context().setOffline(false);
+      await status.getByText(/恢复联网/).waitFor();
+      const reloaded = page.waitForEvent("framenavigated", frame => frame !== page.mainFrame());
+      await status.locator("[data-reload]").press("Enter");
+      await reloaded;
+      assert(await status.isHidden(), label());
+      assert(await summary.evaluate(el => document.activeElement === el), label());
+    }
   }
   await open("/world/");
   const artwork = page.locator(".paper img");

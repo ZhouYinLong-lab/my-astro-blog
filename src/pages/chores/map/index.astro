@@ -1,4 +1,5 @@
 ---
+import MapStatus from "@components/world/MapStatus.astro";
 import ThemeToggle from "@components/widgets/ThemeToggle.astro";
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -49,6 +50,7 @@ const articleUrl = "/blog/dog-map/";
             <div class="about-links">
               <a href={articleUrl}>阅读项目记录</a>
               <a href="https://github.com/ZhouYinLong-lab/Dog-Map" target="_blank" rel="noopener noreferrer">查看源码</a>
+              <button type="button" data-reload hidden>重载地图</button>
             </div>
           </section>
         </details>
@@ -77,6 +79,7 @@ const articleUrl = "/blog/dog-map/";
         allow="fullscreen"
         referrerpolicy="strict-origin-when-cross-origin"
       ></iframe>
+      <MapStatus />
 
       <div class="dog-map-loader" id="dog-map-loader" aria-live="polite">
         <div class="loader-pin" aria-hidden="true">
@@ -284,6 +287,7 @@ const articleUrl = "/blog/dog-map/";
     font: 400 0.78rem/1.65 ui-sans-serif, system-ui, sans-serif;
   }
 
+  .about-links button:focus-visible { outline:2px solid currentColor; outline-offset:2px }
   .about-links {
     display: flex;
     flex-wrap: wrap;
@@ -291,10 +295,10 @@ const articleUrl = "/blog/dog-map/";
     margin-top: 0.85rem;
   }
 
-  .about-links a {
-    min-height: 2.75rem;
-    display: inline-flex;
-    align-items: center;
+  .about-links :is(a,button) {
+    min-height:44px;
+    display:inline-flex;
+    align-items:center;
     color: var(--rail-text);
     font: 600 0.86rem/1.2 ui-sans-serif, system-ui, sans-serif;
     text-decoration: underline;

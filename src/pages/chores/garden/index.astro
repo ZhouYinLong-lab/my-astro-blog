@@ -1,4 +1,5 @@
 ---
+import MapStatus from "@components/world/MapStatus.astro";
 import ThemeToggle from "@components/widgets/ThemeToggle.astro";
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -45,6 +46,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
             <div class="about-links">
               <a href="/garden/">切换花园视图</a>
               <a href="https://github.com/ZhouYinLong-lab/Latent-Garden" target="_blank" rel="noopener noreferrer">查看源码</a>
+              <button type="button" data-reload hidden>重载地图</button>
             </div>
           </section>
         </details>
@@ -72,6 +74,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
         loading="eager"
         referrerpolicy="strict-origin-when-cross-origin"
       ></iframe>
+      <MapStatus />
 
       <div class="garden-loader" id="garden-loader" aria-live="polite">
         <div class="loader-orbit" aria-hidden="true">
@@ -343,17 +346,22 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
     line-height: 1.75;
   }
 
+  .about-links button:focus-visible { outline:2px solid currentColor; outline-offset:2px }
   .about-links {
     display: flex;
+    flex-wrap:wrap;
     gap: 1rem;
     margin-top: 1rem;
     padding-top: 0.9rem;
     border-top: 1px solid var(--rail-line);
   }
 
-  .about-links a {
-    color: var(--rail-accent);
-    font-size: 0.75rem;
+  .about-links :is(a,button) {
+    min-height:44px;
+    display:inline-flex;
+    align-items:center;
+    color: var(--rail-accent-strong);
+    font-size: 0.8rem;
     font-weight: 750;
     text-underline-offset: 0.2em;
   }
