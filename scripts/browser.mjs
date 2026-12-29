@@ -169,6 +169,12 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await summary.evaluate(el => document.activeElement === el && !el.parentElement.open), label());
   }
   await open("/world/");
+  const artwork = page.locator(".paper img");
+  await artwork.waitFor();
+  const initial = await artwork.evaluate(img => img.currentSrc);
+  if (width <= 700) assert(initial.endsWith("/768.webp"), initial);
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource")
+    .filter(entry => entry.name.includes("/world/paintings/")).length), 1, label());
   const dial = page.locator(".dial");
   assert((await dial.getAttribute("aria-label")).includes(await dial.locator("span").textContent()), label());
   if (width <= 700 || width < height) {
@@ -177,6 +183,21 @@ async function inspect(browser, colorScheme, width, height) {
   }
   if (width === 390 || width === 1440) {
     await audit();
+    await dial.press("Enter");
+    await page.locator("#garden-settings").waitFor();
+    const light = colorScheme === "light" ? "day" : "night";
+    await page.locator(`input[name=light][value=${light}]`).check();
+    for (const season of ["spring", "summer", "autumn", "winter"]) {
+      await page.locator(`input[name=season][value=${season}]`).check();
+      await page.locator(`.paper img[src*="${season}-${light}"]`).waitFor();
+      assert((await dial.getAttribute("aria-label")).includes(await dial.locator("span").textContent()), label());
+    }
+    await audit();
+    await page.keyboard.press("Escape");
+    await page.locator(".trail-toggle").press("Enter");
+    await page.locator("#garden-trail [data-fetch]").press("Enter");
+    assert(await page.locator("#garden-trail [data-pick]").evaluate(el => el === document.activeElement), label());
+    await page.keyboard.press("Escape");
     await open("/blog/bayesian-mcmc/");
     await page.locator(".expressive-code .ln").first().waitFor();
     await audit();

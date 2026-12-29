@@ -65,7 +65,6 @@
     "dayjs": "^1.11.23",
     "js-yaml": "^4.3.2",
     "katex": "^0.19.1",
-    "lxgw-wenkai-webfont": "1.7.0",
     "marked": "^14.1.4",
     "mdast-util-to-string": "^4.0.0",
     "react": "^19.3.1",

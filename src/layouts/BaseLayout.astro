@@ -1,8 +1,7 @@
 ---
-import "@/styles/utilities.css";
+import "@/styles/base.css";
 import ThemeInit from "@/components/ThemeInit.astro";
 import { SITE_THEME, SITE_TITLE } from "@config";
-import "lxgw-wenkai-webfont/lxgwwenkai-bold.css";
 import "@/styles/fonts.css";
 
 // The illustrated estate and the two full-screen maps own their navigation.
@@ -22,5 +21,10 @@ const { title, description, seoDescription = description } = Astro.props;
   <body><slot name="fullscreen" /></body>
 </html>
 <style is:global>
-  body { font-family:"WenKai Core","LXGW WenKai",system-ui,sans-serif }
+  body { font-family:system-ui,sans-serif }
+  .garden-rail, .dog-map-rail { font-family:"WenKai Core","LXGW WenKai",system-ui,sans-serif }
+  button:enabled { cursor:pointer }
+  fieldset,legend { padding:0 }
+  [hidden] { display:none!important }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 </style>

@@ -132,6 +132,7 @@ const rooms = [
                 linear-gradient(transparent, black 4%, black 95%, transparent);
     mask-composite: intersect;
   }
+  .paper :global(img) { width:100%; height:100% }
   @media (scripting: none) {
     .paper { background-image: url("/world/seasons/spring-day.webp"); }
     :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }

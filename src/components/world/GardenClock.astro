@@ -1,22 +1,7 @@
 ---
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { Icon } from "astro-icon/components";
-
-const seasons = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
-const artwork: Record<string, string> = {};
-for (const season of Object.keys(seasons)) {
-  for (const light of ["day", "night"]) {
-    const key = `${season}-${light}`;
-    for (const extension of ["webp", "avif", "jpg", "png"]) {
-      const file = `world/seasons/${key}.${extension}`;
-      if (existsSync(join(process.cwd(), "public", file))) {
-        artwork[key] = "/" + file;
-        break;
-      }
-    }
-  }
-}
+import { paintings, seasons } from "./paintings";
+const artwork = Object.fromEntries(Object.keys(paintings).map(key => [key, `/world/paintings/${key}`]));
 ---
 <garden-clock data-artwork={JSON.stringify(artwork)}>
   <button class="dial" type="button" popovertarget="garden-settings" aria-label="四时设置">
@@ -91,6 +76,7 @@ for (const season of Object.keys(seasons)) {
     }
     disconnectedCallback() {
       clearInterval(this.timer);
+      this.requestedMap?.removeAttribute("srcset");
       this.requestedMap?.removeAttribute("src");
       this.requestedMap = undefined;
       this.weatherRequest?.abort();
@@ -139,19 +125,33 @@ for (const season of Object.keys(seasons)) {
       this.loadMap(world, path);
     }
     private loadMap(world: HTMLElement, path?: string) {
-      const url = path ?? `/world/estate-scroll-${world.dataset.light}.webp`;
+      const url = path ? `${path}/1223.webp` : `/world/estate-scroll-${world.dataset.light}.webp`;
       if (this.requestedMap?.getAttribute("src") === url) return;
-      // Cancel obsolete work and keep the previous painting visible until decoding finishes.
-      this.requestedMap?.removeAttribute("src");
+      // Cancel only in-flight requests. Keep the last decoded painting on screen.
+      if (!this.requestedMap?.isConnected) {
+        this.requestedMap?.removeAttribute("srcset");
+        this.requestedMap?.removeAttribute("src");
+      }
       const image = new Image();
       this.requestedMap = image;
       image.fetchPriority = "high";
       image.decoding = "async";
+      image.alt = "";
+      image.width = 1223;
+      image.height = 800;
+      if (path) {
+        image.sizes = "(orientation: portrait) 100vw, min(100vw, 153svh)";
+        image.srcset = `${path}/768.webp 768w, ${url} 1223w`;
+      }
       image.src = url;
       image.decode().then(() => {
-        if (this.requestedMap === image) world.style.setProperty("--map", `url("${url}")`);
+        if (this.requestedMap !== image) return;
+        world.querySelector(".paper")!.replaceChildren(image);
+        world.style.removeProperty("--map");
       }).catch(() => {
-        if (this.requestedMap === image) world.style.setProperty("--map", "var(--base-map)");
+        if (this.requestedMap !== image) return;
+        world.querySelector(".paper")!.replaceChildren();
+        world.style.setProperty("--map", "var(--base-map)");
       });
     }
     private async forecast(world: HTMLElement) {

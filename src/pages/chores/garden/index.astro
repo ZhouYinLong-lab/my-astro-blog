@@ -11,12 +11,12 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
   <div slot="fullscreen" class="semantic-garden-page">
     <aside class="garden-rail" aria-label="语义花园导航">
       <a class="rail-button rail-back" href="/world/" aria-label="返回别苑" data-tooltip="返回别苑">
-        <Icon name="lucide:arrow-left" class="h-[18px] w-[18px]" />
+        <Icon name="lucide:arrow-left" width={18} height={18} />
       </a>
 
       <div class="garden-signature">
         <span class="signature-mark" aria-hidden="true">
-          <Icon name="lucide:sprout" class="h-5 w-5" />
+          <Icon name="lucide:sprout" width={20} height={20} />
         </span>
         <div class="signature-copy">
           <h1>语义花园</h1>
@@ -31,12 +31,12 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
           aria-label="切换花园视图"
           data-tooltip="切换视图"
         >
-          <Icon name="lucide:book-open" class="h-[18px] w-[18px]" />
+          <Icon name="lucide:book-open" width={18} height={18} />
         </a>
 
         <details class="garden-about">
           <summary class="rail-button" aria-label="了解语义花园" data-tooltip="关于花园">
-            <Icon name="lucide:info" class="h-[18px] w-[18px]" />
+            <Icon name="lucide:info" width={18} height={18} />
           </summary>
           <section class="garden-about-panel" aria-labelledby="garden-about-title">
             <p class="about-index">GARDEN NOTE · 01</p>
@@ -59,7 +59,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
           aria-label="独立打开语义花园"
           data-tooltip="独立打开"
         >
-          <Icon name="lucide:arrow-up-right" class="h-[18px] w-[18px]" />
+          <Icon name="lucide:arrow-up-right" width={18} height={18} />
         </a>
       </nav>
     </aside>
@@ -75,7 +75,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 
       <div class="garden-loader" id="garden-loader" aria-live="polite">
         <div class="loader-orbit" aria-hidden="true">
-          <span><Icon name="lucide:sprout" class="h-6 w-6" /></span>
+          <span><Icon name="lucide:sprout" width={24} height={24} /></span>
         </div>
         <div class="loader-copy">
           <strong>正在展开花园</strong>
