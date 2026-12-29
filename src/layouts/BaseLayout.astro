@@ -1,5 +1,6 @@
 ---
 import "@/styles/utilities.css";
+import ThemeInit from "@/components/ThemeInit.astro";
 import { SITE_THEME, SITE_TITLE } from "@config";
 import "lxgw-wenkai-webfont/lxgwwenkai-bold.css";
 import "@/styles/fonts.css";
@@ -16,15 +17,7 @@ const { title, description, seoDescription = description } = Astro.props;
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="icon" href="/branch.svg" type="image/svg+xml" />
     <title>{title} | {SITE_TITLE}</title>
-    <script is:inline define:vars={{ SITE_THEME }}>
-      (() => {
-        let saved;
-        try { saved = localStorage.getItem("theme"); } catch {}
-        const dark = saved ? saved === SITE_THEME.dark : matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.dataset.theme = dark ? SITE_THEME.dark : SITE_THEME.light;
-        document.documentElement.dataset.themeType = dark ? "dark" : "light";
-      })();
-    </script>
+    <ThemeInit />
   </head>
   <body><slot name="fullscreen" /></body>
 </html>

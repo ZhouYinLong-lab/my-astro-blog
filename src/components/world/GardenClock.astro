@@ -112,7 +112,10 @@ for (const season of Object.keys(seasons)) {
       const season = choice === "auto" ? current : choice;
       world.dataset.season = season;
       const label = this.querySelector(`input[value="${season}"]`)!.parentElement!.textContent;
-      this.querySelector(".dial span")!.textContent = label + (world.dataset.light === "day" ? "昼" : "夜");
+      const night = world.dataset.light === "night";
+      const dialLabel = label + (night ? "夜" : "昼");
+      this.querySelector(".dial span")!.textContent = dialLabel;
+      this.querySelector(".dial")!.setAttribute("aria-label", dialLabel + "，四时设置");
       const weather = this.choice("weather");
       const wet = (now.getDate() + now.getMonth() * 3 + Math.floor(now.getHours() / 6)) % 4 === 0;
       const simulation = wet ? (season === "winter" ? "snow" : "rain") : "clear";
@@ -128,7 +131,6 @@ for (const season of Object.keys(seasons)) {
       }
       const path = this.artwork[`${season}-${world.dataset.light}`];
       const winter = season === "winter";
-      const night = world.dataset.light === "night";
       const view = winter
         ? (night ? "积雪覆瓦，书房与水亭亮起灯火，池面结了薄冰。" : "雪覆庭院，檐下挂满红灯笼，游人走过石桥。")
         : "临水书房与会客亭隔桥相望。";

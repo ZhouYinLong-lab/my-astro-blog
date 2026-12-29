@@ -11,6 +11,12 @@ const compact = window.matchMedia("(max-width: 960px)");
 
 if (content.dataset.readingId) remember(content.dataset.readingId);
 
+// Expressive Code adds role="region" and tabindex only when a block overflows.
+// Give these regions distinct names, also when resizing or changing type size.
+content.querySelectorAll("pre[data-language]").forEach((block, i) => {
+  if (!block.hasAttribute("title")) block.setAttribute("title", `代码块 ${i + 1} · ${block.getAttribute("data-language")}`);
+});
+
 let size = 0;
 try { size = Number(localStorage.getItem("reader.size")); } catch { /* Private browsing. */ }
 

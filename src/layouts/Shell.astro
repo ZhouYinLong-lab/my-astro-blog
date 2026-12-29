@@ -1,5 +1,6 @@
 ---
 import "@/styles/utilities.css";
+import ThemeInit from "@/components/ThemeInit.astro";
 import { SITE_TITLE, SITE_DESCRIPTION, USER_NAME, SITE_THEME } from "@config";
 import { Icon } from "astro-icon/components";
 import "@/styles/ink.css";
@@ -34,32 +35,7 @@ const info = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline define:vars={{themes:SITE_THEME}}>
-      (() => {
-        const root = document.documentElement;
-        const system = matchMedia("(prefers-color-scheme: dark)");
-        function apply(theme) {
-          const dark = theme === themes.dark;
-          root.dataset.theme = dark ? themes.dark : themes.light;
-          root.dataset.themeType = dark ? "dark" : "light";
-        }
-        function sync() {
-          let stored;
-          try { stored = localStorage.getItem("theme"); } catch {}
-          apply(stored || (system.matches ? themes.dark : themes.light));
-        }
-        sync();
-        system.addEventListener("change", sync);
-        addEventListener("storage", sync);
-        addEventListener("pageshow", sync);
-        document.addEventListener("DOMContentLoaded", () => {
-          document.getElementById("switch-scheme").onclick = () => {
-            apply(root.dataset.theme === themes.dark ? themes.light : themes.dark);
-            try { localStorage.setItem("theme", root.dataset.theme); } catch {}
-          };
-        });
-      })();
-    </script>
+    <ThemeInit />
     <title>{heading}</title>
     <meta name="description" content={description} />
     <meta name="baidu-site-verification" content="ca8c11081bdd2c1d3e76599f5a0c6ccd" />
@@ -81,7 +57,7 @@ const info = {
     <a class="skip-content" href="#main-content">跳至正文</a>
     <header class="mast" data-pagefind-ignore>
       <div class="mast-inner ink-width">
-        <a href="/" class="signature" aria-label={SITE_TITLE + "首页"}>
+        <a href="/" class="signature" aria-label={USER_NAME + " · " + SITE_TITLE + "首页"}>
           <img width="39" height="39" alt="" src="/branch.svg" />{USER_NAME}
         </a>
         <nav id="site-menu" aria-label="主导航">
@@ -95,7 +71,7 @@ const info = {
           </a>
           <a href="/rss.xml" title="订阅 RSS" aria-label="订阅 RSS"><Icon name="lucide:rss" /></a>
           <i></i>
-          <button id="switch-scheme" type="button" aria-label="切换明暗主题" title="切换明暗主题">
+          <button id="switch-scheme" data-theme-toggle type="button" aria-label="深色模式" aria-pressed="false" title="切换明暗主题">
             <Icon name="lucide:moon" class="by-day" /><Icon name="lucide:sun" class="by-night" />
           </button>
           <button id="switch-menu" type="button" aria-label="导航菜单" aria-controls="site-menu" aria-expanded="false">
@@ -104,7 +80,7 @@ const info = {
         </div>
       </div>
     </header>
-    <main id="main-content"><slot /></main>
+    <main id="main-content" tabindex="-1"><slot /></main>
     <footer class="colophon ink-width" data-pagefind-ignore>
       <p>© {new Date().getFullYear()} {USER_NAME} <span>·</span> {SITE_TITLE}</p>
       <nav aria-label="页脚">

@@ -1,0 +1,32 @@
+---
+import { SITE_THEME } from "@config";
+---
+<script is:inline data-light={SITE_THEME.light} data-dark={SITE_THEME.dark}>
+  (() => {
+    const themes = document.currentScript.dataset;
+    const root = document.documentElement;
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const toggle = () => document.querySelector("[data-theme-toggle]");
+    function apply(dark) {
+      root.dataset.theme = dark ? themes.dark : themes.light;
+      root.dataset.themeType = dark ? "dark" : "light";
+      toggle()?.setAttribute("aria-pressed", String(dark));
+    }
+    function sync() {
+      let stored;
+      try { stored = localStorage.getItem("theme"); } catch {}
+      apply(stored ? stored === themes.dark : system.matches);
+    }
+    sync();
+    system.addEventListener("change", sync);
+    addEventListener("storage", e => { if (!e.key || e.key === "theme") sync(); });
+    addEventListener("pageshow", e => { if (e.persisted) sync(); });
+    document.addEventListener("DOMContentLoaded", () => {
+      sync();
+      toggle()?.addEventListener("click", () => {
+        apply(root.dataset.themeType !== "dark");
+        try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+      });
+    });
+  })();
+</script>

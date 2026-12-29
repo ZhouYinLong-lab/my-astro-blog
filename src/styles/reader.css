@@ -125,7 +125,7 @@
 .reader-index summary svg:last-child { margin-left: auto; }
 .reader-index details[open] summary svg:last-child { transform: rotate(180deg); }
 .reader-index nav {
-  max-height: calc(100dvh - 245px);
+  max-height: max(8rem, calc(100dvh - 245px));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -144,6 +144,7 @@
   color: var(--accent);
   border-color: var(--accent);
 }
+.reader-index nav a:focus-visible { outline-offset:-2px }
 .reader-index nav a[aria-current] { font-weight: 600; }
 .reader-index > a { margin-top: 1.4rem; }
 
@@ -158,7 +159,7 @@
   font-size: calc(1.2rem + var(--adjust, 0rem));
   line-height: 2.08;
 }
-.reader-repeated > h1:first-child { display: none; }
+.reader-repeated > :is(h1,h2):first-child { display: none; }
 .reader-body [id] { scroll-margin-top: 24px; }
 .reader-body > :is(p, ul, ol, blockquote, .expressive-code, pre, table, div, video, details) {
   margin-block: 1.3em;
@@ -242,7 +243,7 @@
 .reader-credit > div { margin-block: 1rem; }
 .reader-credit > div:last-child { border-top: 1px solid var(--line); padding-top: 1.25rem; font-size: .8rem; }
 .reader-credit > div:last-child > a:last-child { margin-left: auto; }
-.reader-more h2, .reader-after #giscus-wrapper h2 {
+.reader-more h2 {
   font: 700 1.45rem/1.45 var(--serif);
   color: var(--ink);
 }
@@ -254,7 +255,7 @@
 }
 .reader-more > a { color: var(--ink); font: 600 1.08rem/1.65 var(--serif); }
 .reader-more small { color: var(--muted); font: 400 .8rem/1.6 var(--sans); white-space: nowrap; }
-.reader-after #giscus-wrapper h2 span + span { color: var(--muted); font: 400 .85rem/1.5 var(--sans); }
+
 .reader-after #giscus-comments { border: 0; background: transparent; border-radius: 0; }
 
 @media (max-width: 960px) {
@@ -273,15 +274,15 @@
 }
 @media (max-width: 600px) {
   .reader-byline { column-gap: .75rem; }
-  .reader-tools button { width: 2.25rem; }
+  .reader-tools button { width: 44px; height:44px }
   .reader-body { font-size: calc(1.025rem + var(--adjust, 0rem)); }
   .reader-body[data-writing-tone="literary"] { font-size: calc(1.13rem + var(--adjust, 0rem)); }
   .reader-cover { aspect-ratio: 1.75; margin-bottom: 1.6rem; }
   .reader-more small { max-width: 35%; white-space: normal; overflow-wrap: anywhere; }
-  .reader-after #giscus-wrapper h2 { flex-wrap: wrap; }
+
 }
 @media print {
   .reader { display: block; width: 100%; margin: 0; }
-  .reader-after, .reader-tools, .reader-index, .reader-progress, .reader-path { display: none !important; }
+  .mast, .colophon, .reader-after, .reader-tools, .reader-index, .reader-progress, .reader-path { display: none !important; }
   .reader-body > :is(h1, h2, h3) { break-after: avoid; }
 }

@@ -30,7 +30,7 @@ const date = pubDate.toISOString().slice(0, 10);
 const ogImage = new URL(`/og/${post.id}.png`, Astro.site).href;
 const thumbnail = postThumbUrl(post.id, image);
 const literary = categories?.some(name => ["读作品", "过日子", "看人间"].includes(name));
-const repeatedTitle = headings[0]?.depth === 1 && headings[0].text.trim() === title.trim();
+const repeatedTitle = headings[0]?.text.trim() === title.trim();
 const chapters = headings.filter(({ depth }, index) => depth <= 3 && !(index === 0 && repeatedTitle));
 const firstLevel = Math.min(...chapters.map(({ depth }) => depth));
 const hasIndex = chapters.length > 1;
@@ -54,8 +54,8 @@ const Cover = link ? "a" : "div";
         <time datetime={date}>{date.replaceAll("-", ".")}</time>
         {stats.readingTime && <span>约 {stats.readingTime} 分钟</span>}
         <div class="reader-tools" hidden>
-          <button type="button" data-size="-1" title="缩小字号" aria-label="缩小字号">A−</button>
-          <button type="button" data-size="1" title="放大字号" aria-label="放大字号">A+</button>
+          <button type="button" data-size="-1" title="缩小字号" aria-label="A− 缩小字号">A−</button>
+          <button type="button" data-size="1" title="放大字号" aria-label="A+ 放大字号">A+</button>
           <button type="button" id="reader-copy" title="复制文章链接" aria-label="复制文章链接">
             <Icon name="lucide:link" />
           </button>

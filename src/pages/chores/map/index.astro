@@ -98,12 +98,13 @@ const articleUrl = "/blog/dog-map/";
 <style is:global>
   .dog-map-page {
     --map-bg: #121212;
+    --rail-solid: #1d1d1d;
     --rail-bg: rgba(22, 22, 22, 0.95);
     --rail-text: #f5f1e8;
     --rail-muted: #aaa39a;
     --rail-line: rgba(245, 241, 232, 0.16);
     --rail-hover: rgba(245, 241, 232, 0.1);
-    --rail-accent: #e94343;
+    --rail-accent: #fa796c;
     isolation: isolate;
     display: grid;
     grid-template-columns: 5.25rem minmax(0, 1fr);
@@ -115,6 +116,17 @@ const articleUrl = "/blog/dog-map/";
     background: var(--map-bg);
   }
 
+  html[data-theme-type="light"] .dog-map-page {
+    --rail-bg: #faf9f5;
+    --rail-solid: #faf9f5;
+    --rail-text: #242b26;
+    --rail-muted: #5b675f;
+    --rail-line: #d1d6cf;
+    --rail-hover: #ebece5;
+    --rail-accent: #a53828;
+  }
+  .dog-map-theme-toggle { color:var(--rail-text); background:transparent; border:1px solid var(--rail-line); width:44px; height:44px; min-height:44px; box-shadow:none }
+  .dog-map-theme-toggle:hover { background:var(--rail-hover) }
   .dog-map-rail {
     position: relative;
     z-index: 20;
@@ -167,12 +179,13 @@ const articleUrl = "/blog/dog-map/";
     border: 1px solid var(--rail-line);
     border-radius: 0.4rem;
     color: var(--rail-text);
-    background: #1d1d1d;
+    background: var(--rail-solid);
     content: attr(data-tooltip);
     font: 600 0.68rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
     pointer-events: none;
   }
 
+  .map-about[open] summary::after { display:none !important }
   .rail-button:hover::after,
   .rail-button:focus-visible::after {
     display: block;
@@ -242,14 +255,15 @@ const articleUrl = "/blog/dog-map/";
 
   .map-about-panel {
     position: absolute;
-    right: -1rem;
-    bottom: 3.25rem;
+    left: calc(100% + 1.25rem);
+    bottom: 0;
+    z-index: 60;
     width: min(20rem, calc(100vw - 7rem));
     padding: 1rem;
     border: 1px solid var(--rail-line);
     border-radius: 0.85rem;
     color: var(--rail-text);
-    background: #1d1d1d;
+    background: var(--rail-solid);
     box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.3);
   }
 
@@ -266,7 +280,7 @@ const articleUrl = "/blog/dog-map/";
 
   .map-about-panel > p:not(.about-index) {
     margin-top: 0.55rem;
-    color: #c4beb5;
+    color: var(--rail-muted);
     font: 400 0.78rem/1.65 ui-sans-serif, system-ui, sans-serif;
   }
 
@@ -281,8 +295,8 @@ const articleUrl = "/blog/dog-map/";
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
-    color: #fff;
-    font: 600 0.72rem/1.2 ui-sans-serif, system-ui, sans-serif;
+    color: var(--rail-text);
+    font: 600 0.86rem/1.2 ui-sans-serif, system-ui, sans-serif;
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -380,6 +394,7 @@ const articleUrl = "/blog/dog-map/";
     }
 
     .map-signature {
+      min-width:0; width:auto;
       flex-direction: row;
       justify-content: center;
       gap: 0.5rem;
@@ -402,9 +417,10 @@ const articleUrl = "/blog/dog-map/";
     }
 
     .map-about-panel {
-      top: 3.2rem;
-      right: 0;
-      bottom: auto;
+      position:fixed;
+      inset:4.25rem .75rem auto auto;
+      max-height:calc(100dvh - 5rem);
+      overflow:auto;
       width: min(20rem, calc(100vw - 1.5rem));
     }
 
@@ -422,6 +438,12 @@ const articleUrl = "/blog/dog-map/";
     }
   }
 
+  @media (max-width: 435px) {
+    .signature-mark, .signature-copy p { display:none }
+    .dog-map-rail { gap:.18rem; padding-inline:.4rem }
+    .signature-copy h1 { font-size:.9rem }
+    .rail-actions { gap:0 }
+  }
   @media (prefers-reduced-motion: reduce) {
     .rail-button,
     .dog-map-loader {
@@ -435,15 +457,5 @@ const articleUrl = "/blog/dog-map/";
 </style>
 
 <script>
-  function setupDogMap() {
-    const frame = document.querySelector<HTMLIFrameElement>("#dog-map-frame");
-    const stage = document.querySelector<HTMLElement>(".dog-map-stage");
-    if (!frame || !stage) return;
-
-    const revealMap = () => stage.classList.add("is-loaded");
-    frame.addEventListener("load", revealMap, { once: true });
-    window.setTimeout(revealMap, 2400);
-  }
-
-  setupDogMap();
+  import "@/components/world/mapControls";
 </script>

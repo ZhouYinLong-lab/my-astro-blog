@@ -61,6 +61,9 @@ const rooms = [
         </nav>
         <GardenPond posts={posts} />
       </div>
+      <nav class="room-index" aria-label="按名称前往">
+        {rooms.map(({ label, href }) => <a href={href}>{label}</a>)}
+      </nav>
     </div>
   </main>
 </BaseLayout>
@@ -77,6 +80,13 @@ const rooms = [
 </script>
 
 <style>
+  .room-index { display:none }
+  .world :global(:is(button, a):focus-visible) { outline:2px solid var(--seal); outline-offset:3px }
+  @media (orientation:portrait), (max-width:700px) {
+    .room-index { display:grid; grid-template-columns:repeat(4,1fr); margin:1.25rem 4% 0; border-block:1px solid var(--line) }
+    .room-index a { min-height:48px; display:grid; place-items:center; font-size:clamp(.82rem,3.35vw,1.05rem) }
+    .room-index a:nth-child(-n+4) { border-bottom:1px dashed var(--line) }
+  }
   .world {
     --map-ratio: calc(1223 / 800);
     --paper: #fbf5e5;

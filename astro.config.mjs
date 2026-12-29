@@ -14,6 +14,7 @@ import { CODE_THEME, USER_SITE } from "./src/config.ts";
 
 import updateConfig from "./src/integration/updateConfig.ts";
 
+import { remarkOutline } from "./src/plugins/remark-outline";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time";
 
 import react from "@astrojs/react";
@@ -32,7 +33,7 @@ export default defineConfig({
   }), mdx(), icon(), sitemap(), react()],
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMath, remarkReadingTime],
+      remarkPlugins: [remarkMath, remarkOutline, remarkReadingTime],
       rehypePlugins: [
         rehypeKatex,
         [

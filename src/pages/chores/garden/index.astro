@@ -95,7 +95,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
     --rail-bg: rgba(244, 241, 227, 0.96);
     --rail-bg-solid: #f4f1e3;
     --rail-text: #26372b;
-    --rail-muted: #747b6d;
+    --rail-muted: #5a6555;
     --rail-line: rgba(52, 75, 57, 0.16);
     --rail-hover: rgba(76, 111, 62, 0.1);
     --rail-accent: #567643;
@@ -298,6 +298,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
     position: relative;
   }
 
+  .garden-about[open] summary::after { display:none !important }
   .garden-about > summary {
     list-style: none;
   }
@@ -538,9 +539,13 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
       gap: 0.18rem;
     }
 
-    .rail-project,
-    .garden-about {
-      display: none !important;
+    .rail-project { display:none !important }
+    .garden-about-panel {
+      position:fixed;
+      inset:4.25rem .75rem auto auto;
+      width:min(22rem, calc(100vw - 1.5rem));
+      max-height:calc(100dvh - 5rem);
+      overflow:auto;
     }
 
     .rail-open {
@@ -561,6 +566,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
   }
 
   @media (max-width: 410px) {
+    .signature-mark { display:none }
     .signature-copy p {
       display: none;
     }
@@ -593,25 +599,5 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 </style>
 
 <script>
-  const setupSemanticGarden = () => {
-    const frame = document.querySelector<HTMLIFrameElement>("#semantic-garden-frame");
-    const stage = document.querySelector<HTMLElement>(".garden-stage");
-    const about = document.querySelector<HTMLDetailsElement>(".garden-about");
-
-    if (frame && stage && !frame.dataset.loadBound) {
-      frame.dataset.loadBound = "true";
-      const revealMap = () => stage.classList.add("is-loaded");
-      frame.addEventListener("load", revealMap, { once: true });
-      window.setTimeout(revealMap, 1800);
-    }
-
-    if (about && !about.dataset.outsideBound) {
-      about.dataset.outsideBound = "true";
-      document.addEventListener("pointerdown", (event) => {
-        if (about.open && !about.contains(event.target as Node)) about.open = false;
-      });
-    }
-  };
-
-  setupSemanticGarden();
+  import "@/components/world/mapControls";
 </script>
