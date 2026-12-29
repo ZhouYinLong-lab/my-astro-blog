@@ -53,7 +53,7 @@ const base = (url.first ?? url.current).replace(/\/?$/, "/");
             </div>
             <h2><a href={`/blog/${id}/`}>{data.title}</a></h2>
             <p>{data.description}</p>
-            {data.tags?.length > 0 && (
+            {data.tags?.length && (
               <div class="lib-keywords">
                 {data.tags.map((name) => <a href={`/blog/tag/${name}/`}>#{name}</a>)}
               </div>

@@ -1,4 +1,5 @@
 ---
+import "@/styles/utilities.css";
 import { SITE_TITLE, SITE_DESCRIPTION, USER_NAME, SITE_THEME } from "@config";
 import { Icon } from "astro-icon/components";
 import "@/styles/ink.css";
@@ -119,7 +120,11 @@ const info = {
         trigger.setAttribute("aria-expanded", String(open));
         menu.classList.toggle("is-open", open);
       }
-      trigger.onclick = () => expand(!menu.classList.contains("is-open"));
+      trigger.onclick = event => {
+        const open = !menu.classList.contains("is-open");
+        expand(open);
+        if (open && event.detail === 0) menu.querySelector("a")?.focus();
+      };
       document.addEventListener("click", e => {
         if (!trigger.contains(e.target as Node)) expand(false);
       });

@@ -1,8 +1,8 @@
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
-import tailwind from "@astrojs/tailwind";
-import terser from "@rollup/plugin-terser";
+import tailwind from "tailwindcss";
+import autoprefixer from "autoprefixer";
 import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
@@ -24,40 +24,31 @@ export default defineConfig({
   site: USER_SITE,
   output: "static",
   redirects: blogRedirects,
-  style: {
-    scss: {
-      includePaths: ["./src/styles"],
-    },
-  },
   integrations: [updateConfig(), expressiveCode({
     themes: [CODE_THEME],
     styleOverrides: {
       borderRadius: "0.75rem",
     },
-  }), mdx(), icon(), terser({
-    compress: true,
-    mangle: true,
-  }), sitemap(), tailwind({
-    configFile: "./tailwind.config.mjs",
-  }), react()],
+  }), mdx(), icon(), sitemap(), react()],
   markdown: {
     processor: unified({
-    remarkPlugins: [remarkMath, remarkReadingTime],
-    rehypePlugins: [
-      rehypeKatex,
-      [
-        rehypeExternalLinks,
-        {
-          rel: "noopener noreferrer",
-          content: { type: "text", value: "↗" },
-        },
+      remarkPlugins: [remarkMath, remarkReadingTime],
+      rehypePlugins: [
+        rehypeKatex,
+        [
+          rehypeExternalLinks,
+          {
+            rel: "noopener noreferrer",
+            content: { type: "text", value: "↗" },
+          },
+        ],
       ],
-    ],
     }),
   },
 
   // Content Security Policy
   vite: {
+    css: { postcss: { plugins: [tailwind("./tailwind.config.mjs"), autoprefixer()] } },
     plugins: [
       {
         name: "stable-webfonts",
@@ -93,12 +84,5 @@ export default defineConfig({
         },
       },
     ],
-    css: {
-      preprocessorOptions: {
-        scss: {
-          api: "modern-compiler",
-        },
-      },
-    },
   },
 });

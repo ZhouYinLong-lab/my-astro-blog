@@ -1,6 +1,4 @@
 /** @type {import('tailwindcss').Config} */
-import { addDynamicIconSelectors } from "@iconify/tailwind";
-import typography from "@tailwindcss/typography";
 import daisyUI from "daisyui";
 import { SITE_THEME } from "./src/config";
 
@@ -42,7 +40,7 @@ export default {
     "alert-warning",
     "alert-error",
   ],
-  plugins: [daisyUI, typography, addDynamicIconSelectors()],
+  plugins: [daisyUI],
   daisyui: {
     themes: [SITE_THEME.light, SITE_THEME.dark],
     darkTheme: SITE_THEME.dark, // name of one of the included themes for dark mode

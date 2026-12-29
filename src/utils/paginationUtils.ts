@@ -26,7 +26,7 @@ async function getTaxonomyPaginationPaths({
   const postsWithStats = await getPostsWithStats(sortedPosts);
 
   return values.flatMap((value) => {
-    const filteredPosts = postsWithStats.filter((blog: any) =>
+    const filteredPosts = postsWithStats.filter((blog) =>
       blog.data[key]?.includes(value),
     );
     return paginate(filteredPosts, {

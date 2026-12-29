@@ -52,7 +52,7 @@ const months = [...getPostsByYearAndMonth(posts)].flatMap(([year, months]) =>
   }
   tabs.forEach(tab => tab.onclick = e => {
     e.preventDefault();
-    history.pushState(null, "", tab.hash);
+    if (location.hash !== tab.hash) history.pushState(null, "", tab.hash);
     selectMonth();
   });
   window.addEventListener("popstate", selectMonth);
@@ -72,9 +72,9 @@ const months = [...getPostsByYearAndMonth(posts)].flatMap(([year, months]) =>
   nav a[aria-current=true],nav a:hover { color:var(--paper); background:var(--accent) }
   section { display:grid; grid-template-columns: minmax(0,440px) 1fr; gap:7%; padding-top:24px }
   h2 { font:600 22px var(--serif); margin-bottom:24px }
-  .month { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; text-align:center }
+  .month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; text-align:center }
   span { color:var(--muted); font-size:14px }
-  button { aspect-ratio:1; background:var(--surface); color:var(--muted); border-radius:5px }
+  button { width:100%; min-width:0; aspect-ratio:1; background:var(--surface); color:var(--muted); border-radius:5px }
   button:enabled { color:var(--ink); background:color-mix(in srgb,var(--accent) 20%,var(--paper)); font-weight:700 }
   button[data-level="2"] { background:color-mix(in srgb,var(--accent) 42%,var(--paper)) }
   button[data-level="3"] { background:var(--accent); color:var(--paper) }
@@ -82,5 +82,5 @@ const months = [...getPostsByYearAndMonth(posts)].flatMap(([year, months]) =>
   .entry { display:flex; align-items:baseline; gap:1em; border-bottom:1px solid var(--line); padding:18px 0; line-height:1.75 }
   time { min-width:3em; font-size:14px; color:var(--muted) }
   a:hover { color:var(--accent) }
-  @media(max-width:800px) { section { grid-template-columns:1fr; gap:24px } }
+  @media(max-width:800px) { section { grid-template-columns:minmax(0,1fr); gap:24px } }
 </style>

@@ -9,6 +9,7 @@ import Related from "@/components/reader/Related.astro";
 import { getAllPosts } from "@/utils/blogUtils";
 import { postThumbUrl } from "@/utils/thumbUrl";
 import "katex/dist/katex.min.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
 import "@/styles/reader.css";
 
 export async function getStaticPaths() {
@@ -35,7 +36,7 @@ const firstLevel = Math.min(...chapters.map(({ depth }) => depth));
 const hasIndex = chapters.length > 1;
 const Cover = link ? "a" : "div";
 ---
-<Shell title={title} description={description} image={ogImage} article={pubDate} author={author}>
+<Shell title={title} description={description} image={post.data.draft ? undefined : ogImage} article={pubDate} author={author}>
   <div class="reader-progress" aria-hidden="true"></div>
   <div class:list={["reader", { "reader-indexed": hasIndex }]} id="reader-start" data-pagefind-body>
     <header class="reader-head">

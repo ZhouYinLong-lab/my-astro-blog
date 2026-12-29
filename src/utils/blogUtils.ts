@@ -131,7 +131,7 @@ export function getPostsByYearAndMonth(
  */
 export async function getPostsWithStats(
   posts: CollectionEntry<"blog">[],
-): Promise<any[]> {
+) {
   return Promise.all(
     posts.map(async (blog: CollectionEntry<"blog">) => {
       try {
@@ -152,55 +152,4 @@ export async function getPostsWithStats(
       }
     }),
   );
-}
-
-/**
- * 获取标签的颜色类,基于标签频率
- * @param count 标签计数
- * @param max 最大计数
- * @returns 颜色类名
- */
-export function getTagColorClass(count: number, max: number): string {
-  const ratio = count / max;
-  if (ratio > 0.8) return "tag-high";
-  if (ratio > 0.6) return "tag-medium-high";
-  if (ratio > 0.4) return "tag-medium";
-  if (ratio > 0.2) return "tag-medium-low";
-  return "tag-low";
-}
-
-/**
- * 计算标签的字体大小,基于标签频率
- * @param count 标签计数
- * @param max 最大计数
- * @param min 最小计数
- * @returns 字体大小 (rem)
- */
-export function getTagFontSize(
-  count: number,
-  max: number,
-  min: number,
-): number {
-  // 将计数值规范化到 0-1 之间
-  const normalized = (count - min) / (max - min || 1);
-  // 映射到 0.9rem 到 2rem 之间的字体大小
-  return 0.9 + normalized * 1.1;
-}
-
-/**
- * 生成分类的颜色类
- * @param index 分类索引
- * @returns 颜色类名
- */
-export function getCategoryColorClass(index: number): string {
-  const colorClasses = [
-    "category-primary",
-    "category-secondary",
-    "category-accent",
-    "category-info",
-    "category-success",
-    "category-warning",
-    "category-error",
-  ];
-  return colorClasses[index % colorClasses.length];
 }

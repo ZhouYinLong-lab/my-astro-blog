@@ -53,7 +53,7 @@ const date = (day: Date) => day.toISOString().slice(0,10);
                 <time datetime={date(data.pubDate)}>{date(data.pubDate).replaceAll("-", ".")}</time>
                 {remarkPluginFrontmatter.readingTime && <span>{remarkPluginFrontmatter.readingTime} 分钟</span>}
               </div>
-              <h3>{data.title}</h3>
+              <h3>{data.title.split(/(?<=：)/).map((part: string) => <span>{part}</span>)}</h3>
             </a>
           ))}
         </div>
@@ -166,7 +166,8 @@ const date = (day: Date) => day.toISOString().slice(0,10);
   .pick-meta strong { color:var(--accent); font-weight:600; letter-spacing:.06em }
   .pick-meta time { display:flex; align-items:center; gap:12px }
   .pick-meta time::before,.pick-meta time::after { content:""; display:block; width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.65 }
-  .pick h3 { font:600 clamp(19px,1.52vw,23px)/1.55 var(--serif); text-wrap:balance }
+  .pick h3 { font:600 clamp(18px,1.46vw,19.5px)/1.55 var(--serif); text-wrap:balance }
+  .pick h3 span { display:inline-block; max-width:100%; vertical-align:top }
   .pick:hover h3,.recent:hover h3,.topic:hover,.section-head a:hover { color:var(--accent); text-decoration:underline; text-underline-offset:.24em; text-decoration-thickness:1px }
   .columns { display:grid; grid-template-columns:minmax(0,1fr) 24%; gap:8%; margin-top:68px }
   .columns .section-head { padding-bottom:15px; border-bottom:1px solid var(--ink); margin-bottom:0 }
