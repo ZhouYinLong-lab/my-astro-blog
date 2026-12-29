@@ -4,6 +4,8 @@
 
 [网站](https://zylatent.com/) · [文章归档](https://zylatent.com/blog/archives/) · [RSS](https://zylatent.com/rss.xml) · [GitHub](https://github.com/ZhouYinLong-lab) · [哔哩哔哩](https://space.bilibili.com/511060666)
 
+[查看重构对照、性能数据和合并前验收步骤](docs/atlas-review.md)
+
 ## 本地预览
 
 项目使用 Astro 7、Markdown 和 MDX。建议运行 Node 22.23.4 或同一主版本的更新版本。仓库通过 `packageManager` 固定 pnpm 9.15.9。
@@ -23,7 +25,7 @@ pnpm verify
 pnpm preview
 ```
 
-`pnpm verify` 检查构建目录里的链接、文章数量、RSS 对应关系、分享图和部署文件。预览生产版本时用 HTTP 访问，直接打开 HTML 文件无法解析站点根路径和搜索索引。
+`pnpm verify` 检查站内链接与锚点、ARIA 引用、图片尺寸和候选地址、公开文章标题、RSS、分享图和部署文件。预览生产版本时用 HTTP 访问，直接打开 HTML 文件无法解析站点根路径和搜索索引。
 
 ## 发布文章
 

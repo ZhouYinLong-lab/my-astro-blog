@@ -1,0 +1,72 @@
+# 寒柳别苑 · 合并前预览
+
+[查看与 main 的全部差异](https://github.com/ZhouYinLong-lab/my-astro-blog/compare/main...redesign/atlas) · [按提交查看改动](https://github.com/ZhouYinLong-lab/my-astro-blog/commits/redesign/atlas/) · [维护指南](../PROJECT_STRUCTURE.md)
+
+这次重构从 `c2249cd` 开始，保留了此前的 476 次提交。原有 18 份 Markdown 和 61 份 MDX 的 Git 目录树未变。63 篇进入正式构建，16 份标为草稿，含模板。没有部署、迁移数据或改写线上记录。
+
+## 先看这五处
+
+| 入口 | 推荐操作 | 重点看什么 |
+| --- | --- | --- |
+| [首页](http://127.0.0.1:4383/) | 切换明暗，翻一组选读，调窄窗口 | 柳岸题图、三栏转单栏、最近更新和分类。九篇选读在首页源文件中按文章 ID 指定 |
+| [技术文章](http://127.0.0.1:4383/blog/bayesian-mcmc/) | 切换字号，用目录跳转，Tab 选中宽代码块后按左右键 | 公式、行号、正文宽度、阅读进度和字号记忆 |
+| [归档](http://127.0.0.1:4383/blog/archives/) | 按 `/` 搜“抛硬币”，再搜“CI/CD” | 正文检索和技术标签精确匹配。浏览列表时切换紧凑模式再翻页 |
+| [四季庭院](http://127.0.0.1:4383/world/) | 手动切换时令和昼夜，打开书房或池塘 | 手机可按名称前往八处地点。阅读足迹可暂停或清空，只保存在本机 |
+| [画廊](http://127.0.0.1:4383/chores/gallery/) | 打开画作，左右键切换，Esc 返回 | 81 幅原有画作分日景、夜景，先看预览图，点开再载入原图 |
+
+还可检查 [造物录](http://127.0.0.1:4383/chores/making/)、[居士自序](http://127.0.0.1:4383/about/)、[友链](http://127.0.0.1:4383/friend/)、[会客间](http://127.0.0.1:4383/backyard/)、[写作日历](http://127.0.0.1:4383/chores/heatmap/)、[语义花园](http://127.0.0.1:4383/chores/garden/) 和 [旅蚁足迹](http://127.0.0.1:4383/chores/map/)。上面的链接都指向本机。
+
+## 从干净目录复现
+
+使用 Node 22.23.4 和仓库固定的 pnpm 9.15.9。预览静态构建无需配置数据库密钥。开发服务器会显示草稿，验收搜索和发布范围请使用生产构建。
+
+```sh
+git clone --branch redesign/atlas https://github.com/ZhouYinLong-lab/my-astro-blog.git
+cd my-astro-blog
+corepack enable
+pnpm install --frozen-lockfile
+pnpm check
+pnpm build
+pnpm verify
+pnpm preview --host 127.0.0.1 --port 4383
+```
+
+若端口被占用，以命令行实际打印的地址为准。浏览器测试会自行在回环地址选择临时端口，并拦截外部请求。第一次运行前安装对应的 Chromium，或将环境变量 `CHROME_PATH` 指向本机浏览器可执行文件。
+
+```sh
+pnpm exec playwright-core install --only-shell chromium
+pnpm test:browser
+pnpm test:articles
+pnpm audit --audit-level=moderate
+git diff --exit-code c2249cd HEAD -- src/content/blog
+git merge-base --is-ancestor c2249cd HEAD
+```
+
+最后两个命令正常时没有输出。原文目录的 Git 树为 `e00cea36e63b42fc6995e56e835c553313f328d6`，可用 `git rev-parse HEAD:src/content/blog` 核对。
+
+## 性能实测
+
+首页采用 Lighthouse 13.9.1 默认移动端模拟，Chromium 159，本机 HTTP 静态服务，未启用传输压缩。每版独立运行三次，取中位数。这里比较的是本分支首页资源优化前后的两个提交。原版 main 仅参与界面截图对照。
+
+| 首页指标 | 优化前 ec6856b | 优化后 8abfbd4 |
+| --- | ---: | ---: |
+| 首次内容绘制 FCP | 1.7 秒 | 1.1 秒 |
+| 最大内容绘制 LCP | 4.1 秒 | 1.6 秒 |
+| 累积布局偏移 CLS | 0.002 | 0.002 |
+| 总阻塞时间 TBT | 0 毫秒 | 0 毫秒 |
+| 总传输量 | 708 KiB | 113 KiB |
+| 性能评分 | 86 | 100 |
+
+浏览器按宽度选择柳岸题图，手机首先载入一张选读图，桌面载入三张。关闭脚本后仍能看到九个链接。普通页面不再加载整套 MDX 样式。画廊在 1440 × 960 下的初始资源传输从约 2606 KiB 降至 608 KiB，春日庭院在 390 × 844 下从约 1559 KiB 降至 169 KiB。这两项取自浏览器资源记录，采样在滚动和截图前完成。
+
+本地结果不代表线上访客体验。没有采集真实用户 INP、线上第 75 百分位数据或第三方嵌入页内部指标。
+
+## 验证范围与合并决策
+
+- `pnpm verify` 校验 HTML 站内链接、响应式图片候选地址、本地图片尺寸、替代文本、重复 ID、锚点和 ARIA 引用，再比对文章标题、订阅和分享图。当前构建为 277 个 HTML、896 处本地图片引用和 63 篇发布文章。
+- `pnpm test:browser` 覆盖 320、390、768、932 和 1440 像素宽度下的明暗模式。包含手机横屏、搜索与菜单焦点、日历后退、图库按键、地图断网与恢复、四时切换及媒体延迟请求。
+- `pnpm test:articles` 使用 360 × 800 扫描 63 篇文章的两种主题，共 126 个样本。自动检查只覆盖 axe 能识别的问题。真实读屏、Safari 和 Firefox 仍需单独验收。
+- 旧侧栏和访客统计入口已移除。题图、选读次序、造物录单列项目案例、画廊独立成页是这次改版的编辑选择。合并前可重点确认这些取舍。
+- 评论延迟至点击后加载，沿用 Giscus 的 pathname 映射。没有发布评论、提交问卷或测试线上写入。人文十问仍需部署环境提供 Supabase 配置，权限由数据库端控制。
+- 语义花园和旅蚁足迹使用外部 iframe，侧栏主题与嵌入内容可以不同。跨域页面可能触发 load 事件却没有绘制成功，说明面板内可手动重载。
+- CI 运行于 PR 和 main 推送。本分支只做了本地验证。合并进 main 将触发 Pages 部署，普通功能分支推送不会发布。若决定保留各轮提交历史，合并时选用 merge commit。
