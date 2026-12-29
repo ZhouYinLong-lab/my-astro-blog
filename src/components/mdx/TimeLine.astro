@@ -21,7 +21,7 @@ const { items } = Astro.props;
         {index % 2 === 0 ? (
           <>
             <div class="timeline-start mb-4">
-              <time class="font-mono text-lg font-semibold text-primary">{item.year}</time>
+              <strong class="timeline-label">{item.year}</strong>
             </div>
             <div class="timeline-middle">
               <div class="bg-primary rounded-full p-1.5 shadow-lg shadow-primary/50">
@@ -43,7 +43,7 @@ const { items } = Astro.props;
               </div>
             </div>
             <div class="timeline-end mb-4">
-              <time class="font-mono text-lg font-semibold text-secondary">{item.year}</time>
+              <strong class="timeline-label">{item.year}</strong>
             </div>
           </>
         )}
@@ -54,6 +54,7 @@ const { items } = Astro.props;
 </ul>
 
 <style>
+  .timeline-label { color:var(--accent); font:600 1.125rem/1.5 var(--sans) }
   li {
     margin-bottom: 0;
   }

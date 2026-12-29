@@ -9,146 +9,44 @@ const {
 } = Astro.props;
 ---
 
-<div class="music-player-card flex w-full h-[72px] bg-white border border-base-200 rounded-[4px] overflow-hidden shadow-sm my-6">
-  <audio class="audio-element" src={src} preload="metadata"></audio>
-
-  <div class="relative w-[72px] h-[72px] flex-shrink-0 cursor-pointer group play-btn">
-    <img src={cover} alt={title} class="absolute top-0 left-0 w-full h-full object-cover block m-0 p-0 bg-black/10" />
-    <div class="absolute inset-0 bg-black/30 flex items-center justify-center transition-opacity opacity-80 group-hover:opacity-100">
-      <Icon name="lucide:play-circle" class="w-9 h-9 text-white/90 play-icon transition-transform group-hover:scale-110" />
-      <Icon name="lucide:pause-circle" class="w-9 h-9 text-white/90 hidden pause-icon transition-transform group-hover:scale-110" />
-    </div>
+<div class="music-player-card">
+  <div class="track">
+    <img src={cover} alt="" width="48" height="48" loading="lazy" decoding="async" />
+    <p><strong>{title}</strong><span>{artist}</span></p>
+    <button type="button" aria-label={`单曲循环 · ${title}`} aria-pressed="false" title="单曲循环" hidden>
+      <Icon name="lucide:repeat" />
+    </button>
   </div>
-
-  <div class="flex-1 flex flex-col justify-between px-4 py-2.5 min-w-0 bg-base-100">
-    <div class="text-[14px] text-base-content truncate font-medium">
-      {title} <span class="text-base-content/60 text-[12px] ml-1 font-normal">- {artist}</span>
-    </div>
-
-    <div class="flex items-center gap-3 text-base-content/50">
-      <div class="flex-1 h-[2px] bg-base-300 cursor-pointer relative progress-container flex items-center group/bar">
-        <div class="absolute left-0 h-[2px] bg-primary progress-bar pointer-events-none transition-all duration-75" style="width: 0%;"></div>
-        <div class="absolute inset-0 -top-2 -bottom-2"></div>
-      </div>
-
-      <div class="text-[12px] font-mono time-display whitespace-nowrap">
-        00:00 / 00:00
-      </div>
-
-      <Icon name="lucide:volume-2" class="w-4 h-4 cursor-pointer hover:text-primary transition-colors" />
-      <Icon name="lucide:repeat" class="w-4 h-4 cursor-pointer hover:text-primary transition-colors loop-btn" />
-    </div>
-  </div>
+  <audio controls preload="none" src={src} aria-label={`${title} · ${artist}`}></audio>
+  <p class="notice" role="status"></p>
 </div>
 
 <script>
-  // 给 Player 类加上 TypeScript 类型声明，满足强迫症校验
-  class Player {
-    audio: HTMLAudioElement;
-    playBtn: HTMLElement;
-    playIcon: HTMLElement;
-    pauseIcon: HTMLElement;
-    progressContainer: HTMLElement;
-    progressBar: HTMLElement;
-    timeDisplay: HTMLElement;
-    loopBtn: HTMLElement;
-    isPlaying: boolean;
-
-    constructor(container: HTMLElement) {
-      this.audio = container.querySelector('.audio-element') as HTMLAudioElement;
-      this.playBtn = container.querySelector('.play-btn') as HTMLElement;
-      this.playIcon = container.querySelector('.play-icon') as HTMLElement;
-      this.pauseIcon = container.querySelector('.pause-icon') as HTMLElement;
-      this.progressContainer = container.querySelector('.progress-container') as HTMLElement;
-      this.progressBar = container.querySelector('.progress-bar') as HTMLElement;
-      this.timeDisplay = container.querySelector('.time-display') as HTMLElement;
-      this.loopBtn = container.querySelector('.loop-btn') as HTMLElement;
-      this.isPlaying = false;
-      this.init();
-    }
-
-    init() {
-      this.playBtn.addEventListener('click', () => this.togglePlay());
-      this.audio.addEventListener('timeupdate', () => this.updateProgress());
-      this.audio.addEventListener('loadedmetadata', () => this.updateProgress());
-      this.audio.addEventListener('ended', () => {
-        if (!this.audio.loop) {
-          this.isPlaying = false;
-          this.updateUI();
-        }
-      });
-      this.progressContainer.addEventListener('click', (e: MouseEvent) => this.seek(e));
-      this.loopBtn.addEventListener('click', () => this.toggleLoop());
-    }
-
-    formatTime(sec: number) {
-      if (isNaN(sec)) return "00:00";
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = Math.floor(sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    togglePlay() {
-      // 播放当前这首时，自动暂停页面上的其他歌曲
-      document.querySelectorAll('audio').forEach(a => {
-        if (a !== this.audio && !a.paused) {
-          a.pause();
-          const parent = a.parentElement;
-          if(parent) {
-            parent.querySelector('.play-icon')?.classList.remove('hidden');
-            parent.querySelector('.pause-icon')?.classList.add('hidden');
-          }
-        }
-      });
-
-      if (this.audio.paused) {
-        this.audio.play();
-        this.isPlaying = true;
-      } else {
-        this.audio.pause();
-        this.isPlaying = false;
-      }
-      this.updateUI();
-    }
-
-    updateUI() {
-      if (this.isPlaying) {
-        this.playIcon.classList.add('hidden');
-        this.pauseIcon.classList.remove('hidden');
-      } else {
-        this.playIcon.classList.remove('hidden');
-        this.pauseIcon.classList.add('hidden');
-      }
-    }
-
-    updateProgress() {
-      const current = this.audio.currentTime;
-      const total = this.audio.duration;
-      if (total) {
-        this.progressBar.style.width = `${(current / total) * 100}%`;
-        this.timeDisplay.textContent = `${this.formatTime(current)} / ${this.formatTime(total)}`;
-      }
-    }
-
-    seek(e: MouseEvent) {
-      const rect = this.progressContainer.getBoundingClientRect();
-      const pos = (e.clientX - rect.left) / rect.width;
-      this.audio.currentTime = pos * this.audio.duration;
-    }
-
-    toggleLoop() {
-      this.audio.loop = !this.audio.loop;
-      this.loopBtn.style.opacity = this.audio.loop ? '1' : '0.5';
-    }
-  }
-
-  function attachPlayers() {
-    document.querySelectorAll('.music-player-card').forEach(card => {
-      if (!(card as HTMLElement).dataset.init) {
-        new Player(card as HTMLElement);
-        (card as HTMLElement).dataset.init = 'true';
-      }
+  const players = document.querySelectorAll<HTMLAudioElement>(".music-player-card audio");
+  for (const audio of players) {
+    const card = audio.parentElement!;
+    const loop = card.querySelector("button")!;
+    const notice = card.querySelector<HTMLElement>(".notice")!;
+    loop.hidden = false;
+    loop.addEventListener("click", () => {
+      audio.loop = !audio.loop;
+      loop.setAttribute("aria-pressed", String(audio.loop));
     });
+    audio.addEventListener("play", () => {
+      notice.textContent = "";
+      players.forEach(other => { if (other !== audio) other.pause(); });
+    });
+    audio.addEventListener("error", () => { notice.textContent = "音频暂时无法播放。"; });
   }
-  attachPlayers();
 </script>
+
+<style>
+  .music-player-card { padding: .8rem; background:var(--surface); border-radius:.7rem }
+  .track { display:flex; align-items:center; gap:.8rem; margin-bottom:.7rem }
+  .track img { width:48px; height:48px; object-fit:cover; border-radius:.35rem }
+  .track p { min-width:0; flex:1; font:1rem/1.5 var(--sans) }
+  .track span, .notice { display:block; color:var(--muted); font-size:.875rem }
+  .track button { flex:none; width:44px; height:44px; display:grid; place-items:center; border-radius:50% }
+  .track button[aria-pressed=true] { color:var(--paper); background:var(--accent) }
+  audio { display:block; width:100%; min-width:0 }
+</style>

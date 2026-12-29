@@ -18,8 +18,13 @@ async function inspect(browser, colorScheme, width, height) {
   page.on("response", res => {
     if (res.status() >= 400 && new URL(res.url()).origin === origin) errors.push([label(), res.url(), res.status()]);
   });
+  let mediaRequests = 0;
   await page.context().route("**/*", route => {
     const request = route.request();
+    if (request.resourceType() === "media") {
+      mediaRequests++;
+      return route.abort();
+    }
     if (request.method() === "GET" && new URL(request.url()).origin === origin) return route.continue();
     // Keep third-party maps, comments and analytics offline.
     if (request.resourceType() === "document") return route.fulfill({ contentType: "text/html", body: "<title>离线地图</title>" });
@@ -32,6 +37,9 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label());
   }
   async function audit() {
+    // Expressive Code enables keyboard scrolling after its debounced resize observer.
+    await page.waitForFunction(() => [...document.querySelectorAll(".expressive-code pre")]
+      .every(el => el.scrollWidth <= el.clientWidth || el.tabIndex === 0));
     await page.evaluate(axe.source);
     const issues = await page.evaluate(async () => {
       const result = await window.axe.run(document, {
@@ -59,6 +67,31 @@ async function inspect(browser, colorScheme, width, height) {
   await page.getByRole("button", { name: "上一组选读" }).press("Space");
   assert.equal(await visible.first().getAttribute("href"), first, label());
 
+  if (width === 320 || width === 1440) {
+    await page.keyboard.press("Tab");
+    await page.locator(".skip-content").press("Enter");
+    assert(await page.locator("#main-content").evaluate(el => el === document.activeElement), label());
+    if (width === 320) {
+      await page.locator("#switch-menu").press("Enter");
+      assert(await page.locator("#site-menu a").first().evaluate(el => el === document.activeElement), label());
+      await page.keyboard.press("Escape");
+      assert(await page.locator("#switch-menu").evaluate(el => el === document.activeElement), label());
+    }
+  }
+  if (width === 390) {
+    await open("/blog/2025-年度回顾/");
+    const track = page.locator(".music-player-card").first();
+    const loop = track.locator("button");
+    await loop.press("Space");
+    assert.equal(await loop.getAttribute("aria-pressed"), "true");
+    assert(await track.locator("audio").evaluate(el => el.loop && el.paused && el.preload === "none"));
+    assert.equal(mediaRequests, 0);
+    await audit();
+    await open("/blog/gomoku-search/");
+    await page.locator("table[tabindex]").first().waitFor();
+    await audit();
+  }
+
   for (const kind of ["map", "garden"]) {
     await open(`/chores/${kind}/`);
     const summary = page.locator("aside summary");
@@ -84,9 +117,6 @@ async function inspect(browser, colorScheme, width, height) {
     await audit();
     await open("/blog/bayesian-mcmc/");
     await page.locator(".expressive-code .ln").first().waitFor();
-    // Expressive Code enables keyboard scrolling after its debounced resize observer.
-    await page.waitForFunction(() => [...document.querySelectorAll(".expressive-code pre")]
-      .every(el => el.scrollWidth <= el.clientWidth || el.tabIndex === 0));
     await audit();
   }
   await page.close();

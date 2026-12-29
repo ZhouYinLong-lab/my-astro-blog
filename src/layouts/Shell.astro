@@ -96,6 +96,7 @@ const info = {
         trigger.setAttribute("aria-expanded", String(open));
         menu.classList.toggle("is-open", open);
       }
+      matchMedia("(max-width:820px)").addEventListener("change", () => expand(false));
       trigger.onclick = event => {
         const open = !menu.classList.contains("is-open");
         expand(open);

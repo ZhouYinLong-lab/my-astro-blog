@@ -1,11 +1,18 @@
 ---
 // Some early posts embedded local videos with Markdown image syntax.
 const { src, alt, ...rest } = Astro.props;
+// Three consecutive photos share the same generic label in the source.
+const descriptions: Record<string, string> = {
+  "/img/2025snow/3.webp": "夜色中，路灯照亮树旁积雪的小径",
+  "/img/2025snow/4.webp": "雪覆假山和凉亭，两只黑天鹅游过池塘",
+  "/img/2025snow/11.webp": "两只黑天鹅在冰面旁相对弯颈",
+};
+const description = alt === "雪景" ? descriptions[src] ?? alt : alt;
 ---
 {typeof src === "string" && /\.(?:mp4|webm)(?:[?#]|$)/i.test(src) ? (
   <video controls playsinline preload="metadata" src={src} aria-label={alt || "视频"}>
     <a href={src}>{alt || "下载视频"}</a>
   </video>
 ) : (
-  <img src={src} alt={alt ?? ""} loading="lazy" decoding="async" {...rest} />
+  <img src={src} alt={description ?? ""} loading="lazy" decoding="async" {...rest} />
 )}

@@ -17,6 +17,21 @@ content.querySelectorAll("pre[data-language]").forEach((block, i) => {
   if (!block.hasAttribute("title")) block.setAttribute("title", `代码块 ${i + 1} · ${block.getAttribute("data-language")}`);
 });
 
+// Keep short equations and tables out of the tab order. The intrinsic width
+// can change after a font swap or a reader zoom, even if the column stays fixed.
+const regions = content.querySelectorAll<HTMLElement>("table, .katex-display");
+if (regions.length) {
+  const refresh = () => {
+    for (const region of regions) {
+      if (region.scrollWidth > region.clientWidth) region.tabIndex = 0;
+      else region.removeAttribute("tabindex");
+    }
+  };
+  const observer = new ResizeObserver(refresh);
+  regions.forEach(region => observer.observe(region));
+  document.fonts.ready.then(refresh);
+}
+
 let size = 0;
 try { size = Number(localStorage.getItem("reader.size")); } catch { /* Private browsing. */ }
 
