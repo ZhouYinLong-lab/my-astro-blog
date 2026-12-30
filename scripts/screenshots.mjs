@@ -30,8 +30,7 @@ const pages = [
 const output = "test-results/pages";
 export const screens = [[390, 844], [1440, 960]];
 
-export async function capturePages(page, open, audit, theme) {
-  const { width } = page.viewportSize();
+export async function capturePages(page, open, audit, theme, width) {
   const folder = `${output}/${width}-${theme}`;
   await mkdir(folder, { recursive: true });
   for (const [id, , path] of pages) {

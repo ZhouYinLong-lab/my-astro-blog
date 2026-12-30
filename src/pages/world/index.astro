@@ -265,6 +265,13 @@ const rooms = [
     header { margin-inline: 3%; }
     h1 small { display: none; }
   }
+  @media (max-width: 310px) {
+    header { flex-wrap:wrap; justify-content:center; row-gap:.55rem }
+    h1 { flex-basis:100%; justify-content:center }
+    .room span { padding-inline:.4em }
+    .room-index { grid-template-columns:repeat(2,1fr) }
+    .room-index a:nth-child(-n+6) { border-bottom:1px dashed var(--line) }
+  }
   .world[data-motion="off"] .paper::before,
   .world[data-motion="off"] .paper::after { display: none; }
   .world[data-motion="off"] .room span { transition: none; }

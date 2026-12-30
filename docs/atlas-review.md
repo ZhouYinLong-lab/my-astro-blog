@@ -44,6 +44,18 @@ git merge-base --is-ancestor c2249cd HEAD
 
 最后两个命令正常时没有输出。原文目录的 Git 树为 `e00cea36e63b42fc6995e56e835c553313f328d6`，可用 `git rev-parse HEAD:src/content/blog` 核对。
 
+## 在其他浏览器上验收
+
+默认使用 Chromium。本地也可以单独安装 Playwright 的 Firefox 与 WebKit，运行相同的操作流程。构建产物可复用。
+
+```sh
+pnpm exec playwright-core install firefox webkit
+pnpm test:browser --engine=firefox
+pnpm test:browser --engine=webkit
+```
+
+测试先校准 CSS 视口宽度。庭院额外检查 256 像素，覆盖 Windows 上 320 像素窗口放大到 125% 的情形。WebKit 若默认仅允许表单控件进入 Tab 顺序，测试会直接聚焦「跳至正文」，再用 Enter 检查目标。布局偏移断言只在支持相应性能记录的引擎中执行。
+
 ## 重做全页截图
 
 在 `pnpm build` 后运行 `pnpm test:visual`。打开 `test-results/pages/index.html`，点击缩略图可查看完整页面。脚本会在 390 × 844 和 1440 × 960 下分别运行浅色、深色检查，生成 22 组、共 88 张截图，并检查索引中的链接及窄屏排版。
@@ -73,7 +85,7 @@ git merge-base --is-ancestor c2249cd HEAD
 
 - `pnpm verify` 校验 HTML 站内链接、响应式图片候选地址、本地图片尺寸、替代文本、重复 ID、锚点和 ARIA 引用，再比对文章标题、订阅和分享图。当前构建为 277 个 HTML、896 处本地图片引用和 63 篇发布文章。
 - `pnpm test:browser` 覆盖 320、390、768、932 和 1440 像素宽度下的明暗模式。包含无脚本手机导航、手机横屏、目录跳转焦点、搜索与菜单焦点、日历后退、图库按键、地图断网与恢复、四时切换及媒体延迟请求。
-- `pnpm test:articles` 使用 360 × 800 扫描 63 篇文章的两种主题，共 126 个样本。自动检查只覆盖 axe 能识别的问题。真实读屏、Safari 和 Firefox 仍需单独验收。
+- `pnpm test:articles` 使用 360 × 800 扫描 63 篇文章的两种主题，共 126 个样本。自动检查只覆盖 axe 能识别的问题。本地额外测试使用 Windows 上的 Playwright Firefox 和 WebKit。真实读屏软件、苹果设备上的 Safari 和触屏手势仍需单独验收。
 - 旧侧栏和访客统计入口已移除。题图、选读次序、造物录单列项目案例、画廊独立成页是这次改版的编辑选择。合并前可重点确认这些取舍。
 - 评论延迟至点击后加载，沿用 Giscus 的 pathname 映射。没有发布评论、提交问卷或测试线上写入。人文十问仍需部署环境提供 Supabase 配置，权限由数据库端控制。
 - 语义花园和旅蚁足迹使用外部 iframe，侧栏主题与嵌入内容可以不同。跨域页面可能触发 load 事件却没有绘制成功，说明面板内可手动重载。

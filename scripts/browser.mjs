@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { preview } from "astro";
 import axe from "axe-core";
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 import { capturePages, screens, writeIndex } from "./screenshots.mjs";
+
+const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
+const browserType = { chromium, firefox, webkit }[engine];
+assert(browserType?.launch, "请选择 chromium、firefox 或 webkit");
 
 const visual = process.argv.includes("--screenshots");
 const articles = process.argv.includes("--articles");
@@ -17,6 +21,13 @@ async function inspect(browser, colorScheme, width, height) {
     baseURL: origin, colorScheme, viewport: { width, height },
     reducedMotion: "reduce", locale: "zh-CN", serviceWorkers: "block",
   });
+  // Some Windows WebKit builds report the host display scale even for
+  // headless contexts. Calibrate against CSS pixels before testing breakpoints.
+  const scale = await page.evaluate(target => innerWidth === target ? 1 : devicePixelRatio, width);
+  if (scale !== 1) {
+    await page.setViewportSize({ width: Math.round(width * scale), height: Math.round(height * scale) });
+  }
+  assert.equal(await page.evaluate(() => innerWidth), width);
   page.setDefaultTimeout(12000);
   const label = () => `${page.url()} ${colorScheme} ${width}×${height}`;
   page.on("pageerror", error => errors.push([label(), error.message]));
@@ -39,7 +50,7 @@ async function inspect(browser, colorScheme, width, height) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator("html").getAttribute("data-theme-type"), colorScheme, label());
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label());
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), label());
   }
   async function audit() {
     // Expressive Code enables keyboard scrolling after its debounced resize observer.
@@ -56,7 +67,7 @@ async function inspect(browser, colorScheme, width, height) {
     if (issues.length) errors.push([label(), issues]);
   }
   if (visual) {
-    await capturePages(page, open, audit, colorScheme);
+    await capturePages(page, open, audit, colorScheme, width);
     await page.close();
     return;
   }
@@ -77,6 +88,11 @@ async function inspect(browser, colorScheme, width, height) {
   if (width === 390 || width === 1440) await audit();
   if (width === 320 || width === 1440) {
     await page.keyboard.press("Tab");
+    // WebKit on Windows can default to tabbing through form controls only.
+    // Exercise link activation directly when that browser preference is active.
+    if (engine === "webkit" && await page.locator("#switch-scheme").evaluate(el => el === document.activeElement)) {
+      await page.locator(".skip-content").focus();
+    }
     assert(await page.locator(".skip-content").evaluate(el => el.matches(":focus-visible")), label());
     await page.keyboard.press("Enter");
     assert(await page.locator("#main-content").evaluate(el => el === document.activeElement), label());
@@ -84,8 +100,8 @@ async function inspect(browser, colorScheme, width, height) {
   const groupSize = width <= 680 ? 1 : 3;
   const visible = page.locator(".pick:visible");
   assert.equal(await visible.count(), groupSize, label());
-  await page.evaluate(() => Promise.all([...document.querySelectorAll(".pick:not([hidden]) img, .willow")]
-    .map(image => image.decode())));
+  await page.waitForFunction(() => [...document.querySelectorAll(".pick:not([hidden]) img, .willow")]
+    .every(img => img.complete && img.naturalWidth > 0));
   const images = await page.evaluate(() => performance.getEntriesByType("resource")
     .map(entry => new URL(entry.name).pathname));
   assert.equal(images.filter(path => path.includes("/willow")).length, 1, label());
@@ -93,7 +109,8 @@ async function inspect(browser, colorScheme, width, height) {
   const first = await visible.first().getAttribute("href");
   await page.getByRole("button", { name: "下一组选读" }).press("Enter");
   assert.notEqual(await visible.first().getAttribute("href"), first, label());
-  await visible.first().locator("img").evaluate(img => img.decode());
+  await page.waitForFunction(() => [...document.querySelectorAll(".pick:not([hidden]) img")]
+    .every(img => img.complete && img.naturalWidth > 0));
   await page.getByRole("button", { name: "上一组选读" }).press("Space");
   assert.equal(await visible.first().getAttribute("href"), first, label());
 
@@ -203,6 +220,13 @@ async function inspect(browser, colorScheme, width, height) {
     assert.deepEqual(await page.locator(".room-index a:visible").evaluateAll(links => links.map(a => a.href)),
       await page.locator("a.room").evaluateAll(links => links.map(a => a.href)), label());
   }
+  if (width === 320) {
+    // A 320px window at 125% zoom has only 256 CSS pixels.
+    await page.setViewportSize({ width: Math.round(256 * scale), height: Math.round(560 * scale) });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), label());
+    assert(await page.locator(".garden > header > h1").evaluate(el =>
+      el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1), label());
+  }
   if (width === 390 || width === 1440) {
     await audit();
     await dial.press("Enter");
@@ -229,6 +253,7 @@ async function inspect(browser, colorScheme, width, height) {
     // Let the server-rendered article paint before hydration. An initially
     // expanded mobile outline would otherwise collapse under the reader.
     await page.addInitScript(() => {
+      if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) return;
       window.initialShifts = 0;
       new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
@@ -244,7 +269,7 @@ async function inspect(browser, colorScheme, width, height) {
     await page.locator(".expressive-code .ln").first().waitFor();
     await audit();
     const shift = await page.evaluate(() => window.initialShifts);
-    assert(shift < 0.05, label() + " initial layout shift " + shift);
+    if (engine === "chromium" || shift != null) assert(shift < 0.05, label() + " initial layout shift " + shift);
     if (width === 390) await page.locator(".reader-index summary").press("Enter");
     await page.locator("[data-section]").nth(2).press("Enter");
     await page.waitForFunction(() => document.querySelector(":target") === document.activeElement);
@@ -274,7 +299,10 @@ async function checkWithoutScript(browser) {
 
 let browser;
 try {
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+  browser = await browserType.launch({
+    executablePath: engine === "chromium" ? process.env.CHROME_PATH || undefined : undefined,
+  });
+  console.log(engine, browser.version());
   const viewports = visual ? screens : articles ? [[360,800]]
     : [[320,568], [390,844], [768,1024], [1440,960], [932,430]];
   for (const [w, h] of viewports) {
