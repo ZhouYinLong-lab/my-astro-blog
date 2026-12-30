@@ -14,6 +14,11 @@ interface Node {
 // authored dimensions and skip dynamic values and spread props.
 async function visit(node: Node): Promise<void> {
   const attrs = node.attributes;
+  // The Godot runtime downloads a 38 MB bundle as soon as its frame exists.
+  // Route just this local demo through the reader's opt-in component.
+  if (node.name === "iframe" && attrs?.some(a => a.name === "src" && a.value === "/labs/smart-agent/index.html")) {
+    node.name = "LabDemo";
+  }
   if (node.name === "img" && attrs && attrs.every(a => a.type === "mdxJsxAttribute")) {
     const has = (name: string) => attrs.some(a => a.name === name);
     if (!has("width") && !has("height")) {

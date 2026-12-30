@@ -5,6 +5,7 @@ import { USER_NAME } from "@config";
 import "@/styles/utilities.css";
 import Shell from "@/layouts/Shell.astro";
 import Giscus from "@/components/comments/Giscus.astro";
+import LabDemo from "@/components/reader/LabDemo.astro";
 import Media from "@/components/reader/Media.astro";
 import Related from "@/components/reader/Related.astro";
 import { getAllPosts } from "@/utils/blogUtils";
@@ -115,7 +116,7 @@ const Cover = link ? "a" : "div";
         data-reading-id={post.data.draft ? undefined : post.id}
         data-writing-tone={literary ? "literary" : "technical"}
       >
-        <Content components={{ img: Media }} />
+        <Content components={{ img: Media, LabDemo }} />
       </div>
       <footer class="reader-credit">
         <div>{tags?.map(tag => <a href={`/blog/tag/${tag}/`}>#{tag}</a>)}</div>

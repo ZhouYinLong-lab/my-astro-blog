@@ -35,8 +35,14 @@ async function inspect(browser, colorScheme, width, height) {
     if (res.status() >= 400 && new URL(res.url()).origin === origin) errors.push([label(), res.url(), res.status()]);
   });
   let mediaRequests = 0;
+  let labRequests = 0;
   await page.context().route("**/*", route => {
     const request = route.request();
+    if (request.url() === origin + "/labs/smart-agent/index.html") {
+      labRequests++;
+      // Exercise the actual frame lifecycle without booting Godot in CI.
+      return route.fulfill({ contentType: "text/html", body: "<title>本地实验</title>" });
+    }
     if (request.resourceType() === "media") {
       mediaRequests++;
       return route.abort();
@@ -80,6 +86,7 @@ async function inspect(browser, colorScheme, width, height) {
       await audit();
     }
     await page.close();
+    assert.equal(labRequests, 0, "阅读文章时不应启动实验");
     console.log(`${posts.length} 篇，${colorScheme} ${width}×${height}`);
     return;
   }
@@ -162,6 +169,22 @@ async function inspect(browser, colorScheme, width, height) {
     assert.equal(await modal.locator("img").evaluate(img => img.src), await page.locator(".wall a").nth(1).evaluate(a => a.href));
     await page.keyboard.press("Escape");
     assert(await firstArt.evaluate(link => link === document.activeElement), label());
+    await open("/blog/smart-agent/");
+    const launch = page.locator(".lab-launch");
+    await launch.waitFor();
+    await audit();
+    assert.equal(labRequests, 0, label());
+    const labFrame = page.locator(".lab-demo iframe[title]");
+    await launch.press("Enter");
+    await labFrame.waitFor();
+    await page.frameLocator(".lab-demo iframe").locator("title").waitFor({ state: "attached" });
+    assert.equal(labRequests, 1, label());
+    assert(await labFrame.evaluate(frame => Math.abs(frame.clientWidth * .75 - frame.clientHeight) <= 1), label());
+    assert.equal(await launch.getAttribute("aria-expanded"), "true", label());
+    await launch.press("Space");
+    assert.equal(await labFrame.count(), 0, label());
+    assert(await launch.evaluate(el => el === document.activeElement), label());
+    assert.equal(await launch.getAttribute("aria-expanded"), "false", label());
     await open("/blog/2025-大雪/");
     assert.equal(await page.locator("video[controls][width][height][preload=none]").count(), 5);
     assert.equal(mediaRequests, 0);
@@ -301,6 +324,9 @@ async function checkWithoutScript(browser) {
   assert.equal(await plain.locator(".pick:visible").count(), 9);
   assert.equal(await plain.locator("#site-menu a:visible").count(), 6);
   assert.equal(await plain.locator("button:visible").count(), 0);
+  await plain.goto(origin + "/blog/smart-agent/");
+  assert(await plain.locator(".lab-demo a[href='/labs/smart-agent/index.html']").isVisible());
+  assert.equal(await plain.locator(".lab-demo iframe, .lab-launch:visible").count(), 0);
   await plain.goto(origin + "/blog/search/");
   assert(await plain.locator("noscript a[href='/blog/archives/']").isVisible());
   assert.equal(await plain.locator("form:visible").count(), 0);
