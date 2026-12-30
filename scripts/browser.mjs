@@ -313,6 +313,22 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await page.evaluate(() => document.activeElement.getBoundingClientRect().top >=
       document.querySelector(".mast").getBoundingClientRect().bottom), label());
   }
+  if (width === 1440) {
+    // A4 with 15 mm margins leaves about 680 CSS pixels for the text.
+    await page.setViewportSize({ width: Math.round(680 * scale), height: Math.round(960 * scale) });
+    await page.emulateMedia({ media: "print" });
+    await open("/blog/gomoku-search/");
+    const lines = page.locator(".expressive-code .code span");
+    assert(await lines.count(), label());
+    for (const target of [lines.first(), page.locator(".reader-body")]) {
+      assert.equal(await target.evaluate(el => getComputedStyle(el).color), "rgb(17, 17, 17)", label());
+    }
+    assert.equal(await page.locator(".mast:visible, .skip-content:visible, .reader-index:visible, .reader-tools:visible").count(), 0);
+    assert(await page.locator(".reader-body pre").evaluateAll(blocks =>
+      blocks.every(el => el.scrollWidth <= el.clientWidth + 1)), label());
+    assert(await page.locator(".reader-credit").evaluate(el =>
+      getComputedStyle(el, "::after").content.includes("/blog/gomoku-search/")), label());
+  }
   await page.close();
   console.log(`通过 ${colorScheme} ${width}×${height}`);
 }

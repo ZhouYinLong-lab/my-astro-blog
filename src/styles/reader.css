@@ -108,7 +108,7 @@
 }
 .reader-project { display: inline-block; color: var(--accent); margin-bottom: 2rem; }
 
-/* The contents list stays in normal document order when printed or on narrow screens. */
+/* The contents list stays in normal document order on narrow screens. */
 .reader-index {
   grid-column: 2;
   grid-row: 1 / 3;
@@ -286,7 +286,35 @@
 
 }
 @media print {
-  .reader { display: block; width: 100%; margin: 0; }
-  .mast, .colophon, .reader-after, .reader-tools, .reader-index, .reader-progress, .reader-path { display: none !important; }
-  .reader-body > :is(h1, h2, h3) { break-after: avoid; }
+  @page { margin: 15mm; }
+  .ink body, .reader { display: block; width: 100%; margin: 0; }
+  .mast, .colophon, .reader-after, .reader-tools, .reader-index,
+  .reader-progress, .reader-path, .reader-cover span, .reader-credit > div:last-child a:last-child,
+  .reader-body .expressive-code .copy, .reader-body :is(video, audio) { display: none !important; }
+  .reader-body, .reader-body[data-writing-tone="literary"] { font-size: 11pt; line-height: 1.75; }
+  .reader-head h1 { margin-top: 0; font-size: 21pt; }
+  .reader-head, .reader-cover, .reader-credit, .reader-body :is(tr, img, .ec-line) { break-inside: avoid; }
+  .reader-body :is(h1,h2,h3,h4,h5,h6), .reader-head { break-after: avoid; }
+  .reader-body :is(p,li) { orphans: 3; widows: 3; }
+  .reader-body img { max-height: 210mm; object-fit: contain; }
+  .reader-body table { display: table; width: 100%; }
+  .reader-body :is(th, td) { padding: .4em .6em; min-width: 0; }
+  .reader-body .katex-display { font-size: .85em; }
+  .reader-body .expressive-code :is(.frame, pre, code, .ec-line, .code, span) {
+    background: transparent !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+  .reader-body .expressive-code pre { border: 1px solid var(--line); }
+  .reader-body .expressive-code :is(pre, code, .code) {
+    font-size: 9pt;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    width: auto;
+    min-width: 0;
+    overflow: visible;
+  }
+  .reader-body .expressive-code .ln { color: var(--muted) !important; }
+  .reader-credit::after { content: attr(data-source); overflow-wrap: anywhere; color: var(--muted); font: 9pt/1.5 var(--sans); }
 }

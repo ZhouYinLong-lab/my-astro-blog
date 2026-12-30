@@ -91,3 +91,16 @@ html.ink[data-theme-type=dark] {
 @media(prefers-reduced-motion:reduce) {
   .ink *, .ink *::before, .ink *::after { scroll-behavior:auto!important; transition-duration:0s!important; animation-duration:.01ms!important; animation-iteration-count:1!important }
 }
+
+@media print {
+  html.ink[data-theme-type] {
+    color-scheme: light;
+    --paper: #fff;
+    --surface: #f4f4f4;
+    --ink: #111;
+    --muted: #444;
+    --line: #aaa;
+    --accent: #164635;
+  }
+  .skip-content { display: none !important; }
+}

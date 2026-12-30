@@ -118,7 +118,7 @@ const Cover = link ? "a" : "div";
       >
         <Content components={{ img: Media, LabDemo }} />
       </div>
-      <footer class="reader-credit">
+      <footer class="reader-credit" data-source={decodeURI(new URL(Astro.url.pathname, Astro.site).href)}>
         <div>{tags?.map(tag => <a href={`/blog/tag/${tag}/`}>#{tag}</a>)}</div>
         <div data-pagefind-ignore>
           <span>© {author || USER_NAME}</span>
