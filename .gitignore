@@ -1,5 +1,6 @@
 # build output
 dist/
+test-results/
 # generated types
 .astro/
 __pycache__/

@@ -3,6 +3,10 @@ import { readdirSync } from "node:fs";
 import { preview } from "astro";
 import axe from "axe-core";
 import { chromium } from "playwright-core";
+import { capturePages, screens, writeIndex } from "./screenshots.mjs";
+
+const visual = process.argv.includes("--screenshots");
+const articles = process.argv.includes("--articles");
 
 const server = await preview({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
 const origin = `http://127.0.0.1:${server.port}`;
@@ -51,7 +55,12 @@ async function inspect(browser, colorScheme, width, height) {
     });
     if (issues.length) errors.push([label(), issues]);
   }
-  if (process.argv.includes("--articles")) {
+  if (visual) {
+    await capturePages(page, open, audit, colorScheme);
+    await page.close();
+    return;
+  }
+  if (articles) {
     const posts = readdirSync("dist/og").filter(file => file.endsWith(".png"));
     assert(posts.length > 0);
     for (const file of posts) {
@@ -246,14 +255,7 @@ async function inspect(browser, colorScheme, width, height) {
   console.log(`通过 ${colorScheme} ${width}×${height}`);
 }
 
-let browser;
-try {
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-  const viewports = process.argv.includes("--articles") ? [[360,800]]
-    : [[320,568], [390,844], [768,1024], [1440,960], [932,430]];
-  for (const [w, h] of viewports) {
-    await Promise.all(["dark","light"].map(theme => inspect(browser, theme, w, h)));
-  }
+async function checkWithoutScript(browser) {
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await plain.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await plain.goto(origin);
@@ -268,6 +270,18 @@ try {
   await plain.goto(origin + "/world/");
   assert.equal(await plain.locator(".room-index a:visible").count(), 8);
   await plain.close();
+}
+
+let browser;
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+  const viewports = visual ? screens : articles ? [[360,800]]
+    : [[320,568], [390,844], [768,1024], [1440,960], [932,430]];
+  for (const [w, h] of viewports) {
+    await Promise.all(["dark","light"].map(theme => inspect(browser, theme, w, h)));
+  }
+  if (visual) await writeIndex(browser);
+  else if (!articles) await checkWithoutScript(browser);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

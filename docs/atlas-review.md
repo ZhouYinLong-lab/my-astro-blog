@@ -44,6 +44,12 @@ git merge-base --is-ancestor c2249cd HEAD
 
 最后两个命令正常时没有输出。原文目录的 Git 树为 `e00cea36e63b42fc6995e56e835c553313f328d6`，可用 `git rev-parse HEAD:src/content/blog` 核对。
 
+## 重做全页截图
+
+在 `pnpm build` 后运行 `pnpm test:visual`。打开 `test-results/pages/index.html`，点击缩略图可查看完整页面。脚本会在 390 × 844 和 1440 × 960 下分别运行浅色、深色检查，生成 22 组、共 88 张截图，并检查索引中的链接及窄屏排版。
+
+截图清单和视口在 `scripts/screenshots.mjs`。脚本打开地图的说明面板，外部 iframe 使用离线占位页。画廊和长文在截图前会加载所有可见的本地图片，因此这组请求量不能用于测量首屏。生成物留在本机，已加入 Git 忽略清单。
+
 ## 性能实测
 
 首页采用 Lighthouse 13.9.1 默认移动端模拟，Chromium 159，本机 HTTP 静态服务，未启用传输压缩。每版独立运行三次，取中位数。这里比较的是本分支首页资源优化前后的两个提交。原版 main 仅参与界面截图对照。
