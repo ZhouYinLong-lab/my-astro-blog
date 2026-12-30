@@ -1,0 +1,58 @@
+<zuoti-intro>
+  <button type="button" class="preview">
+    <img src="/video/zuoti/cover.webp" alt="" width="1280" height="720" />
+    <span>▶ 播放原声动画 · 00:17–01:16</span>
+  </button>
+  <div class="screen" hidden></div>
+  <button type="button" class="stop" hidden>结束播放</button>
+  <small>播放器加载后约 59 秒自动关闭，暂停和缓冲期间仍会计时。</small>
+  <a href="https://www.bilibili.com/video/BV1sMS4zxEVx/?t=17">在 B 站观看原片</a>
+</zuoti-intro>
+
+<style>
+  zuoti-intro { display: block; }
+  button { cursor: pointer; }
+  .preview, .screen { width: 100%; aspect-ratio: 16 / 9; background: #111; position: relative; }
+  .preview img, .screen :global(iframe) { display: block; width: 100%; height: 100%; margin: 0; border: 0; }
+  .preview span { position: absolute; inset: auto 0 0; padding: 1rem; background: #000b; color: white; }
+  .stop, a { text-decoration: underline; margin-right: .75rem; }
+  [hidden] { display: none; }
+</style>
+
+<script>
+  class ZuotiIntro extends HTMLElement {
+    private timer?: number;
+    connectedCallback() {
+      const preview = this.querySelector<HTMLButtonElement>('.preview')!;
+      const screen = this.querySelector<HTMLElement>('.screen')!;
+      const stop = this.querySelector<HTMLButtonElement>('.stop')!;
+      stop.onclick = () => {
+        window.clearTimeout(this.timer);
+        screen.replaceChildren();
+        screen.hidden = stop.hidden = true;
+        preview.hidden = false;
+        if (document.activeElement === stop) preview.focus();
+      };
+      preview.onclick = () => {
+        const frame = document.createElement('iframe');
+        frame.title = '做题王的幻想与现实 · B 站原声动画';
+        frame.allow = 'autoplay; fullscreen';
+        frame.src = 'https://player.bilibili.com/player.html?bvid=BV1sMS4zxEVx&t=17&autoplay=1&muted=0&danmaku=0';
+        // The cross-origin player exposes a start time but no playback clock.
+        frame.addEventListener('load', () => {
+          if (frame.parentElement === screen) {
+            this.timer = window.setTimeout(() => stop.click(), 58666);
+          }
+        }, { once: true });
+        preview.hidden = true;
+        screen.hidden = stop.hidden = false;
+        screen.replaceChildren(frame);
+      };
+    }
+    disconnectedCallback() {
+      window.clearTimeout(this.timer);
+      this.querySelector<HTMLButtonElement>('.stop')?.click();
+    }
+  }
+  if (!customElements.get('zuoti-intro')) customElements.define('zuoti-intro', ZuotiIntro);
+</script>
