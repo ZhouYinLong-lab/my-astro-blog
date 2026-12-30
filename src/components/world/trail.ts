@@ -10,15 +10,20 @@ export function visits(): string[] {
   }
 }
 
-export function paused() {
+// null means the origin has no storage access. No recording in that case.
+export function paused(): boolean | null {
   try { return localStorage.getItem(pausedKey) === "1"; }
-  catch { return true; }
+  catch { return null; }
 }
 
 export function remember(id: string) {
-  if (paused()) return;
+  if (paused() !== false) return;
   const history = [id, ...visits().filter(other => other !== id)].slice(0, 60);
   try { localStorage.setItem(trailKey, JSON.stringify(history)); } catch { /* Storage unavailable */ }
+}
+
+export function isTrailChange(key: string | null) {
+  return !key || key === trailKey || key === pausedKey;
 }
 
 export function editTrail(action: "clear" | "pause" | "resume") {

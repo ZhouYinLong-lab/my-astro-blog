@@ -39,7 +39,7 @@ function applySize() {
   if (!Number.isInteger(size) || Math.abs(size) > 2) size = 0;
   content.style.setProperty("--adjust", `${size * 0.125}rem`);
   for (const button of sizes) {
-    button.disabled = Math.abs(size + Number(button.dataset.size)) > 2;
+    button.setAttribute("aria-disabled", String(Math.abs(size + Number(button.dataset.size)) > 2));
   }
 }
 
@@ -47,20 +47,26 @@ applySize();
 tools.inert = false;
 for (const button of sizes) {
   button.addEventListener("click", () => {
+    if (button.getAttribute("aria-disabled") === "true") return;
     size += Number(button.dataset.size);
     applySize();
+    announce(["最小字号", "较小字号", "默认字号", "较大字号", "最大字号"][size + 2]);
     try { localStorage.setItem("reader.size", String(size)); } catch { /* Keep it for this page. */ }
   });
 }
 
 let feedback: number;
+function announce(text: string) {
+  status.textContent = text;
+  clearTimeout(feedback);
+  feedback = window.setTimeout(() => { status.textContent = ""; }, 2000);
+}
+
 copyButton.addEventListener("click", async () => {
   const url = location.origin + location.pathname;
   try {
     await navigator.clipboard.writeText(url);
-    status.textContent = "链接已复制";
-    clearTimeout(feedback);
-    feedback = window.setTimeout(() => { status.textContent = ""; }, 2000);
+    announce("链接已复制");
   } catch {
     window.prompt("复制文章链接", url);
   }

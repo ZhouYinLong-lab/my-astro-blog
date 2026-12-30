@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import { preview } from "astro";
 import axe from "axe-core";
 import { chromium, firefox, webkit } from "playwright-core";
+import { checkPreferences } from "./reader-preferences.mjs";
 import { cssViewport } from "./viewport.mjs";
 import { capturePages, screens, writeIndex } from "./screenshots.mjs";
 
@@ -18,10 +19,11 @@ const origin = `http://127.0.0.1:${server.port}`;
 const errors = [];
 
 async function inspect(browser, colorScheme, width, height) {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     baseURL: origin, colorScheme, viewport: { width, height },
     reducedMotion: "reduce", locale: "zh-CN", serviceWorkers: "block",
   });
+  const page = await context.newPage();
   const setViewport = await cssViewport(page);
   let dimensions;
   const resize = async (w, h) => {
@@ -76,7 +78,7 @@ async function inspect(browser, colorScheme, width, height) {
   }
   if (visual) {
     await capturePages(page, open, audit, colorScheme, width, engine);
-    await page.close();
+    await context.close();
     return;
   }
   if (articles) {
@@ -87,7 +89,7 @@ async function inspect(browser, colorScheme, width, height) {
       assert((await page.locator(".reader-body").innerText()).trim(), label());
       await audit();
     }
-    await page.close();
+    await context.close();
     assert.equal(labRequests, 0, "阅读文章时不应启动实验");
     console.log(`${posts.length} 篇，${colorScheme} ${width}×${height}`);
     return;
@@ -336,6 +338,7 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await page.evaluate(() => document.activeElement.getBoundingClientRect().top >=
       document.querySelector(".mast").getBoundingClientRect().bottom), label());
   }
+  if (width === 768) await checkPreferences(page, open);
   if (width === 390 || width === 1440) await checkComments(page, label, colorScheme);
   if (width === 1440) {
     // A4 with 15 mm margins leaves about 680 CSS pixels for the text.
@@ -353,7 +356,7 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await page.locator(".reader-credit").evaluate(el =>
       getComputedStyle(el, "::after").content.includes("/blog/gomoku-search/")), label());
   }
-  await page.close();
+  await context.close();
   console.log("通过 " + scenario);
 }
 

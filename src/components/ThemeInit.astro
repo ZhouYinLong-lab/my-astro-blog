@@ -15,7 +15,7 @@ import { SITE_THEME } from "@config";
     function sync() {
       let stored;
       try { stored = localStorage.getItem("theme"); } catch {}
-      apply(stored ? stored === themes.dark : system.matches);
+      apply(stored === themes.dark || (stored !== themes.light && system.matches));
     }
     sync();
     system.addEventListener("change", sync);

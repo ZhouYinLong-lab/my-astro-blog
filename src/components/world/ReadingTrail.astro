@@ -35,9 +35,12 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
 </reading-trail>
 <script>
   import { pickScene, type Entry } from "./daily";
-  import { editTrail, paused, visits } from "./trail";
+  import { editTrail, isTrailChange, paused, visits } from "./trail";
   class ReadingTrail extends HTMLElement {
+    private events?: AbortController;
+    disconnectedCallback() { this.events?.abort(); }
     connectedCallback() {
+      this.events = new AbortController();
       const books: { id: string; title: string }[] = JSON.parse(this.dataset.books!);
       const titles = new Map(books.map(b => [b.id, b.title]));
       const list = this.querySelector("ol")!;
@@ -45,7 +48,11 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
       const pause = this.querySelector<HTMLButtonElement>("[data-pause]")!;
       const clear = this.querySelector<HTMLButtonElement>("[data-clear]")!;
       const render = () => {
-        const ids = visits().filter(id => titles.has(id)).slice(0, 6);
+        const history = visits();
+        const state = paused();
+        const ids = history.filter(id => titles.has(id)).slice(0, 6);
+        const active = document.activeElement;
+        const selected = active instanceof HTMLAnchorElement && list.contains(active) ? active.href : null;
         list.replaceChildren();
         for (const id of ids) {
           const link = document.createElement("a");
@@ -55,13 +62,22 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
           item.append(link);
           list.append(item);
         }
-        pause.textContent = paused() ? "恢复记录" : "暂停记录";
-        clear.disabled = !visits().length;
-        message.textContent = paused() ? "记录已暂停。" : ids.length
+        pause.disabled = state === null;
+        pause.textContent = state === null ? "记录不可用" : state ? "恢复记录" : "暂停记录";
+        clear.disabled = !history.length;
+        if (selected || (active === clear && clear.disabled)) {
+          const next = [...list.querySelectorAll("a")].find(a => a.href === selected);
+          (next ?? pause).focus({ preventScroll: true });
+        }
+        message.textContent = state === null ? "浏览器未开放本地存储，本次阅读不会留下记录。"
+          : state ? "记录已暂停。" : ids.length
           ? "仅在本机保留最近 60 篇，此处显示最新 6 篇。"
           : "读过的文章会留在这里。记录仅保存在本机。";
       };
       const panel = this.querySelector<HTMLElement>("#garden-trail")!;
+      window.addEventListener("storage", event => {
+        if (isTrailChange(event.key) && panel.matches(":popover-open")) render();
+      }, { signal: this.events.signal });
       panel.ontoggle = () => {
         if (!panel.matches(":popover-open")) return;
         render();
@@ -98,7 +114,10 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
         else message.textContent = "此浏览器未开放本地存储。";
       };
       clear.onclick = () => {
-        if (editTrail("clear")) render();
+        if (editTrail("clear")) {
+          render();
+          message.textContent = paused() ? "已清空足迹，记录仍暂停。" : "已清空本机阅读足迹。";
+        } else message.textContent = "未能清空足迹，请检查浏览器的存储权限。";
       };
       render();
     }
