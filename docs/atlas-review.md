@@ -60,7 +60,9 @@ pnpm test:articles --engine=webkit
 
 ## 重做全页截图
 
-在 `pnpm build` 后运行 `pnpm test:visual`。打开 `test-results/pages/index.html`，点击缩略图可查看完整页面。脚本会在 390 × 844 和 1440 × 960 下分别运行浅色、深色检查，生成 22 组、共 88 张截图，并检查索引中的链接及窄屏排版。
+在 `pnpm build` 后运行 `pnpm test:visual`。打开 `test-results/pages/index.html`，点击缩略图可查看完整页面。脚本会在 390 × 844 和 1440 × 960 下分别运行浅色、深色检查，生成 22 组、共 88 张截图，并检查索引中的链接、图片解码、实际宽高及窄屏排版。Windows WebKit 使用非整数显示缩放时，截图边界可能多出一个像素。
+
+另可运行 `pnpm test:visual --engine=firefox` 和 `pnpm test:visual --engine=webkit`。它们各自写入 `test-results/pages-firefox/` 和 `test-results/pages-webkit/`，不会覆盖 Chromium 的截图。
 
 截图清单和视口在 `scripts/screenshots.mjs`。脚本打开地图的说明面板，外部 iframe 使用离线占位页。画廊和长文在截图前会加载所有可见的本地图片，因此这组请求量不能用于测量首屏。生成物留在本机，已加入 Git 忽略清单。
 

@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import { preview } from "astro";
 import axe from "axe-core";
 import { chromium, firefox, webkit } from "playwright-core";
+import { cssViewport } from "./viewport.mjs";
 import { capturePages, screens, writeIndex } from "./screenshots.mjs";
 
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
@@ -21,15 +22,16 @@ async function inspect(browser, colorScheme, width, height) {
     baseURL: origin, colorScheme, viewport: { width, height },
     reducedMotion: "reduce", locale: "zh-CN", serviceWorkers: "block",
   });
-  // Some Windows WebKit builds report the host display scale even for
-  // headless contexts. Calibrate against CSS pixels before testing breakpoints.
-  const scale = await page.evaluate(target => innerWidth === target ? 1 : devicePixelRatio, width);
-  if (scale !== 1) {
-    await page.setViewportSize({ width: Math.round(width * scale), height: Math.round(height * scale) });
-  }
-  assert.equal(await page.evaluate(() => innerWidth), width);
+  const setViewport = await cssViewport(page);
+  let dimensions;
+  const resize = async (w, h) => {
+    await setViewport(w, h);
+    dimensions = w + "×" + h;
+  };
+  await resize(width, height);
   page.setDefaultTimeout(12000);
-  const label = () => `${page.url()} ${colorScheme} ${width}×${height}`;
+  const scenario = colorScheme + " " + dimensions;
+  const label = () => [page.url(), colorScheme, dimensions].join(" ");
   page.on("pageerror", error => errors.push([label(), error.message]));
   page.on("response", res => {
     if (res.status() >= 400 && new URL(res.url()).origin === origin) errors.push([label(), res.url(), res.status()]);
@@ -73,7 +75,7 @@ async function inspect(browser, colorScheme, width, height) {
     if (issues.length) errors.push([label(), issues]);
   }
   if (visual) {
-    await capturePages(page, open, audit, colorScheme, width);
+    await capturePages(page, open, audit, colorScheme, width, engine);
     await page.close();
     return;
   }
@@ -280,7 +282,7 @@ async function inspect(browser, colorScheme, width, height) {
   }
   if (width === 320) {
     // A 320px window at 125% zoom has only 256 CSS pixels.
-    await page.setViewportSize({ width: Math.round(256 * scale), height: Math.round(560 * scale) });
+    await resize(256, 560);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), label());
     assert(await page.locator(".garden > header > h1").evaluate(el =>
       el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1), label());
@@ -337,7 +339,7 @@ async function inspect(browser, colorScheme, width, height) {
   if (width === 390 || width === 1440) await checkComments(page, label, colorScheme);
   if (width === 1440) {
     // A4 with 15 mm margins leaves about 680 CSS pixels for the text.
-    await page.setViewportSize({ width: Math.round(680 * scale), height: Math.round(960 * scale) });
+    await resize(680, 960);
     await page.emulateMedia({ media: "print" });
     await open("/blog/gomoku-search/");
     const lines = page.locator(".expressive-code .code span");
@@ -352,7 +354,7 @@ async function inspect(browser, colorScheme, width, height) {
       getComputedStyle(el, "::after").content.includes("/blog/gomoku-search/")), label());
   }
   await page.close();
-  console.log(`通过 ${colorScheme} ${width}×${height}`);
+  console.log("通过 " + scenario);
 }
 
 // Keep the public discussion service offline. Exercise a failed request and
@@ -405,6 +407,8 @@ async function checkComments(page, label, colorScheme) {
 
 async function checkWithoutScript(browser) {
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const resize = await cssViewport(plain);
+  await resize(390, 844);
   await plain.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await plain.goto(origin);
   assert.equal(await plain.locator(".pick:visible").count(), 9);
@@ -440,7 +444,7 @@ try {
   for (const [w, h] of viewports) {
     await Promise.all(["dark","light"].map(theme => inspect(browser, theme, w, h)));
   }
-  if (visual) await writeIndex(browser);
+  if (visual) await writeIndex(browser, engine);
   else if (!articles) await checkWithoutScript(browser);
   assert.deepEqual(errors, []);
 } finally {

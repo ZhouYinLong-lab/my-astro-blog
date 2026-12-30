@@ -1,3 +1,4 @@
+import { cssViewport } from "./viewport.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -27,10 +28,11 @@ const pages = [
   ["map", "旅蚁足迹", "/chores/map/"],
 ];
 
-const output = "test-results/pages";
+const folderFor = engine => engine === "chromium" ? "test-results/pages" : "test-results/pages-" + engine;
 export const screens = [[390, 844], [1440, 960]];
 
-export async function capturePages(page, open, audit, theme, width) {
+export async function capturePages(page, open, audit, theme, width, engine) {
+  const output = folderFor(engine);
   const folder = `${output}/${width}-${theme}`;
   await mkdir(folder, { recursive: true });
   for (const [id, , path] of pages) {
@@ -64,7 +66,8 @@ export async function capturePages(page, open, audit, theme, width) {
   console.log(`${folder} · ${pages.length} 张截图`);
 }
 
-export async function writeIndex(browser) {
+export async function writeIndex(browser, engine) {
+  const output = folderFor(engine);
   const columns = screens.flatMap(([w]) => [[w, "light", "浅色"], [w, "dark", "深色"]]);
   const headings = columns.map(([w, , mode]) => `<th>${w}px · ${mode}</th>`).join("");
   const rows = pages.map(([id, name]) => {
@@ -95,21 +98,40 @@ export async function writeIndex(browser) {
       }
     </style>
     <h1>寒柳别苑 · 截图复查</h1>
-    <p>点击预览可查看整页。截图期间屏蔽外部请求，地图仅检查导航和说明面板。</p>
+    <p>${engine} ${browser.version()} · 点击预览可查看整页。截图期间屏蔽外部请求，地图仅检查导航和说明面板。</p>
     <table><thead><tr><th>页面</th>${headings}</tr></thead><tbody>${rows.join("")}</tbody></table></html>`);
   // Check the generated links in a real file:// context, including the narrow layout.
   const index = await browser.newPage();
   try {
     await index.goto(pathToFileURL(output + "/index.html").href);
+    const resize = await cssViewport(index);
     const pics = await index.locator("td a").evaluateAll(links => links.map(link => {
       const img = link.querySelector("img");
       return [link.href, img.src, img.alt];
     }));
     assert.equal(new Set(pics.map(([href]) => href)).size, pages.length * columns.length);
     assert(pics.every(([href, src, alt]) => href === src && alt));
-    for (const width of [320, 768, 1280]) {
-      await index.setViewportSize({ width, height: 820 });
-      assert(await index.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    // Decode the files from disk, not the source images in the live page.
+    // Sequential reads avoid a burst of 88 full-page decodes on small machines.
+    for (const [width, height] of screens) {
+      const failures = await index.evaluate(async ({ width, height, tolerance }) => {
+        const failures = [];
+        for (const img of document.querySelectorAll('img[src^="' + width + '-"]')) {
+          img.loading = "eager";
+          try {
+            await img.decode();
+            if (Math.abs(img.naturalWidth - width) > tolerance || img.naturalHeight < height - tolerance) {
+              failures.push([img.src, img.naturalWidth, img.naturalHeight]);
+            }
+          } catch { failures.push([img.src, "解码失败"]); }
+        }
+        return failures;
+      }, { width, height, tolerance: engine === "webkit" ? 1 : 0 });
+      assert.deepEqual(failures, []);
+    }
+    for (const width of [320, 390, 768, 1280]) {
+      await resize(width, 820);
+      assert(await index.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
         [...document.querySelectorAll("td")].every(cell => cell.scrollWidth <= cell.clientWidth + 1)));
     }
   } finally {
