@@ -1,20 +1,46 @@
 <section class="responses" aria-labelledby="response-heading">
   <h2 id="response-heading">评论</h2>
   <p>通过 GitHub 参与讨论，留言将公开显示。</p>
-  <div class="giscus" id="giscus-comments">
-    <button type="button">查看评论</button>
+  <div id="giscus-comments">
+    <button type="button" hidden aria-controls="discussion" aria-expanded="false">查看评论</button>
     <a href="https://github.com/ZhouYinLong-lab/my-astro-blog/discussions">前往 GitHub 讨论区 ↗</a>
+    <p role="status"></p>
+    <div id="discussion" class="giscus" hidden></div>
   </div>
 </section>
 <script>
-  const host = document.querySelector<HTMLElement>("#giscus-comments")!;
-  const button = host.querySelector("button")!;
+  // Keep the controls outside .giscus: the client replaces its children.
+  const controls = document.querySelector<HTMLElement>("#giscus-comments")!;
+  const host = controls.querySelector<HTMLElement>("#discussion")!;
+  const status = controls.querySelector<HTMLElement>("[role=status]")!;
+  const button = controls.querySelector("button")!;
+  button.hidden = false;
   function theme() {
     return document.documentElement.dataset.themeType === "dark" ? "dark" : "light";
   }
+  function syncTheme() {
+    host.querySelector("iframe")?.contentWindow?.postMessage(
+      { giscus: { setConfig: { theme: theme() } } }, "https://giscus.app"
+    );
+  }
+  function toggle(open: boolean) {
+    host.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? "收起评论" : "查看评论";
+  }
   function load() {
-    button.disabled = true;
-    button.textContent = "正在加载…";
+    if (button.hasAttribute("aria-disabled")) return;
+    if (host.querySelector("iframe")) {
+      toggle(host.hidden);
+      if (!host.hidden) syncTheme();
+      return;
+    }
+    // A native disabled button would drop focus while the request is in flight.
+    button.setAttribute("aria-disabled", "true");
+    status.textContent = "正在加载评论…";
+    const slow = window.setTimeout(() => {
+      status.textContent = "加载时间较长，也可以前往 GitHub 讨论区。";
+    }, 8000);
     const client = document.createElement("script");
     client.src = "https://giscus.app/client.js";
     client.crossOrigin = "anonymous";
@@ -25,18 +51,36 @@
       mapping: "pathname", strict: "0", reactionsEnabled: "1", emitMetadata: "0",
       inputPosition: "top", theme: theme(), lang: "zh-CN",
     });
-    client.onerror = () => {
-      button.disabled = false;
-      button.textContent = "加载失败，点击重试";
-      client.remove();
-    };
+    // A client may insert the frame after its script load event.
+    let deadline: number | undefined;
+    const inserted = new MutationObserver(() => {
+      if (host.querySelector("iframe")) finish();
+    });
+    function finish() {
+      inserted.disconnect();
+      window.clearTimeout(deadline);
+      window.clearTimeout(slow);
+      button.removeAttribute("aria-disabled");
+      const frame = host.querySelector("iframe");
+      if (!frame) {
+        status.textContent = "评论加载失败，请重试或前往 GitHub 讨论区。";
+        button.textContent = "重新加载评论";
+        client.remove();
+        return;
+      }
+      frame.title ||= "GitHub 评论";
+      frame.addEventListener("load", syncTheme, { once: true });
+      status.textContent = "";
+      toggle(true);
+      new MutationObserver(syncTheme).observe(document.documentElement, {
+        attributes: true, attributeFilter: ["data-theme-type"],
+      });
+    }
+    client.onerror = finish;
     client.onload = () => {
-      button.hidden = true;
-      new MutationObserver(() => {
-        host.querySelector("iframe")?.contentWindow?.postMessage(
-          { giscus: { setConfig: { theme: theme() } } }, "https://giscus.app"
-        );
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-type"] });
+      if (host.querySelector("iframe")) return finish();
+      inserted.observe(host, { childList: true, subtree: true });
+      deadline = window.setTimeout(finish, 8000);
     };
     host.append(client);
   }
@@ -47,6 +91,8 @@
   h2 { font:600 24px var(--serif) }
   p { margin:12px 0 18px; color:var(--muted); font-size:14px }
   button { background:var(--accent); color:var(--paper); padding:11px 18px; border-radius:6px; margin:0 24px 16px 0 }
+  [role=status]:empty { display:none }
+  button[aria-disabled] { cursor:wait; }
   a { font-size:14px; color:var(--accent) }
   a:hover { text-decoration:underline }
   :global(iframe.giscus-frame) { width:100%; border:0; margin-top:20px }

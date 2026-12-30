@@ -334,6 +334,7 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await page.evaluate(() => document.activeElement.getBoundingClientRect().top >=
       document.querySelector(".mast").getBoundingClientRect().bottom), label());
   }
+  if (width === 390 || width === 1440) await checkComments(page, label, colorScheme);
   if (width === 1440) {
     // A4 with 15 mm margins leaves about 680 CSS pixels for the text.
     await page.setViewportSize({ width: Math.round(680 * scale), height: Math.round(960 * scale) });
@@ -354,6 +355,54 @@ async function inspect(browser, colorScheme, width, height) {
   console.log(`通过 ${colorScheme} ${width}×${height}`);
 }
 
+// Keep the public discussion service offline. Exercise a failed request and
+// a deferred client that replaces the widget contents on a successful retry.
+async function checkComments(page, label, colorScheme) {
+  let requests = 0;
+  await page.route("https://giscus.app/client.js", route => {
+    if (++requests === 1) return route.abort();
+    return route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      contentType: "application/javascript",
+      body: `const widget = document.querySelector(".giscus");
+        setTimeout(() => {
+          const frame = document.createElement("iframe");
+          frame.src = "https://giscus.app/local-test";
+          widget.replaceChildren(frame);
+        }, 50);`,
+    });
+  });
+  await page.route("https://giscus.app/local-test", route => route.fulfill({
+    contentType: "text/html",
+    body: `<title>评论测试</title><output></output><script>
+      addEventListener("message", event => {
+        const theme = event.data?.giscus?.setConfig?.theme;
+        if (theme) document.querySelector("output").textContent = theme;
+      });
+    </script>`,
+  }));
+  await page.goto("/backyard/");
+  const button = page.locator("#giscus-comments button");
+  await button.waitFor();
+  assert.equal(requests, 0, label());
+  await button.press("Enter");
+  await page.getByRole("button", { name: "重新加载评论" }).waitFor();
+  assert(await button.evaluate(el => el === document.activeElement), label());
+  await button.press("Enter");
+  await page.locator("#discussion iframe[title]").waitFor();
+  assert(await page.locator("#giscus-comments a").isVisible(), label());
+  await button.press("Space");
+  assert(await page.locator("#discussion").isHidden(), label());
+  await button.press("Enter");
+  assert.equal(await button.getAttribute("aria-expanded"), "true", label());
+  const output = page.frameLocator("#discussion iframe").locator("output");
+  await output.filter({ hasText: colorScheme }).waitFor();
+  await page.locator("#switch-scheme").press("Space");
+  await output.filter({ hasText: colorScheme === "light" ? "dark" : "light" }).waitFor();
+  await page.locator("#switch-scheme").press("Space");
+  assert.equal(requests, 2, label());
+}
+
 async function checkWithoutScript(browser) {
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await plain.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -361,6 +410,9 @@ async function checkWithoutScript(browser) {
   assert.equal(await plain.locator(".pick:visible").count(), 9);
   assert.equal(await plain.locator("#site-menu a:visible").count(), 6);
   assert.equal(await plain.locator("button:visible").count(), 0);
+  await plain.goto(origin + "/backyard/");
+  assert(await plain.locator("#giscus-comments button").isHidden());
+  assert(await plain.locator("#giscus-comments a").isVisible());
   await plain.goto(origin + "/blog/smart-agent/");
   assert(await plain.locator(".lab-demo a[href='/labs/smart-agent/index.html']").isVisible());
   assert.equal(await plain.locator(".lab-demo iframe, .lab-launch:visible").count(), 0);
