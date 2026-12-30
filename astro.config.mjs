@@ -31,7 +31,9 @@ export default defineConfig({
     styleOverrides: {
       borderRadius: "0.75rem",
     },
-  }), mdx(), icon(), sitemap(), react()],
+  }), mdx(), icon(), sitemap({
+    filter: url => !["/blog/search", "/project"].includes(new URL(url).pathname.replace(/\/$/, "")),
+  }), react()],
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath, remarkMdxImages, remarkOutline, remarkReadingTime],

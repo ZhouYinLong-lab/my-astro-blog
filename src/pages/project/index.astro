@@ -6,8 +6,9 @@ const destination = "/chores/making/#experiments";
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="refresh" content="0;url=/chores/making/#experiments" />
-    <link rel="canonical" href="https://zylatent.com/chores/making/#experiments" />
+    <meta http-equiv="refresh" content={`0;url=${destination}`} />
+    <meta name="robots" content="noindex,follow" />
+    <link rel="canonical" href={new URL(destination.split("#")[0], Astro.site)} />
     <title>实验档案已并入造物录</title>
   </head>
   <body>

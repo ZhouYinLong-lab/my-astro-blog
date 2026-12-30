@@ -1,21 +1,20 @@
 ---
 import "@/styles/base.css";
 import ThemeInit from "@/components/ThemeInit.astro";
-import { SITE_THEME, SITE_TITLE } from "@config";
+import PageMetadata from "@/components/PageMetadata.astro";
+import { SITE_THEME } from "@config";
 import "@/styles/fonts.css";
 
 // The illustrated estate and the two full-screen maps own their navigation.
-const { title, description, seoDescription = description } = Astro.props;
+interface Props { title: string; description: string; seoDescription?: string; image?: string }
+const { title, description, seoDescription = description, image } = Astro.props;
 ---
 <!doctype html>
 <html lang="zh-CN" data-theme={SITE_THEME.light} data-theme-type="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={seoDescription} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
-    <link rel="icon" href="/branch.svg" type="image/svg+xml" />
-    <title>{title} | {SITE_TITLE}</title>
+    <PageMetadata title={title} description={seoDescription} image={image} />
     <ThemeInit />
   </head>
   <body><slot name="fullscreen" /></body>

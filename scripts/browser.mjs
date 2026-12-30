@@ -207,6 +207,20 @@ async function inspect(browser, colorScheme, width, height) {
       assert(await summary.evaluate(el => document.activeElement === el), label());
     }
   }
+  if (width === 390 || width === 1440) {
+    await page.goto("/project/");
+    await page.waitForURL("**/chores/making/#experiments");
+    await page.locator('[data-filter="experiment"][aria-pressed="true"]').waitFor();
+    assert(await page.locator("#experiments").isVisible(), label());
+    assert(await page.locator("#projects").isHidden(), label());
+    await page.locator('[data-filter="case-study"]').press("Enter");
+    await page.reload();
+    await page.locator('[data-filter="case-study"][aria-pressed="true"]').waitFor();
+    assert(await page.locator("#experiments").isHidden(), label());
+    await page.locator('[data-filter="all"]').press("Space");
+    assert.equal(new URL(page.url()).hash, "", label());
+    assert(await page.locator("#experiments").isVisible(), label());
+  }
   await open("/world/");
   const artwork = page.locator(".paper img");
   await artwork.waitFor();
@@ -292,6 +306,9 @@ async function checkWithoutScript(browser) {
   assert.equal(await plain.locator("form:visible").count(), 0);
   await plain.goto(origin + "/blog/tags/");
   assert.equal(await plain.locator("#filter-tags:visible").count(), 0);
+  await plain.goto(origin + "/chores/making/#experiments");
+  assert(await plain.locator("#experiments:target").isVisible());
+  assert(await plain.locator("#projects").isVisible());
   await plain.goto(origin + "/world/");
   assert.equal(await plain.locator(".room-index a:visible").count(), 8);
   await plain.close();

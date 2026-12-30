@@ -1,34 +1,18 @@
 ---
 import "@/styles/base.css";
 import ThemeInit from "@/components/ThemeInit.astro";
-import { SITE_TITLE, SITE_DESCRIPTION, USER_NAME, SITE_THEME } from "@config";
+import { SITE_TITLE, USER_NAME, SITE_THEME } from "@config";
 import { Icon } from "astro-icon/components";
 import "@/styles/ink.css";
+import PageMetadata from "@/components/PageMetadata.astro";
+import type { ComponentProps } from "astro/types";
 
-interface Props {
-  title: string;
-  description?: string;
-  image?: string;
-  article?: Date;
-  author?: string;
-  indexed?: boolean;
-}
-const { title, description = SITE_DESCRIPTION, image, article, author, indexed = true } = Astro.props;
+type Props = ComponentProps<typeof PageMetadata>;
 const path = Astro.url.pathname;
-const url = new URL(path, Astro.site);
-const heading = title === SITE_TITLE ? title + " · " + USER_NAME : title + " | " + SITE_TITLE;
-const preview = new URL(image || "/willow.webp", Astro.site);
 const links = [
   ["/", "首页"], ["/blog/", "文章"], ["/chores/making/", "造物录"],
   ["/world/", "游园"], ["/friend/", "友链"], ["/about/", "关于"],
 ];
-const info = {
-  "@context": "https://schema.org",
-  "@type": article ? "BlogPosting" : path === "/" ? "WebSite" : "WebPage",
-  url, name: title, headline: title, description, inLanguage: "zh-CN", image: preview,
-  author: { "@type":"Person", name:author ?? USER_NAME, url: author ? undefined : new URL("/about/", Astro.site) },
-  datePublished: article?.toISOString(),
-};
 ---
 <!doctype html>
 <html lang="zh-CN" class="ink" data-theme={SITE_THEME.light} data-theme-type="light">
@@ -36,21 +20,7 @@ const info = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <ThemeInit />
-    <title>{heading}</title>
-    <meta name="description" content={description} />
-    <meta name="baidu-site-verification" content="ca8c11081bdd2c1d3e76599f5a0c6ccd" />
-    {!indexed && <meta name="robots" content="noindex,follow" />}
-    <link rel="canonical" href={url} />
-    <link rel="icon" href="/branch.svg" type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href="/rss.xml" />
-    <meta property="og:type" content={article ? "article" : "website"} />
-    <meta property="og:url" content={url} />
-    <meta property="og:site_name" content={SITE_TITLE} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={preview} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(info).replaceAll("<","\\u003c")} />
+    <PageMetadata {...Astro.props} />
     <slot name="head" />
   </head>
   <body>

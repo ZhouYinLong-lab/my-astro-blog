@@ -41,7 +41,7 @@ const filters = [
     ].filter(({ href }) => href);
 
     return (
-      <article data-kind={data.workSection}>
+      <article id={index === cases.length ? "experiments" : index === 0 ? "projects" : undefined} data-kind={data.workSection}>
         <a
           class="cover"
           href={destination}
@@ -98,16 +98,25 @@ const filters = [
   const works = document.querySelectorAll<HTMLElement>("article[data-kind]");
   controls.hidden = buttons.length < 3;
 
+  function select(filter: string) {
+    for (const choice of buttons) choice.setAttribute("aria-pressed", String(choice.dataset.filter === filter));
+    for (const work of works) work.hidden = filter !== "all" && work.dataset.kind !== filter;
+  }
+  function restoreFilter() {
+    const filter = location.hash === "#experiments" ? "experiment" : location.hash === "#projects" ? "case-study" : "all";
+    select([...buttons].some(b => b.dataset.filter === filter) ? filter : "all");
+  }
   for (const button of buttons) {
     button.onclick = () => {
-      const filter = button.dataset.filter;
-      for (const choice of buttons) choice.setAttribute("aria-pressed", String(choice === button));
-      for (const work of works) work.hidden = filter !== "all" && work.dataset.kind !== filter;
+      const filter = button.dataset.filter!;
+      select(filter);
+      const hash = filter === "experiment" ? "#experiments" : filter === "case-study" ? "#projects" : "";
+      history.replaceState(history.state, "", location.pathname + location.search + hash);
     };
   }
-  if (location.hash === "#experiments") {
-    controls.querySelector<HTMLButtonElement>('[data-filter="experiment"]')?.click();
-  }
+  restoreFilter();
+  addEventListener("hashchange", restoreFilter);
+  addEventListener("pageshow", restoreFilter);
 </script>
 
 <style>
@@ -132,6 +141,7 @@ const filters = [
   button:hover, button[aria-pressed="true"] { color: var(--accent); }
   button[aria-pressed="true"] { box-shadow: inset 0 -2px; font-weight: 600; }
 
+  article[id] { scroll-margin-top: 12rem; }
   article:not([hidden]) {
     display: grid;
     grid-template-columns: 36% minmax(0, 1fr);
@@ -189,7 +199,8 @@ const filters = [
   }
 
   @media (max-width: 720px) {
-    article:not([hidden]) { grid-template-columns: 1fr; gap: 22px; padding-block: 24px; }
+    article[id] { scroll-margin-top: 12rem; }
+  article:not([hidden]) { grid-template-columns: 1fr; gap: 22px; padding-block: 24px; }
     .links { column-gap: 16px; }
     .links a { font-size: .87rem; }
   }

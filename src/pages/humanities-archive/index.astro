@@ -1,6 +1,7 @@
 ---
 // 这是一个完全独立的 Astro 页面，摆脱了博客排版的干扰
 import "@/styles/utilities.css";
+import PageMetadata from "@/components/PageMetadata.astro";
 import DossierArchive from "@/components/DossierArchive.jsx";
 
 // 将问卷数组提取到顶部，完美解决 ts(2322) never[] 推断报错
@@ -26,7 +27,7 @@ const questionsList = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>人文十问</title>
+    <PageMetadata title="人文十问" description="关于幸福、成长和时间的开放问卷。读一读这些问题，留下你的回答。" />
   </head>
   <body class="bg-[#fcfaf2] min-h-screen relative overflow-x-hidden font-sans">
     
@@ -68,7 +69,7 @@ const questionsList = [
     </div>
 
     {/* 内容层：左上角的返回按钮 + 你的 React 组件 */}
-    <div class="relative z-10 max-w-6xl mx-auto p-4 md:p-8 pt-8">
+    <main class="relative z-10 max-w-6xl mx-auto p-4 md:p-8 pt-8">
       
       {/* 悬浮在顶部的返回博客按钮 */}
       <a 
@@ -86,6 +87,6 @@ const questionsList = [
         archiveId="humanities_questions_v1" 
         questions={questionsList as any} 
       />
-    </div>
+    </main>
   </body>
 </html>
