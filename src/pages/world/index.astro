@@ -30,7 +30,18 @@ const rooms = [
   description="一座可以走进去的寒柳别苑。"
   seoDescription="沿着曲径、石拱桥与临水书房，探索寒柳别苑的八处地点。"
 >
-  <main slot="fullscreen" class="world">
+  <main slot="fullscreen" class="world" data-static>
+    <script is:inline>
+      // Suppress the fallback before the scene is parsed. Restore it if the
+      // clock module is blocked, without fetching two paintings on success.
+      (() => {
+        const world = document.currentScript.parentElement;
+        world.removeAttribute("data-static");
+        document.addEventListener("DOMContentLoaded", () => {
+          if (!world.dataset.season) world.setAttribute("data-static", "");
+        });
+      })();
+    </script>
     <div class="garden">
       <header>
         <h1>寒柳别苑<small aria-hidden="true">含知</small></h1>
@@ -81,12 +92,13 @@ const rooms = [
 </script>
 
 <style>
-  .room-index { display:none }
+  .room-index { display:none; grid-template-columns:repeat(4,1fr); margin:1.25rem 4% 0; border-block:1px solid var(--line) }
+  .room-index a { min-height:48px; display:grid; place-items:center; font-size:clamp(.82rem,3.35vw,1.05rem) }
+  .room-index a:nth-child(-n+4) { border-bottom:1px dashed var(--line) }
   .world :global(:is(button, a):focus-visible) { outline:2px solid var(--seal); outline-offset:3px }
+  .world[data-static] .room-index { display:grid }
   @media (orientation:portrait), (max-width:700px) {
-    .room-index { display:grid; grid-template-columns:repeat(4,1fr); margin:1.25rem 4% 0; border-block:1px solid var(--line) }
-    .room-index a { min-height:48px; display:grid; place-items:center; font-size:clamp(.82rem,3.35vw,1.05rem) }
-    .room-index a:nth-child(-n+4) { border-bottom:1px dashed var(--line) }
+    .room-index { display:grid }
   }
   .world {
     --map-ratio: calc(1223 / 800);
@@ -134,11 +146,24 @@ const rooms = [
     mask-composite: intersect;
   }
   .paper :global(img) { width:100%; height:100% }
-  @media (scripting: none) {
-    .room-index { display:grid; grid-template-columns:repeat(4,1fr); text-align:center; gap:.5rem }
-    .room-index a { padding-block:.6rem }
-    .paper { background-image: url("/world/seasons/spring-day.webp"); }
-    :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }
+  .world :global(:is(garden-clock, reading-trail):not(:defined)) { visibility:hidden }
+  .world[data-static] :global(garden-clock),
+  .world[data-static] :global(reading-trail) { display:none }
+  .world[data-static] .paper { background-image:var(--spring-day) }
+  :global(html[data-theme-type="dark"]) .world[data-static] .paper { background-image:var(--spring-night) }
+  .world {
+    --spring-day: url("/world/paintings/spring-day/1223.webp");
+    --spring-night: url("/world/paintings/spring-night/1223.webp");
+  }
+  @media (max-width:768px) and (max-resolution:1.5dppx) {
+    .world {
+      --spring-day: url("/world/paintings/spring-day/768.webp");
+      --spring-night: url("/world/paintings/spring-night/768.webp");
+    }
+  }
+  @media (prefers-color-scheme:dark) {
+    .world[data-static] { --paper:#111a25; --ink:#ffebc8; --seal:#ffb365; --line:#dcad6899 }
+    .world[data-static] .paper { background-image:var(--spring-night) }
   }
   /* Wakes follow the pair of ducks painted into the map. */
   .paper::before, .paper::after {

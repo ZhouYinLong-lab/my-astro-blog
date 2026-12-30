@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { preview } from "astro";
 import axe from "axe-core";
 import { chromium, firefox, webkit } from "playwright-core";
@@ -338,6 +338,18 @@ async function inspect(browser, colorScheme, width, height) {
     assert(await page.evaluate(() => document.activeElement.getBoundingClientRect().top >=
       document.querySelector(".mast").getBoundingClientRect().bottom), label());
   }
+  if (width === 932) {
+    // Astro can inline small modules. Disable both inline and linked modules
+    // in this local response while leaving the classic bootstrap intact.
+    const html = readFileSync("dist/world/index.html", "utf8");
+    assert(html.includes('<script type="module"'));
+    await page.route("**/world/", route => route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: html.replaceAll('<script type="module"', '<script type="application/x-disabled"'),
+    }));
+    await page.reload();
+    await checkStaticGarden(page, colorScheme, 1223);
+  }
   if (width === 768) await checkPreferences(page, open);
   if (width === 390 || width === 1440) await checkComments(page, label, colorScheme);
   if (width === 1440) {
@@ -408,6 +420,17 @@ async function checkComments(page, label, colorScheme) {
   assert.equal(requests, 2, label());
 }
 
+async function checkStaticGarden(page, colorScheme, width) {
+  const garden = page.locator(".world[data-static]");
+  await garden.waitFor();
+  assert.equal(await garden.locator(".room-index a:visible").count(), 8);
+  assert.equal(await garden.locator("button:visible").count(), 0);
+  const expected = "/world/paintings/spring-" + (colorScheme === "dark" ? "night" : "day") + "/" + width + ".webp";
+  const image = await garden.locator(".paper").evaluate(el => getComputedStyle(el).backgroundImage);
+  assert(image.includes(expected), image);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+}
+
 async function checkWithoutScript(browser) {
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const resize = await cssViewport(plain);
@@ -431,8 +454,11 @@ async function checkWithoutScript(browser) {
   await plain.goto(origin + "/chores/making/#experiments");
   assert(await plain.locator("#experiments:target").isVisible());
   assert(await plain.locator("#projects").isVisible());
+  await plain.emulateMedia({ colorScheme: "light" });
   await plain.goto(origin + "/world/");
-  assert.equal(await plain.locator(".room-index a:visible").count(), 8);
+  await checkStaticGarden(plain, "light", 768);
+  await plain.emulateMedia({ colorScheme: "dark" });
+  await checkStaticGarden(plain, "dark", 768);
   await plain.close();
 }
 
