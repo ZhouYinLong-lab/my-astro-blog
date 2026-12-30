@@ -30,11 +30,13 @@ const catalog = posts.map(({ id, data, body }) => ({
     {hints.map(([tag]) => <a href={`?q=${encodeURIComponent(tag)}`}>{tag}</a>)}
   </div>
   <p id="search-status" role="status"></p>
+  <button type="button" id="retry-search" hidden>重新检索正文</button>
   <div id="search-results"></div>
   <script is:inline type="application/json" id="article-catalog" set:html={JSON.stringify(catalog).replaceAll("<", "\\u003c")}></script>
 </Library>
 
 <style>
+  #retry-search { color: var(--accent); min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
   .search-fallback { margin-block:2rem; line-height:1.9 }
   .search-fallback a { color:var(--accent); text-decoration:underline; text-underline-offset:4px }
 </style>

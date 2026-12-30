@@ -140,6 +140,27 @@ async function inspect(browser, colorScheme, width, height) {
     await page.locator('.lib-result[href="/blog/bayesian-mcmc/"]').waitFor();
     assert(!(await page.locator("#search-status").innerText()).includes("暂不可用"), label());
     await audit();
+    for (const [term, slug] of [
+      ["C++", "fastapi-basics"], ["C#", "cpp-memory-ownership-raii"],
+      ["A*", "smart-agent"], ["CI/CD", "nannahelper-docs"],
+    ]) {
+      await search.fill(term);
+      await search.press("Enter");
+      await page.locator('.lib-result[href="/blog/' + slug + '/"] mark').first().waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("q"), term, label());
+      assert(await page.locator(".lib-result mark").evaluateAll((nodes, expected) =>
+        nodes.every(n => n.textContent.toLowerCase() === expected), term.toLowerCase()), label());
+      assert.equal(await page.locator('.lib-result[href="/blog/dog-skills-48/"]').count(), 0, label());
+    }
+    await page.route("**/pagefind/pagefind.js", route => route.abort(), { times: 1 });
+    await open("/blog/search/?q=C%2B%2B");
+    const retry = page.getByRole("button", { name: "重新检索正文" });
+    await retry.waitFor();
+    assert(await page.locator('.lib-result[href="/blog/cpp-memory-ownership-raii/"]').isVisible(), label());
+    await retry.press("Enter");
+    await page.locator('.lib-result[href="/blog/fastapi-basics/"] mark').first().waitFor();
+    assert(await retry.isHidden(), label());
+    assert(await search.evaluate(el => el === document.activeElement), label());
     await search.fill("CI");
     await search.press("/");
     assert.equal(await search.inputValue(), "CI/");
